@@ -1,5 +1,4 @@
-﻿using DAV.Application.Dtos.VMS.VMSSetting;
-using DAV.Domain.Common.Pagination;
+﻿using DAV.Domain.Common.Pagination;
 using DAV.Domain.Models;
 using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.VMS;
@@ -12,7 +11,7 @@ namespace DAV.Domain.Repositories.Settings
     {
         Task<bool> IsServiceNumberUniqueAsync(int vehicleRegistrationId);
         Task<bool> AnyAsync(Expression<Func<Owner, bool>> predicate);
-        Task<List<Owner>> GetFilteredAsync(VehicleRegistrationSearchDto searchDto);
+        //Task<List<Owner>> GetFilteredAsync(VehicleRegistrationSearchDto searchDto);
 
         Task<Page<Owner>> GetPageable(Pageable pageable);
 

@@ -1,8 +1,6 @@
 ﻿    using DAV.Domain.Common.Pagination;
 using DAV.Domain.Models;
-using DAV.Domain.Models.GMS;
 using DAV.Domain.Models.Settings;
-using DAV.Domain.Models.VMS.VMSSetting;
 using DAV.Domain.Repositories.Settings;
 using DAV.Infrastructure.Persistence.Repositories;
 using DAV.Infrastructure.Persistence;

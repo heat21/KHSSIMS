@@ -4,7 +4,6 @@ using DAV.Domain.Common;
 using DAV.Domain.Common;
 using DAV.Domain.Common;
 using DAV.Domain.Models.Auth;
-using DAV.Domain.Models.GMS;
 using System;
 using System.Collections.Generic;
 using System.Linq;

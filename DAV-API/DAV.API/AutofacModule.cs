@@ -6,52 +6,18 @@ using DAV.Domain.Repositories;
 using DAV.Infrastructure.Utility;
 using DAV.Domain.Repositories.Auth;
 using DAV.Infrastructure.Persistence.Repositories.Auth;
-using DAV.Domain.Repositories.VMS.VMSSetting;
-using DAV.Infrastructure.Persistence.Repositories.VMS.VMSSetting;
-using DAV.Infrastructure.Persistence.Repositories.VMS.Setting;
 using DAV.Domain.Repositories.VMS;
 using DAV.Infrastructure.Persistence.Repositories.VMS;
-using DAV.Domain.Repositories.GMS;
-using DAV.Infrastructure.Persistence.Repositories.GMS;
-using DAV.Application.Services.VMSServices.VMSSettingServices;
 using DAV.Application.Services.VMSServices;
-using DAV.Application.Services.GMSServices;
-using DAV.Application.Services.GMServices;
-using DAV.Domain.Repositories.LMS.ApplicantRegistration;
-using DAV.Domain.Repositories.LMS.Examination;
-using DAV.Domain.Repositories.LMS;
-using DAV.Domain.Repositories.TMS;
-using DAV.Infrastructure.Persistence.Repositories.LMS.ApplicantRegistration;
-using DAV.Infrastructure.Persistence.Repositories.LMS.Examination;
-using DAV.Infrastructure.Persistence.Repositories.LMS;
-using DAV.Infrastructure.Persistence.Repositories.TMS;
-using DAV.Application.Services.ApplicantServices;
-using DAV.Application.Services.LMSSrvices.ApplicantRegistrationService;
-using DAV.Application.Services.LMSSrvices.ExaminationService;
-using DAV.Application.Services.LMSSrvices.ExamSettinginationService;
-using DAV.Application.Services.LMSSrvices;
-using DAV.Application.Services.TMSServices;
+
 using DAV.Infrastructure.Persistence.Repositories.Settings;
 using DAV.Application.Services.Settings;
 using DAV.Domain.Repositories.Settings;
 
-using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
-using DAV.Domain.Repositories.LMS.DrivingLicense;
-using DAV.Infrastructure.Persistence.Repositories.LMS.DrivingLicense;
 using DAV.Application.Services.AuthServices;
 using DAV.Domain.ReadModel;
 using DAV.Domain.Repositories.VMS;
-using DAV.Domain.Repositories.LMS.Examination.Schedule;
-using DAV.Infrastructure.Persistence.Repositories.LMS.Examination.Schedule;
-using DAV.Application.Services.LMSSrvices.ExaminationService.Schedule;
 using DAV.Domain.Repositories.Setting;
-using DAV.Application.Services.LMSSrvices.ExaminQuestionService;
-using DAV.Application.Services.LMSSrvices.ExamQuestionService;
-using DAV.Infrastructure.Persistence.Repositories.GMSSetting;
-using DAV.Domain.Models.GMSSetting;
-using DAV.Application.Services.LMSServices.ExaminationService.Schedule;
-using DAV.Application.Services.LMSServices.ApplicantRegistrationService;
-using DAV.Application.Services.LMSServices.DrivingLicenseService;
 using DAV.Application.Services.GlobalKSHSMSSettingService;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
 namespace DAV.API.Extensions
@@ -65,58 +31,14 @@ namespace DAV.API.Extensions
             builder.RegisterType<UnitOfWork>().As<IUnitOfWork>();
 
             //Repository
-            builder.RegisterType<AccidentCauseRepository>().As<IAccidentCauseRepository>();
 			builder.RegisterType<GlobalOperationLogRepository>().As<IGlobalOperationLogRepository>();
 
-			builder.RegisterType<FileAttachmentRepository>().As<IFileAttachmentRepository>();
-			builder.RegisterType<GarageFileAttachmentRepository>().As<IGarageFileAttachmentRepository>();
-            builder.RegisterType<AccidentTypeRepository>().As<IAccidentTypeRepository>();
-            builder.RegisterType<VehicleModelRepository>().As<IVehicleModelRepository>();
-            builder.RegisterType<InspectorRegistrationRepository>().As<IInspectorRegistrationRepository>();
+		
             builder.RegisterType<AcademicYearRepository>().As<IAcademicYearRepository>();
             builder.RegisterType<PromotionPolicyRepository>().As<IPromotionPolicyRepository>();
             builder.RegisterType<CurriculumCourseRepository>().As<ICurriculumCourseRepository>();
 
-            builder.RegisterType<ThirdPartyCategoryRepository>().As<IThirdPartyCategoryRepository>();
-            builder.RegisterType<ThirdPartyRegistrationRepository>().As<IThirdPartyRegistrationRepository>();
-            builder.RegisterType<ServiceTypeRepository>().As<IServiceTypeRepository>();
-            builder.RegisterType<PlateSizeRepository>().As<IPlateSizeRepository>();
-            builder.RegisterType<InspectionCheckListRepository>().As<IInspectionCheckListRepository>();
-            builder.RegisterType<InflationAdjustmentRepository>().As<IInflationAdjustmentRepository>();
-            builder.RegisterType<DepreciationAdjustmentRepository>().As<IDepreciationAdjustmentRepository>();
-            builder.RegisterType<CountryMadeRepository>().As<ICountryMadeRepository>();
-            builder.RegisterType<CompanyMadeRepository>().As<ICompanyMadeRepository>();
-            builder.RegisterType<VehicleRegistrationRepository>().As<IVehicleRegistrationRepository>();
-            builder.RegisterType<VehiclePriceEstimationRepository>().As<IVehiclePriceEstimationRepository>();
-            builder.RegisterType<VehicleOwnershipTransferRepository>().As<IVehicleOwnershipTransferRepository>();
-            builder.RegisterType<VehicleOwnershipCertificateRepository>().As<IVehicleOwnershipCertificateRepository>();
-            builder.RegisterType<VehicleInspectionRepository>().As<IVehicleInspectionRepository>();
-            builder.RegisterType<AnnualInspectionRepository>().As<IAnnualInspectionRepository>();
-            builder.RegisterType<InspectionInstitutionRepository>().As<IInspectionInstitutionRepository>();
-            builder.RegisterType<InspectionTechnicianRepository>().As<IInspectionTechnicianRepository>();
-            builder.RegisterType<AreaofWorkRepository>().As<IAreaofWorkRepository>();
-            builder.RegisterType<GarageTypeRepository>().As<IGarageTypeRepository>();
-            builder.RegisterType<ManPowerRepository>().As<IManPowerRepository>();
-            builder.RegisterType<MaterialRepository>().As<IMaterialRepository>();
-            builder.RegisterType<VehicleTransferOutRepository>().As<IVehicleTransferOutRepository>();
-            builder.RegisterType<AnnualInspectionforSpecialCaseRepository>().As<IAnnualInspectionforSpecialCaseRepository>();
-
-            builder.RegisterType<VehicleInspectionReasonRepository>().As<IVehicleInspectionReasonRepository>();
-			builder.RegisterType<VehicleInjunctionRepository>().As<IVehicleInjunctionRepository>();
-            builder.RegisterType<VehicleInjunctionReasonRepository>().As<IVehicleInjunctionReasonRepository>();
-            builder.RegisterType<PlateNumberReturnRepository>().As<IPlateNumberReturnRepository>();
-            builder.RegisterType<PlateNumberIssuanceRepository>().As<IPlateNumberIssuanceRepository>();
-            builder.RegisterType<LetterServiceRepository>().As<ILetterServiceRepository>();
-            builder.RegisterType<DutyFreeVehicleServiceRepository>().As<IDutyFreeVehicleServiceRepository>();
-            builder.RegisterType<InspectionInstitutionRegistrationRepository>().As<IInspectionInstitutionRegistrationRepository>();
-            builder.RegisterType<TrainingCenterRegistrationRepository>().As<ITrainingCenterRegistrationRepository>();
-            builder.RegisterType<TrainingCenterFileAttachmentRepository>().As<ITrainingCenterFileAttachmentRepository>();
-            builder.RegisterType<InspectorTechnicianRegistrationRepository>().As<IInspectorTechnicianRegistrationRepository>();
-            builder.RegisterType<VehiclePriceEstimationReasonRepository>().As<IVehiclePriceEstimationReasonRepository>();
-            builder.RegisterType<VehicleTypeRepository>().As<IVehicleTypeRepository>();
-            builder.RegisterType<VehiclePlateCategoryRepository>().As<IVehiclePlateCategoryRepository>();
-            builder.RegisterType<MinorRepository>().As<IMinorRepository>();
-            builder.RegisterType<MajorRepository>().As<IMajorRepository>();
+        
             builder.RegisterType<LetterTypeRepository>().As<ILetterTypeRepository>();
             builder.RegisterType<LetterHeaderRepository>().As<ILetterHeaderRepository>();
             builder.RegisterType<LetterTemplatesRepository>().As<ILetterTemplatesRepository>();
@@ -126,107 +48,29 @@ namespace DAV.API.Extensions
             builder.RegisterType<KebeleRepository>().As<IKebeleRepository>();
             builder.RegisterType<ZoneRepository>().As<IZoneRepository>();
             builder.RegisterType<WeredaRepository>().As<IWeredaRepository>();
-            builder.RegisterType<OwnerRepository>().As<IOwnerRepository>();
             builder.RegisterType<PaymentOrderRepository>().As<IPaymentOrderRepository>();
             builder.RegisterType<PaymentOrderTypeRepository>().As<IPaymentOrderTypeRepository>();
             builder.RegisterType<PaymentOrderDetailRepository>().As<IPaymentOrderDetailRepository>();
 
-            //License Management System
-            builder.RegisterType<ApplicantRepository>().As<IApplicantRepository>();
-            builder.RegisterType<ApplicantAdditionalLicenseRepository>().As<IApplicantAdditionalLicenseRepository>();
-            builder.RegisterType<ApplicantDocumentRepository>().As<IApplicantDocumentRepository>();
-            builder.RegisterType<LicenseDocumentAttachmentRepository>().As<ILicenseDocumentAttachmentRepository>();
-            builder.RegisterType<NotificationRepository>().As<INotificationRepository>();;
-            builder.RegisterType<ExamRepository>().As<IExamRepository>();
-            builder.RegisterType<PracticalExamRepository>().As<IPracticalExamRepository>();
-            builder.RegisterType<ExamDetailRepository>().As<IExamDetailRepository>();
-            builder.RegisterType<ExamScheduleRepository>().As<IExamScheduleRepository>();
-            builder.RegisterType<ApplicantExamScheduleRepository>().As<IApplicantExamScheduleRepository>();
-            builder.RegisterType<ExamShiftRepository>().As<IExamShiftRepository>();
-            builder.RegisterType<ExamSettingRepository>().As<IExamSettingRepository>();
-            builder.RegisterType<ExamSettingCategoryRepository>().As<IExamSettingCategoryRepository>();
-            builder.RegisterType<QuestionRepository>().As<IQuestionRepository>();
-            builder.RegisterType<ChoiceRepository>().As<IChoiceRepository>();
-            builder.RegisterType<QuestionCategoryRepository>().As<IQuestionCategoryRepository>();
-            builder.RegisterType<LicenseRepository>().As<ILicenseRepository>();
-            builder.RegisterType<LicensePrintLogRepository>().As<ILicensePrintLogRepository>();
-            builder.RegisterType<LicenseInjunctionRepository>().As<ILicenseInjunctionRepository>();
-            builder.RegisterType<LicenseRenewalRepository>().As<ILicenseRenewalRepository>();
-            builder.RegisterType<AdditionalLicenseRepository>().As<IAdditionalLicenseRepository>();
-            builder.RegisterType<LicenseLevelRepository>().As<ILicenseLevelRepository>();
-            builder.RegisterType<LicenseTypeRepository>().As<ILicenseTypeRepository>();
-            builder.RegisterType<InjunctionTypeRepository>().As<IInjunctionTypeRepository>();
-            builder.RegisterType<IncidentRepository>().As<IIncidentRepository>();
-            builder.RegisterType<IncidentDocumentRepository>().As<IIncidentDocumentRepository>();
-            builder.RegisterType<PenaltyRepository>().As<IPenaltyRepository>();
-            builder.RegisterType<WantedDriverRepository>().As<IWantedDriverRepository>();
-            builder.RegisterType<WantedVehicleRepository>().As<IWantedVehicleRepository>();
-            builder.RegisterType<TrainingCenterRepository>().As<ITrainingCenterRepository>();
+           ;
 
             builder.RegisterType<RefreshTokenRepository>().As<IRefreshTokenRepository>();
             builder.RegisterType<UserRepository>().As<IUserRepository>();
             builder.RegisterType<RoleRepository>().As<IRoleRepository>();
             builder.RegisterType<UserRoleRepository>().As<IUserRoleRepository>();
             builder.RegisterType<EducationLevelRepository>().As<IEducationLevelRepository>();
-            builder.RegisterType<ExaminerRepository>().As<IExaminerRepository>();
-            builder.RegisterType<ExaminerTwoRepository>().As<IExaminerTwoRepository>();
-            builder.RegisterType<ExamPlaceRepository>().As<IExamPlaceRepository>();
+        
 
 			//Services
 			builder.RegisterType<GlobalOperationLogService>().As<IGlobalOperationLogService>();
-			builder.RegisterType<AnnualInspectionforSpecialCaseService>().As<IAnnualInspectionforSpecialCaseService>();
 
-			builder.RegisterType<AccidentCauseService>().As<IAccidentCauseService>();
-            builder.RegisterType<FileAttachmentService>().As<IFileAttachmentService>();
-            builder.RegisterType<GarageFileAttachmentService>().As<IGarageFileAttachmentService>();
-            builder.RegisterType<AccidentTypeService>().As<IAccidentTypeService>();
-            builder.RegisterType<VehicleModelService>().As<IVehicleModelService>();
-            builder.RegisterType<ThirdPartyCategoryService>().As<IThirdPartyCategoryService>();
-            builder.RegisterType<ThirdPartyRegistrationService>().As<IThirdPartyRegistrationService>();
-            builder.RegisterType<ServiceTypeService>().As<IServiceTypeService>();
-            builder.RegisterType<InspectorRegistrationService>().As<IInspectorRegistrationService>();
-            builder.RegisterType<TrainingCenterRegistrationService>().As<ITrainingCenterRegistrationService>();
-            builder.RegisterType<TrainingCenterFileAttachmentService>().As<ITrainingCenterFileAttachmentService>();
-
-            builder.RegisterType<PlateSizeService>().As<IPlateSizeService>();
-            builder.RegisterType<InspectionCheckListService>().As<IInspectionCheckListService>();
-            builder.RegisterType<InflationAdjustmentService>().As<IInflationAdjustmentService>();
-            builder.RegisterType<InflationAdjustmentService>().As<IInflationAdjustmentService>();
-            builder.RegisterType<DepreciationAdjustmentService>().As<IDepreciationAdjustmentService>();
-            builder.RegisterType<CountryMadeService>().As<ICountryMadeService>();
-            builder.RegisterType<CompanyMadeService>().As<ICompanyMadeService>();
-            builder.RegisterType<VehicleRegistrationService>().As<IVehicleRegistrationService>();
-            builder.RegisterType<FileAttachmentService>().As<IFileAttachmentService>();
-            builder.RegisterType<VehiclePriceEstimationService>().As<IVehiclePriceEstimationService>();
-            builder.RegisterType<VehicleOwnershipTransferService>().As<IVehicleOwnershipTransferService>();
-            builder.RegisterType<VehicleOwnershipCertificateService>().As<IVehicleOwnershipCertificateService>();
-            builder.RegisterType<VehicleInspectionService>().As<IVehicleInspectionService>();
-            builder.RegisterType<AnnualInspectionService>().As<IAnnualInspectionService>();
-            builder.RegisterType<InspectionInstitutionService>().As<IInspectionInstitutionService>();
-            builder.RegisterType<InspectionTechnicianService>().As<IInspectionTechnicianService>();
-			builder.RegisterType<AreaofWorkService>().As<IAreaofWorkService>();
-			builder.RegisterType<GarageTypeService>().As<IGarageTypeService>();
-			builder.RegisterType<ManPowerService>().As<IManPowerService>();
-			builder.RegisterType<MaterialService>().As<IMaterialService>();
-			builder.RegisterType<VehicleInspectionReasonService>().As<IVehicleInspectionReasonService>();
-			builder.RegisterType<VehicleTransferOutService>().As<IVehicleTransferOutService>();
-
-			builder.RegisterType<VehicleInjunctionService>().As<IVehicleInjunctionService>();
-            builder.RegisterType<VehicleInjunctionReasonService>().As<IVehicleInjunctionReasonService>();
-            builder.RegisterType<PlateNumberReturnService>().As<IPlateNumberReturnService>();
-            builder.RegisterType<PlateNumberIssuanceService>().As<IPlateNumberIssuanceService>();
-            builder.RegisterType<LetterServiceService>().As<ILetterServiceService>();
-            builder.RegisterType<DutyFreeVehicleServiceService>().As<IDutyFreeVehicleServiceService>();
-            builder.RegisterType<InspectionInstitutionRegistrationService>().As<IInspectionInstitutionRegistrationService>();
+			
+          
+           
             builder.RegisterType<AcademicYearKSHSMSService>().As<IAcademicYearKSHSMSService>();
             builder.RegisterType<CurriculumCourseService>().As<ICurriculumCourseService>();
             builder.RegisterType<PromotionPolicyService>().As<IPromotionPolicyService>();
-            builder.RegisterType<InspectorTechnicianRegistrationService>().As<IInspectorTechnicianRegistrationService>();
-            builder.RegisterType<VehiclePriceEstimationReasonService>().As<IVehiclePriceEstimationReasonService>();
-            builder.RegisterType<VehicleTypeService>().As<IVehicleTypeService>();
-            builder.RegisterType<VehiclePlateCategoryService>().As<IVehiclePlateCategoryService>();
-            builder.RegisterType<MinorService>().As<IMinorService>();
-            builder.RegisterType<MajorService>().As<IMajorService>();
+         
             builder.RegisterType<LetterTypeService>().As<ILetterTypeService>();
             builder.RegisterType<LetterHeaderService>().As<ILetterHeaderService>();
             builder.RegisterType<LetterTemplatesService>().As<ILetterTemplatesService>();
@@ -236,49 +80,13 @@ namespace DAV.API.Extensions
             builder.RegisterType<KebeleService>().As<IKebeleService>();
             builder.RegisterType<ZoneService>().As<IZoneService>();
             builder.RegisterType<WeredaService>().As<IWeredaService>();
-            builder.RegisterType<OwnerService>().As<IOwnerService>();
             builder.RegisterType<PaymentOrderService>().As<IPaymentOrderService>();
             builder.RegisterType<PaymentOrderTypeService>().As<IPaymentOrderTypeService>();
             builder.RegisterType<PaymentOrderDetailService>().As<IPaymentOrderDetailService>();
             //License Management System
-            builder.RegisterType<ApplicantService>().As<IApplicantService>();
-            builder.RegisterType<ApplicantAdditionalLicenseService>().As<IApplicantAdditionalLicenseService>();
-            builder.RegisterType<ApplicantDocumentService>().As<IApplicantDocumentService>();
-            builder.RegisterType<LicenseDocumentAttachmentService>().As<ILicenseDocumentAttachmentService>();
-            builder.RegisterType<NotificationService>().As<INotificationService>();
-            builder.RegisterType<ExamService>().As<IExamService>();
-            builder.RegisterType<PracticalExamService>().As<IPracticalExamService>();
-            builder.RegisterType<ExamDetailService>().As<IExamDetailService>();
-            builder.RegisterType<ExamScheduleService>().As<IExamScheduleService>();
-            builder.RegisterType<ApplicantExamScheduleService>().As<IApplicantExamScheduleService>();
-            builder.RegisterType<ExamShiftService>().As<IExamShiftService>();
-            builder.RegisterType<ExamSettingService>().As<IExamSettingService>();
-            builder.RegisterType<ExamSettingCategoryService>().As<IExamSettingCategoryService>();
-            builder.RegisterType<QuestionService>().As<IQuestionService>();
-            builder.RegisterType<ChoiceService>().As<IChoiceService>();
-            builder.RegisterType<QuestionCategoryService>().As<IQuestionCategoryService>();
-            builder.RegisterType<LicenseService>().As<ILicenseService>();
-            builder.RegisterType<LicenseInjunctionService>().As<ILicenseInjunctionService>();
-            builder.RegisterType<LicenseRenewalService>().As<ILicenseRenewalService>();
-            builder.RegisterType<AdditionalLicenseService>().As<IAdditionalLicenseService>();
-            builder.RegisterType<LicenseLevelService>().As<ILicenseLevelService>();
-            builder.RegisterType<LicenseTypeService>().As<ILicenseTypeService>();
-            builder.RegisterType<LicensePrintLogService>().As<ILicensePrintLogService>();
-            builder.RegisterType<InjunctionTypeService>().As<IInjunctionTypeService>();
-            builder.RegisterType<IncidentService>().As<IncidentService>();
-            builder.RegisterType<IncidentDocumentService>().As<IIncidentDocumentService>();
-            builder.RegisterType<PenaltyService>().As<IPenaltyService>();
-            builder.RegisterType<WantedDriverService>().As<IWantedDriverService>();
-            builder.RegisterType<WantedVehicleService>().As<IWantedVehicleService>();
-            builder.RegisterType<TrainingCenterService>().As<ITrainingCenterService>();
-            builder.RegisterType<ExamQuestionService>().As<IExamQuestionService>();
-            builder.RegisterType<SubmitAnswerService>().As<ISubmitAnswerService>();
+           
             builder.RegisterType<EducationLevelService>().As<IEducationLevelService>();
-            builder.RegisterType<ExaminerService>().As<IExaminerService>();
-            builder.RegisterType<ExaminerTwoService>().As<IExaminerTwoService>();
-            builder.RegisterType<ExamPlaceService>().As<IExamPlaceService>();
-            builder.RegisterType<ExamCodeService>().As<IExamCodeService>();
-
+         
             #region Auth
             builder.RegisterType<UserService>().As<IUserService>();
             builder.RegisterType<RoleService>().As<IRoleService>();

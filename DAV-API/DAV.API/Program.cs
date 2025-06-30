@@ -3,7 +3,6 @@ using Autofac.Core;
 using Autofac.Extensions.DependencyInjection;
 using DAV.API.Extensions;
 using DAV.Application;
-using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 using DAV.Infrastructure;
 using DAV.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Http.Features;
@@ -12,7 +11,6 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using QuestPDF.Infrastructure;
 using Serilog;
-using YourApplication.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,7 +53,6 @@ builder.Services.Configure<IISServerOptions>(options =>
 builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
 builder.Host.ConfigureContainer<ContainerBuilder>(builder => builder.RegisterModule(new AutofacModule()));
 
-builder.Services.AddHostedService<LicenseExpirationService>();
 //builder.Services.AddHostedService<LicenseApplicantService>();
 
 QuestPDF.Settings.License = LicenseType.Community;

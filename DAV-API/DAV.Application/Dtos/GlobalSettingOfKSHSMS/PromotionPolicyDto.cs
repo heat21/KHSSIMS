@@ -2,8 +2,6 @@
 using DAV.Domain.Common;
 using System.ComponentModel.DataAnnotations;
 using DAV.Application.Dtos.Auth;
-using DAV.Domain.Models.GMS;
-using DAV.Domain.Models.GMSSetting;
 using DAV.Domain.Models.Settings;
 using System;
 using System.Collections.Generic;

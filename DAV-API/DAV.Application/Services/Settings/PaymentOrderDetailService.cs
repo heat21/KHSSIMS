@@ -11,7 +11,6 @@ using DAV.Domain.Repositories;
 using DAV.Domain.Repositories.VMS;
 using DAV.Infrastructure.Persistence.Repositories.VMS;
 using DAV.Domain.Repositories.Settings;
-using DAV.Domain.Models.LMS.Examination;
 using DAV.Domain.Specifications;
 
 namespace DAV.Application.Services.Settings

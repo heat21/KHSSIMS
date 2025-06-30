@@ -2,8 +2,6 @@
 using DAV.Application.Common.ApiResponse;
 using DAV.Application.Dtos;
 using DAV.Domain.Common.Pagination;
-using DAV.Domain.Models.GMS;
-using DAV.Domain.Repositories.GMS;
 using DAV.Domain.Common.UnitOfWork;
 using Microsoft.EntityFrameworkCore;
 using System;

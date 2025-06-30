@@ -1,10 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using DAV.Application.Common;
 using DAV.Application.Common.ApiResponse;
-using DAV.Application.Dtos.VMS.VMSSetting;
 using DAV.Domain.Common.Pagination;
-using DAV.Domain.Models.VMS.VMSSetting;
-using DAV.Application.Services.VMSServices.VMSSettingServices;
 using DAV.Application.Services.VMSServices;
 using DAV.Application.Dtos.Settings;
 using DAV.Application.Services.Settings;

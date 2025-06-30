@@ -1,0 +1,226 @@
+﻿@page "/lms/applicant-registration/driving-licenses/license-renewal"
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.LMS.DrivingLicese
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>@localizer["License"] - @localizer["Renewal"]</PageTitle>
+
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+	<h5>@localizer["License"] - @localizer["Renewal"]</h5>
+	<a href="/lms/applicant-registration/driving-licenses/license-renewal/add" class="btn btn-primary">
+		<i class="fa fa-add"></i> @localizer["Add"]
+	</a>
+</div>
+
+<div class="search-box d-flex align-items-center" style="width: 800px; margin-top: 15px;">
+	<select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+		<option value="LicenseId">@localizer["License"]</option>
+		<option value="LicenseRenewalId">@localizer["License"] @localizer["Renewal"]</option>
+		<option value="LicenseTypeId">@localizer["License"] @localizer["Type"]</option>
+	</select>
+	<i class="fa fa-search me-2"></i>
+	<input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter"
+		   @bind:event="oninput" placeholder="@localizer["Search"]" />
+</div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="card">
+		<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid"
+				   Class="table table-bordered table-striped table-hover table-responsive">
+
+			<PropertyColumn Property="@(c => LicenseIdGenerate(c.LicenseId))"
+							Sortable="true"
+							Title="@localizer["LicenseNumber"]"
+							Class="main-info-col" />
+			<PropertyColumn Property="@(c => GetLicenseName(c.LicenseId))" Title="@localizer["FullName"]" Class="main-info-col" />
+
+			<PropertyColumn Property="@(c => $"{c.RenewalDay}/{c.RenewalMonth}/{c.RenewalYear}")"
+							Sortable="true"
+							Title="@localizer["Date"]"
+							Class="main-info-col" />
+			@* 
+    <PropertyColumn Property="@(c => $"{c.RenewalUpToDay}/{c.RenewalUpToMonth}/{c.RenewalUpToYear}")" 
+                    Sortable="true" 
+                    Title="@localizer["Upto"]" 
+                    Class="main-info-col" /> *@
+
+			<TemplateColumn>
+				
+				<AuthorizeView Roles="@LicenseManagementRoles.LicenseRenewalEdit" Context="editContext">
+					<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+				</AuthorizeView>
+				<button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info"></i></button>
+				<button @onclick="@(() => Print(context))" class="btn btn-link">
+					<i class="fa fa-print"></i>
+				</button>
+				@*<button @onclick="@(() => Delete(context))" class="btn btn-link">
+            <i class="fa fa-trash"></i>
+        </button> *@
+			</TemplateColumn>
+
+		</QuickGrid>
+
+	</div>
+	<Paginator State="@pagination" />
+}
+
+
+@code {
+	QuickGrid<LicenseRenewal> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	int? RenewalFilter { get; set; } = null;
+	private List<LicenseRenewal>? apiItemResponse;
+	private List<License>? licenses;
+	private Dictionary<int, string> licenseFullNames = new(); // Store full names by LicenseId
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	string nameFilter = string.Empty;
+	string selectedSearchAttribute = "Name Of Level";
+
+	IQueryable<LicenseRenewal>? FilteredItems =>
+		apiItemResponse?
+		.Where(x => RenewalFilter == null || x.RenewalDay == RenewalFilter)
+		.AsQueryable();
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			if (string.IsNullOrEmpty(baseUrl))
+			{
+				Console.WriteLine("Base API URL is missing.");
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Base API URL is missing.",
+					});
+				return;
+			}
+
+			apiItemResponse = await Http.GetFromJsonAsync<List<LicenseRenewal>>(baseUrl + "license-renewal/list");
+			var licenseIds = string.Join(",", apiItemResponse.Select(r => r.LicenseId));
+			licenses = await Http.GetFromJsonAsync<List<License>>(baseUrl + $"license-list-by?ids={licenseIds}");
+
+			if (apiItemResponse == null || !apiItemResponse.Any())
+			{
+				Console.WriteLine("No license renewals found.");
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "No license renewals found.",
+					});
+
+				return;
+			}
+
+			var tasks = apiItemResponse.Select(async renewal =>
+			{
+				Console.WriteLine($"Processing LicenseId: {renewal.LicenseId}");
+				// var license = await Http.GetFromJsonAsync<License>(baseUrl + $"license/list");///* -by/{renewal.LicenseId} */
+				// var fullName = license != null
+				//     ? $"{license.FirstName} {license.MiddleName} {license.LastName}".Trim()
+				//     : "NA";
+				// licenseFullNames[renewal.LicenseId] = fullName;
+			});
+
+			await Task.WhenAll(tasks);
+			await InvokeAsync(StateHasChanged);
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error initializing data: {ex.Message}");
+
+
+		}
+	}
+
+
+	string LicenseIdGenerate(int Id)
+	{
+		return 'D' + Id.ToString().PadLeft(6, '0');
+	}
+	private string GetLicenseName(int licenseId)
+	{
+		var license = licenses?.FirstOrDefault(i => i.LicenseId == licenseId);
+		return license?.FirstName ?? "-";
+	}
+
+	private async Task<License?> GetLicenseByIdAsync(int licenseId)
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			return await Http.GetFromJsonAsync<License>(baseUrl + $"license/{licenseId}");
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error fetching license for ID {licenseId}: {ex.Message}");
+			return null;
+		}
+	}
+
+	void Edit(LicenseRenewal p)
+	{
+		NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/license-renewal/edit/{p.LicenseRenewalId}");
+	}
+
+	void Print(LicenseRenewal p)
+	{
+		NavManager.NavigateTo($"/lms/applicant-registration/driver-license/renewal-license/print/{p.LicenseRenewalId}");
+	}
+	void Detail(LicenseRenewal p)
+	{
+		NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/license-renewal/detail/{p.LicenseRenewalId}");
+	}
+	async Task Delete(LicenseRenewal p)
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.RenewalDay}?");
+
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"license-renewal?id={p.LicenseRenewalId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+				return;
+			}
+
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			// Update the UI
+			apiItemResponse?.Remove(p);
+			await InvokeAsync(StateHasChanged);
+		}
+	}
+}
+
+

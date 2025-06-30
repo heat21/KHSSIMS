@@ -1,0 +1,1714 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ActiveOwner" xml:space="preserve">
+    <value>ህልዊ </value>
+  </data>
+  <data name="ActualPlateNumberReturnDate" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ ዝተመለሰሉ ዕለት</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>ወስኽ</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>አድራሻ</value>
+  </data>
+  <data name="Age" xml:space="preserve">
+    <value>ዕድመ</value>
+  </data>
+  <data name="And" xml:space="preserve">
+    <value>ን</value>
+  </data>
+  <data name="AnnualInspection" xml:space="preserve">
+    <value>ዓመታዊ መርመራ</value>
+  </data>
+  <data name="AnnualInspectionDetail" xml:space="preserve">
+    <value>ዓመታዊ ምርመራ ተሽከርከርቲ ዝርዝር</value>
+  </data>
+  <data name="AnnualInspectionRegistration" xml:space="preserve">
+    <value>ምዝገባ ዓመታዊ ምርመራ </value>
+  </data>
+  <data name="Applicant" xml:space="preserve">
+    <value>ናይ አመልካቲ</value>
+  </data>
+  <data name="Applicants" xml:space="preserve">
+    <value>አመልከትቲ</value>
+  </data>
+  <data name="Approval" xml:space="preserve">
+    <value>ምፅዳቅ</value>
+  </data>
+  <data name="ApprovedBy" xml:space="preserve">
+    <value>ዘፅደቆ</value>
+  </data>
+  <data name="ApprovedDate" xml:space="preserve">
+    <value>ዝፀደቀሉ ዕለት</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>ምትሕሓዝ</value>
+  </data>
+  <data name="Attendance" xml:space="preserve">
+    <value>ቁፅፅር</value>
+  </data>
+  <data name="Auction" xml:space="preserve">
+    <value>ካብ ቀረፅ</value>
+  </data>
+  <data name="AuctionDate" xml:space="preserve">
+    <value>ናይ ጨረታ ዕለት</value>
+  </data>
+  <data name="AuctionPrice" xml:space="preserve">
+    <value>ናይ ጨረታ ዋጋ</value>
+  </data>
+  <data name="AxelLength" xml:space="preserve">
+    <value>ንውሓት ኣክስል</value>
+  </data>
+  <data name="AxleFrontQuantity" xml:space="preserve">
+    <value>በዝሒ ኣክስል/ቅድሚት</value>
+  </data>
+  <data name="AxleRearQuantity" xml:space="preserve">
+    <value>በዝሒ ኣክስል/ፊት</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>ተመለስ</value>
+  </data>
+  <data name="BackBoardSize" xml:space="preserve">
+    <value>ሰሊዳ መጠን/ድሕሪት</value>
+  </data>
+  <data name="BillOfLadingNumber" xml:space="preserve">
+    <value>ቢል ኦፍ ሎዲንግ ቁፅሪ</value>
+  </data>
+  <data name="BirthDate" xml:space="preserve">
+    <value>ልደት መዓልቲ</value>
+  </data>
+  <data name="Blood" xml:space="preserve">
+    <value>ናይ ደም</value>
+  </data>
+  <data name="BodyColor" xml:space="preserve">
+    <value>ናይ ኣካል ሕብሪ</value>
+  </data>
+  <data name="BodyManufacturer" xml:space="preserve">
+    <value>ኣካል መምረቲ</value>
+  </data>
+  <data name="BodyType" xml:space="preserve">
+    <value> የኣካል ዓይነት</value>
+  </data>
+  <data name="BrandName" xml:space="preserve">
+    <value>ምልክት ንግዲ</value>
+  </data>
+  <data name="BuyerCountry" xml:space="preserve">
+    <value>ዝነብረሉ ሃገር</value>
+  </data>
+  <data name="BuyerFullName" xml:space="preserve">
+    <value>ውዕሊ ተቀባሊ ሙሉእ ሽም</value>
+  </data>
+  <data name="BuyerKebele" xml:space="preserve">
+    <value>ዝነብረሉ ቀበሌ</value>
+  </data>
+  <data name="BuyerRegion" xml:space="preserve">
+    <value>ዝነብረሉ ክልል</value>
+  </data>
+  <data name="BuyerWereda" xml:space="preserve">
+    <value>ዝነብረሉ  ወረዳ</value>
+  </data>
+  <data name="BuyerZone" xml:space="preserve">
+    <value>ዝነብረሉ ዞባ</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>ብ</value>
+  </data>
+  <data name="CardSerialNumber" xml:space="preserve">
+    <value>ናይ ካርዲ ተኸታታሊ ቁፅሪ</value>
+  </data>
+  <data name="Cause" xml:space="preserve">
+    <value>ምኽንያት</value>
+  </data>
+  <data name="ChasisManufacturer" xml:space="preserve">
+    <value>ቻሲስ መምረቲ</value>
+  </data>
+  <data name="ChassisNumber" xml:space="preserve">
+    <value>ናይ ሻሲ ቁፅሪ</value>
+  </data>
+  <data name="CheckedBy" xml:space="preserve">
+    <value>ዝተረጋገፀሉ ዕለት</value>
+  </data>
+  <data name="CheckedDate" xml:space="preserve">
+    <value>ዘረጋገፆ</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>ዕፆ</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>ኮድ</value>
+  </data>
+  <data name="CompanyLocalName" xml:space="preserve">
+    <value>ናይ ድርጅት ሽም ብከባብያዊ ቋንቋ</value>
+  </data>
+  <data name="CompanyMade" xml:space="preserve">
+    <value>ዝተሰርሐሉ ድርጅት</value>
+  </data>
+  <data name="CompanyName" xml:space="preserve">
+    <value>ናይ ድርጅት ሽም</value>
+  </data>
+  <data name="Congratulations!YouSuccessfullypassedtheexam!" xml:space="preserve">
+    <value>እንኳዕ ደስ በለካ ፈተናኡ አስኺዒኻ ሓሊፍካ አለካ</value>
+  </data>
+  <data name="ContactPerson" xml:space="preserve">
+    <value>ተወካሊ</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>ቀፅል</value>
+  </data>
+  <data name="ContractorCountry" xml:space="preserve">
+    <value>ዝነብረሉ ሃገር</value>
+  </data>
+  <data name="ContractorFullName" xml:space="preserve">
+    <value>ውዕሊ ወሃቢ ሙሉሽ ሽም</value>
+  </data>
+  <data name="ContractorKebele" xml:space="preserve">
+    <value>ዝነብረሉ ቀበሌ</value>
+  </data>
+  <data name="ContractorRegion" xml:space="preserve">
+    <value>ዝነብረሉ ክልል</value>
+  </data>
+  <data name="ContractorWereda" xml:space="preserve">
+    <value>ዝነብረሉ ወረዳ</value>
+  </data>
+  <data name="ContractorZone" xml:space="preserve">
+    <value>ዝነብረሉ ዞባ</value>
+  </data>
+  <data name="CorrectAnswer" xml:space="preserve">
+    <value>ትኽክለኛ መልሲ</value>
+  </data>
+  <data name="CountryMade" xml:space="preserve">
+    <value>ዝተሰርሐሉ ሃገር</value>
+  </data>
+  <data name="CreatedBy" xml:space="preserve">
+    <value>ዝፈጠሮ</value>
+  </data>
+  <data name="CreatedDate" xml:space="preserve">
+    <value>ዝተፈጠረሉ ዕለት</value>
+  </data>
+  <data name="CustomDutyPaymentOrderPrice" xml:space="preserve">
+    <value>ናይ ቀረፅ መኽፈሊ መእዘዚ ዋጋ</value>
+  </data>
+  <data name="CustomDutyPeriod" xml:space="preserve">
+    <value>ግብሪ  ቀረፅ ዘመን</value>
+  </data>
+  <data name="CustomDutyPrice" xml:space="preserve">
+    <value> ቀረፅ ዋጋ</value>
+  </data>
+  <data name="CustomDutyWorkerNumber" xml:space="preserve">
+    <value>ግብሪ ሰራሕተኛ ቁፅሪ</value>
+  </data>
+  <data name="CylinderQuantity" xml:space="preserve">
+    <value>በዝሒ ስሊንደር</value>
+  </data>
+  <data name="DamageAmount" xml:space="preserve">
+    <value>ናይ ሓደጋ መጠን</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>ዕለት</value>
+  </data>
+  <data name="Declaration" xml:space="preserve">
+    <value>ካብ ዲክላረስዮን</value>
+  </data>
+  <data name="DeclarationDate" xml:space="preserve">
+    <value>ናይ ዲክላራስዮን ዕለት</value>
+  </data>
+  <data name="DeclarationNumber" xml:space="preserve">
+    <value>ናይ ዲክላራስዮን ቁፅሪ</value>
+  </data>
+  <data name="DeclarationRemovalNumber" xml:space="preserve">
+    <value>ናይ ሪሞቫል ቁፅሪ</value>
+  </data>
+  <data name="DeclarationValueAddedTax" xml:space="preserve">
+    <value>ናይ ዲክላራስዮን ተወሳኺ እሴት ታክሲ</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>ደምስስ</value>
+  </data>
+  <data name="Department" xml:space="preserve">
+    <value>ክፍሊ</value>
+  </data>
+  <data name="DepreciationAdjustment" xml:space="preserve">
+    <value>ምስትኽኻል ቅነሳ ዋጋ</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>መብራህርሂ</value>
+  </data>
+  <data name="Detail" xml:space="preserve">
+    <value>ዝርዝር</value>
+  </data>
+  <data name="DocumentType" xml:space="preserve">
+    <value>ዓይነት ዶኪመንት</value>
+  </data>
+  <data name="Driver'sLicenseDataandPrintingCoordinatingGroup" xml:space="preserve">
+    <value>መተሓባበሪ ጉጅለ መረዳእታን ሕትመትን መንጃ ፍቃድ</value>
+  </data>
+  <data name="Driver'sLicenseDataCompilationEmployee" xml:space="preserve">
+    <value>ሰራሕተኛ ምውዳድ  ምውዳብን ምትንታንን ፈተና ቆፆሮ</value>
+  </data>
+  <data name="DriverAndVehicleManagement" xml:space="preserve">
+    <value>ምሕደራ መራሒ መኪናን ተሽከርከርትን</value>
+  </data>
+  <data name="DrivingType" xml:space="preserve">
+    <value>ዓይነት ምግናሕ</value>
+  </data>
+  <data name="Duration" xml:space="preserve">
+    <value>ፃኒሒት</value>
+  </data>
+  <data name="duty" xml:space="preserve">
+    <value>ቀረፅ ተኸፊሉ</value>
+  </data>
+  <data name="DutyFree" xml:space="preserve">
+    <value>ካብ ቀረፅ ነፃ</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>አስተኻኽል</value>
+  </data>
+  <data name="EducationLevel" xml:space="preserve">
+    <value>ደረጃ ትምህርቲ</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>ኢሜል</value>
+  </data>
+  <data name="EndingTime" xml:space="preserve">
+    <value>መወደኢ ስዓት</value>
+  </data>
+  <data name="EngineCapacity" xml:space="preserve">
+    <value>ብቅዓት ሞተር</value>
+  </data>
+  <data name="EngineNumber" xml:space="preserve">
+    <value>ናይ ኢንጂን ቁፅሪ</value>
+  </data>
+  <data name="EnjoinedBy" xml:space="preserve">
+    <value>ዝኣገዶ ኣካል</value>
+  </data>
+  <data name="EntryDate" xml:space="preserve">
+    <value>ዝኣተወሉ ዕለት</value>
+  </data>
+  <data name="EstimationDate" xml:space="preserve">
+    <value>ናይ ግምት ዕለት</value>
+  </data>
+  <data name="Exam" xml:space="preserve">
+    <value>ፈተና</value>
+  </data>
+  <data name="Examination" xml:space="preserve">
+    <value>ፈተና</value>
+  </data>
+  <data name="Examiner" xml:space="preserve">
+    <value>ፈታኒ</value>
+  </data>
+  <data name="ExamSettings" xml:space="preserve">
+    <value>ናይ ፈተና መስተኻኸሊ</value>
+  </data>
+  <data name="ExamStart" xml:space="preserve">
+    <value>ፈተና ጀምር</value>
+  </data>
+  <data name="ExpirationDate" xml:space="preserve">
+    <value>አገልግሎት ዝውደአሉ ዕለት</value>
+  </data>
+  <data name="Fail" xml:space="preserve">
+    <value>ዝወደቁ</value>
+  </data>
+  <data name="Fax" xml:space="preserve">
+    <value>ፋክስ</value>
+  </data>
+  <data name="FifthChoice" xml:space="preserve">
+    <value>ሓምሻይ ምርጫ</value>
+  </data>
+  <data name="FifthChoiceImage" xml:space="preserve">
+    <value>ሓምሻይ ምርጫ ፎቶ</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>የፋይል ስም</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>ፋይል</value>
+  </data>
+  <data name="FinancialAmount" xml:space="preserve">
+    <value>መጠን ገንዘብ</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>የጨረሱ</value>
+  </data>
+  <data name="FirstChoice" xml:space="preserve">
+    <value>ናይ መጀመርያ ምርጫ</value>
+  </data>
+  <data name="FirstChoiceImage" xml:space="preserve">
+    <value>ናይ መጀመርያ ምርጫ ፎቶ</value>
+  </data>
+  <data name="FirstName" xml:space="preserve">
+    <value>ስም</value>
+  </data>
+  <data name="followup" xml:space="preserve">
+    <value>ክትትል</value>
+  </data>
+  <data name="FourthChoice" xml:space="preserve">
+    <value>ራብዓይ ምርጫ</value>
+  </data>
+  <data name="FourthChoiceImage" xml:space="preserve">
+    <value>ራብዓይ ምርጫ ፎቶ</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>ካብ</value>
+  </data>
+  <data name="FrontAxelMaximumLoad" xml:space="preserve">
+    <value>ቅድሚት ኣክስ ላዕለዋይ ክብደት</value>
+  </data>
+  <data name="FrontBoardSize" xml:space="preserve">
+    <value>መጠን ሰሌዳ/ቅድሚት</value>
+  </data>
+  <data name="FuelType" xml:space="preserve">
+    <value>ዓይነት ነዳዲ</value>
+  </data>
+  <data name="FullName" xml:space="preserve">
+    <value>ሙሉእ ስም</value>
+  </data>
+  <data name="FullPlateNumber" xml:space="preserve">
+    <value>ሙሉእ ሰሌዳ ቁፅሪ</value>
+  </data>
+  <data name="GarageManagement" xml:space="preserve">
+    <value>ምሕደራ ጋራጅ</value>
+  </data>
+  <data name="Gender" xml:space="preserve">
+    <value>ፆታ</value>
+  </data>
+  <data name="Gender_Female" xml:space="preserve">
+    <value>ጓል ኣንስተይቲ</value>
+  </data>
+  <data name="Gender_Male" xml:space="preserve">
+    <value>ወዲ ተባዕታይ</value>
+  </data>
+  <data name="Given" xml:space="preserve">
+    <value>ዝተዋሃበሉ</value>
+  </data>
+  <data name="Giver" xml:space="preserve">
+    <value>ወሃቢ</value>
+  </data>
+  <data name="GlobalSetting" xml:space="preserve">
+    <value>ሓፈሻዊ መስተኻኸሊ</value>
+  </data>
+  <data name="GovernmentLocalName" xml:space="preserve">
+    <value>ሽም መንግስት ብከባብያዊ ቛንቛ</value>
+  </data>
+  <data name="GovernmentName" xml:space="preserve">
+    <value>ናይ መንግስቲ ሽም</value>
+  </data>
+  <data name="GroupLocalName" xml:space="preserve">
+    <value>ሽም ናይ ሕብረት ብከባብያዊ ቋንቋ</value>
+  </data>
+  <data name="GroupName" xml:space="preserve">
+    <value>ናይ ሕብረት ሽም</value>
+  </data>
+  <data name="Healthcheckup" xml:space="preserve">
+    <value>ኢንስቲትዩት መርመራ ጥዕና</value>
+  </data>
+  <data name="HorsePower" xml:space="preserve">
+    <value>ጉልበት ፈረስ</value>
+  </data>
+  <data name="HouseNumber" xml:space="preserve">
+    <value>ቁጽሪ ገዛ</value>
+  </data>
+  <data name="ImpactDamage" xml:space="preserve">
+    <value>ተፅዕኖ ጉዳት</value>
+  </data>
+  <data name="InactiveOwner" xml:space="preserve">
+    <value>ዝነበረ</value>
+  </data>
+  <data name="IncidentAddPage" xml:space="preserve">
+    <value>ሓደጋ መመዝገቢ</value>
+  </data>
+  <data name="IncidentDate" xml:space="preserve">
+    <value>ናይ ሓደጋ ዕለት</value>
+  </data>
+  <data name="Incidents" xml:space="preserve">
+    <value>ክስተታት</value>
+  </data>
+  <data name="IncidentTime" xml:space="preserve">
+    <value>ናይ ሓደጋ ሰዓት </value>
+  </data>
+  <data name="IncidentType" xml:space="preserve">
+    <value>ናይ ሓደጋ መጠን </value>
+  </data>
+  <data name="Index" xml:space="preserve">
+    <value>ሓባሪ ቁፅሪ</value>
+  </data>
+  <data name="InflationAdjustment" xml:space="preserve">
+    <value>ምስትኽኻል ወሰኽ ዋጋ</value>
+  </data>
+  <data name="information" xml:space="preserve">
+    <value>ሓበሬታ</value>
+  </data>
+  <data name="InitialPrice" xml:space="preserve">
+    <value>ናይ መጀመርታ ዋጋ</value>
+  </data>
+  <data name="Injunction" xml:space="preserve">
+    <value>ትእዛዝ ምእጋድ</value>
+  </data>
+  <data name="InjunctionAmount" xml:space="preserve">
+    <value>ናይ እግድ መጠን</value>
+  </data>
+  <data name="InjunctionApprovedBy" xml:space="preserve">
+    <value>እግድ ዘፅደቀ ኣካል</value>
+  </data>
+  <data name="cc" xml:space="preserve">
+    <value>ዝተኣገደሉ ዕለት</value>
+  </data>
+  <data name="InjunctionDuration" xml:space="preserve">
+    <value>ናይ እግድ ፃንሒት ግዜ</value>
+  </data>
+  <data name="InjunctionLetterNumber" xml:space="preserve">
+    <value>ናይ እግድ ደብዳቤ ቁፅሪ</value>
+  </data>
+  <data name="InjunctionLetterReceptionDate" xml:space="preserve">
+    <value>ናይእግድ ደብዳቤ ዝተቀበለሉ ቀን</value>
+  </data>
+  <data name="InjunctionLiftedAmount" xml:space="preserve">
+    <value>መጠን ዝተልዓለ እግድ </value>
+  </data>
+  <data name="InjunctionLiftedApprovedBy" xml:space="preserve">
+    <value>እግድ ምልዓል መብራህርሂ</value>
+  </data>
+  <data name="InjunctionLiftedDate" xml:space="preserve">
+    <value>እግድ ዝተልዓለሉ ዕለት</value>
+  </data>
+  <data name="InjunctionLiftedReceivedBy" xml:space="preserve">
+    <value>እግድ ምልዓል ዝተቀበለ</value>
+  </data>
+  <data name="InjunctionLiftedReceivedDate" xml:space="preserve">
+    <value>እግድ ዝተልዓለሉ ደብዳቤ ዝበፅሐሉ ዕለት</value>
+  </data>
+  <data name="InjunctionLiftedReferenceNumber" xml:space="preserve">
+    <value>እግድ ንምልዓል መሕተቲ ቁፅሪ</value>
+  </data>
+  <data name="InjunctionLiftingRemark" xml:space="preserve">
+    <value>እግድ ምልዓል መብራህርሂ</value>
+  </data>
+  <data name="InjunctionReason" xml:space="preserve">
+    <value>ናይ እግድ ምኽንያት</value>
+  </data>
+  <data name="InjunctionReferenceNumber" xml:space="preserve">
+    <value>እግድ መሕተቲ ቁፅሪ</value>
+  </data>
+  <data name="InjunctionRegisteredBys" xml:space="preserve">
+    <value>እግድ ምልዓል ዝመዝገቦ</value>
+  </data>
+  <data name="InjunctionRemark" xml:space="preserve">
+    <value>ናይ እግድ መብራህርሂ</value>
+  </data>
+  <data name="InjunctionStatus" xml:space="preserve">
+    <value>እግድ ኩነታት</value>
+  </data>
+  <data name="InjunctionStatus_Injuction" xml:space="preserve">
+    <value>ምእጋድ</value>
+  </data>
+  <data name="InjunctionStatus_InjuctionLifted" xml:space="preserve">
+    <value>እግድ ምልዓል</value>
+  </data>
+  <data name="Inspection" xml:space="preserve">
+    <value>መርመራ</value>
+  </data>
+  <data name="InspectionCheckList" xml:space="preserve">
+    <value>ዝርዝር መርመራ</value>
+  </data>
+  <data name="InspectionList" xml:space="preserve">
+    <value>ዝርዝር ተግባራት</value>
+  </data>
+  <data name="InspectionMachineNumber" xml:space="preserve">
+    <value>ናይ ምርመራ ማሽን ቁፅሪ</value>
+  </data>
+  <data name="InspectionNumber" xml:space="preserve">
+    <value>ሓባሪ ምርመራ</value>
+  </data>
+  <data name="InspectionResultDescription" xml:space="preserve">
+    <value>መብራህርሂ ውፅኢት</value>
+  </data>
+  <data name="InspectionTableNumber" xml:space="preserve">
+    <value>ምርመራ ሰደቓ ቁፅሪ</value>
+  </data>
+  <data name="Inspector" xml:space="preserve">
+    <value>መርማሪ</value>
+  </data>
+  <data name="InspectorCode" xml:space="preserve">
+    <value>ናይ መርማሪ ኮድ</value>
+  </data>
+  <data name="InspectorDetail" xml:space="preserve">
+    <value>ዝርዝር መርማሪ</value>
+  </data>
+  <data name="Inspectoredit" xml:space="preserve">
+    <value>መስተኻኸሊ መርማሪ</value>
+  </data>
+  <data name="InspectorName" xml:space="preserve">
+    <value>ስም መርማሪ</value>
+  </data>
+  <data name="InspectorRegistration" xml:space="preserve">
+    <value>ምዝገባ መርማሪ</value>
+  </data>
+  <data name="Institution" xml:space="preserve">
+    <value>ትካል</value>
+  </data>
+  <data name="InVoice" xml:space="preserve">
+    <value>ካብ ኢንቮይስ</value>
+  </data>
+  <data name="InvoiceDate" xml:space="preserve">
+    <value>ናይ ኢንቮይስ ዕለት</value>
+  </data>
+  <data name="InvoiceNumber" xml:space="preserve">
+    <value>ናይ ክፍያ መሕተቲ ቁፅሪ</value>
+  </data>
+  <data name="InvoicePrice" xml:space="preserve">
+    <value>ናይ ኢንቮይስ ዋጋ</value>
+  </data>
+  <data name="InvoiceVat" xml:space="preserve">
+    <value>ናይ ኢንቮይስ ቀረፅ</value>
+  </data>
+  <data name="IsActive" xml:space="preserve">
+    <value>ናይ ብዓል ዋና ኩነታት</value>
+  </data>
+  <data name="IsApproved" xml:space="preserve">
+    <value>ይፅደቕ</value>
+  </data>
+  <data name="IsChecked" xml:space="preserve">
+    <value>ተረጋጊፁ</value>
+  </data>
+  <data name="IsInjunctionApproved" xml:space="preserve">
+    <value>እግድ ይፅደቕ</value>
+  </data>
+  <data name="IsInjunctionLiftedApproved" xml:space="preserve">
+    <value>ምልዓል ይፅደቅ</value>
+  </data>
+  <data name="IsItTrailer" xml:space="preserve">
+    <value>ትረይለር ድዩ</value>
+  </data>
+  <data name="IsOwnerChange" xml:space="preserve">
+    <value>ባዓል ዋና ይቀየር</value>
+  </data>
+  <data name="IsResultIGiven" xml:space="preserve">
+    <value>ዉፂኢት ይወሃቦ</value>
+  </data>
+  <data name="IsReturned" xml:space="preserve">
+    <value>ተመሊሱ ድዩ?</value>
+  </data>
+  <data name="IssuDate" xml:space="preserve">
+    <value>ዝተወሃበሉ ዕለት</value>
+  </data>
+  <data name="IssueDate" xml:space="preserve">
+    <value>ዝተውሃበሉ ዕለት</value>
+  </data>
+  <data name="IssuedBy" xml:space="preserve">
+    <value>ዝቀፅዖ ኣካል</value>
+  </data>
+  <data name="IssuedDate" xml:space="preserve">
+    <value>ዝተቀዐሉ  ዕለት</value>
+  </data>
+  <data name="IsTemporary" xml:space="preserve">
+    <value>ግዝያዊ ድዩ</value>
+  </data>
+  <data name="IsTransferApproved" xml:space="preserve">
+    <value>ይፅደቅ</value>
+  </data>
+  <data name="Kebele" xml:space="preserve">
+    <value>ቀበሌ</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>ቋንቋ</value>
+  </data>
+  <data name="Last" xml:space="preserve">
+    <value>መጨረሻ</value>
+  </data>
+  <data name="LastEstimationPrice" xml:space="preserve">
+    <value>ናይ መወዳእታ ግምት ዋጋ</value>
+  </data>
+  <data name="LastName" xml:space="preserve">
+    <value>ስም አቦሓጎ</value>
+  </data>
+  <data name="Letter" xml:space="preserve">
+    <value>ደብዳበ</value>
+  </data>
+  <data name="LetterContent" xml:space="preserve">
+    <value>ትሕዝቶ ደብዳቤ</value>
+  </data>
+  <data name="LetterDay" xml:space="preserve">
+    <value>ናይ ደብዳበ መዓልቲ</value>
+  </data>
+  <data name="LetterHeader" xml:space="preserve">
+    <value>ኣርእስቲ ደብዳቤ</value>
+  </data>
+  <data name="LetterNumber" xml:space="preserve">
+    <value>ደብዳቤ ቁፅሪ</value>
+  </data>
+  <data name="LetterRequestDate" xml:space="preserve">
+    <value>ዕለት ሕቶ ደብዳበ</value>
+  </data>
+  <data name="LetterRequester" xml:space="preserve">
+    <value>ኣመልካቲ</value>
+  </data>
+  <data name="LetterRequestingRegistration" xml:space="preserve">
+    <value>መሕተቲ ደብዳቤ </value>
+  </data>
+  <data name="LetterRequestNumber" xml:space="preserve">
+    <value>ቍጽሪ ሕቶ ደብዳበ</value>
+  </data>
+  <data name="LetterResponseDate" xml:space="preserve">
+    <value>ደብዳበ ምላሽ እትህበሉ ዕለት</value>
+  </data>
+  <data name="LetterResponseNumber" xml:space="preserve">
+    <value>ቍጽሪ ምላሽ ደብዳበ</value>
+  </data>
+  <data name="LetterService" xml:space="preserve">
+    <value>ኣገልግሎት ደብዳቤ</value>
+  </data>
+  <data name="LetterServiceNote" xml:space="preserve">
+    <value>መዘኻኸሪ ኣገልግሎት ደብዳበ</value>
+  </data>
+  <data name="LetterTemplate" xml:space="preserve">
+    <value>ንድፊ ደብዳበ</value>
+  </data>
+  <data name="LetterType" xml:space="preserve">
+    <value>ዓይነታት ደብዳቤ </value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>ደረጃ</value>
+  </data>
+  <data name="Libre" xml:space="preserve">
+    <value>ምዝገባ ሊብሬ</value>
+  </data>
+  <data name="LibreDetail" xml:space="preserve">
+    <value>ዝርዝር ሊብሬ</value>
+  </data>
+  <data name="License" xml:space="preserve">
+    <value>መንጃ ፈቃድ</value>
+  </data>
+  <data name="LicenseNumber" xml:space="preserve">
+    <value>ናይ መንጃ ፈቃድ ቁፅሪ</value>
+  </data>
+  <data name="LicenseSetting" xml:space="preserve">
+    <value>ናይ መግንሒ ፍቃድ መስተኻኸሊ</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>ዝርዝር</value>
+  </data>
+  <data name="LoadAmount" xml:space="preserve">
+    <value>ናይ ፅዕነት ልክዕ/ብብዝሒ ሰብ</value>
+  </data>
+  <data name="Loading..." xml:space="preserve">
+    <value>አብ ምፅዓን....</value>
+  </data>
+  <data name="LoadSize" xml:space="preserve">
+    <value>ፅዕነት መጠን</value>
+  </data>
+  <data name="LoadUnit" xml:space="preserve">
+    <value>መለክዒ ፅዕነት</value>
+  </data>
+  <data name="LocalCode" xml:space="preserve">
+    <value>ክልል</value>
+  </data>
+  <data name="LocalFirstName" xml:space="preserve">
+    <value>ሽም ብከባብያዊ ቛንቛ</value>
+  </data>
+  <data name="LocalLastName" xml:space="preserve">
+    <value>ሽም ኣብሓጎ ብከባብያዊ ቛንቛ</value>
+  </data>
+  <data name="LocalMiddleName" xml:space="preserve">
+    <value>ሽም ኣቦ ብከባብያዊ ቛንቛ</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>ቦታ</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>እቶ</value>
+  </data>
+  <data name="Logout" xml:space="preserve">
+    <value>ውፃእ</value>
+  </data>
+  <data name="Major" xml:space="preserve">
+    <value>ሜጆር</value>
+  </data>
+  <data name="ManufacturerFactory" xml:space="preserve">
+    <value>መምረቲ ፋብሪካ</value>
+  </data>
+  <data name="ManufactureYear" xml:space="preserve">
+    <value>ዝተመረተሉ  ዘመን</value>
+  </data>
+  <data name="MarshType" xml:space="preserve">
+    <value>ዓይነት ማርሺ</value>
+  </data>
+  <data name="MiddleName" xml:space="preserve">
+    <value>ስም አቦ</value>
+  </data>
+  <data name="ModifiedBy" xml:space="preserve">
+    <value>ዘመሓየሾ</value>
+  </data>
+  <data name="ModifiedDate" xml:space="preserve">
+    <value>ዝተመሓየሸሉ ዕለት</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>ወርሒ</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>ወርሓዊ</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>ሽም</value>
+  </data>
+  <data name="Nationality" xml:space="preserve">
+    <value> ዜግነት</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>ሓዲሽ</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>ቀፂሉ</value>
+  </data>
+  <data name="noduty" xml:space="preserve">
+    <value>ቀረፅ  አይተኸፈለን</value>
+  </data>
+  <data name="NotFinish" xml:space="preserve">
+    <value>ዘይወዱኡ</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>መልእኽቲታት</value>
+  </data>
+  <data name="NotTake" xml:space="preserve">
+    <value>ዘይተፈተኑ</value>
+  </data>
+  <data name="NotTakeExam" xml:space="preserve">
+    <value>ዘይተፈተኑ</value>
+  </data>
+  <data name="NumberOfFails" xml:space="preserve">
+    <value>ዝወደቀሉ ጊዜ</value>
+  </data>
+  <data name="OldPlateNumber" xml:space="preserve">
+    <value>ዝነበረ ሰሌዳ ቁፅሪ</value>
+  </data>
+  <data name="OrderNumber" xml:space="preserve">
+    <value>መእዘዚ ቁፅሪ</value>
+  </data>
+  <data name="Owner" xml:space="preserve">
+    <value>በዓል ዋና</value>
+  </data>
+  <data name="OwnerName" xml:space="preserve">
+    <value>ሽም ባዓል ዋና</value>
+  </data>
+  <data name="OwnerRegistration" xml:space="preserve">
+    <value>ባዓል ዋና መመዝገቢ</value>
+  </data>
+  <data name="OwnershipCertificate" xml:space="preserve">
+    <value>ናይ ዋንነት ምስክር ወረቐት</value>
+  </data>
+  <data name="OwnershipNumber" xml:space="preserve">
+    <value>ዋንነት ቁፅሪ</value>
+  </data>
+  <data name="OwnershipTransfer" xml:space="preserve">
+    <value>ዋንነት ምትሕልላፍ</value>
+  </data>
+  <data name="OwnerType" xml:space="preserve">
+    <value>ምድብ ብዓል ዋና</value>
+  </data>
+  <data name="OwnerType_Company" xml:space="preserve">
+    <value>ናይ ድርጅት</value>
+  </data>
+  <data name="OwnerType_Government" xml:space="preserve">
+    <value>ናይ መንግስቲ</value>
+  </data>
+  <data name="OwnerType_Group" xml:space="preserve">
+    <value>ናይ ሓባር</value>
+  </data>
+  <data name="OwnerType_Individual" xml:space="preserve">
+    <value>ናይ ግሊ</value>
+  </data>
+  <data name="Pass" xml:space="preserve">
+    <value>ዝሓለፉ</value>
+  </data>
+  <data name="Passed" xml:space="preserve">
+    <value>ዝሓለፈሉ</value>
+  </data>
+  <data name="PassMark" xml:space="preserve">
+    <value>መሕለፊ ነጥቢ</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>መሕለፊ ቓል</value>
+  </data>
+  <data name="Payment" xml:space="preserve">
+    <value>ኽፍሊት</value>
+  </data>
+  <data name="paymentOrderType" xml:space="preserve">
+    <value>ዓይነት ኣሰራርሓ ኽፍሊት</value>
+  </data>
+  <data name="Penaltys" xml:space="preserve">
+    <value>ቅፅዓት</value>
+  </data>
+  <data name="PerivousInspection" xml:space="preserve">
+    <value>ናይ ቅድሚ ሕዚ ዓመታዊ ምርመራ</value>
+  </data>
+  <data name="Permission" xml:space="preserve">
+    <value>ፈቃድ</value>
+  </data>
+  <data name="PermissionGiver" xml:space="preserve">
+    <value>ፍቃድ ወሃቢ</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>ስልኪ ቁፅሪ</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>ስልኪ ቁፅሪ</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>ቦታ</value>
+  </data>
+  <data name="PlateNumber" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ</value>
+  </data>
+  <data name="PlateNumberIssuance" xml:space="preserve">
+    <value>ምውጻእ ሰሌዳ ቁጽሪ</value>
+  </data>
+  <data name="PlateNumberIssuanceDate" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ ዝተውሃበሉ ዕለት</value>
+  </data>
+  <data name="PlateNumberReturnDate" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ ዝምለሰሉ ዕለት</value>
+  </data>
+  <data name="PlateSize" xml:space="preserve">
+    <value>ሰሌዳ መጠን</value>
+  </data>
+  <data name="PlateState" xml:space="preserve">
+    <value>ኩነታት ሰሌዳ ቁፅሪ</value>
+  </data>
+  <data name="PlateState_PlateIssuance" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ ምውሳድ</value>
+  </data>
+  <data name="PlateState_PlateReturn" xml:space="preserve">
+    <value>ሰሌዳ ቁፅሪ ምምላስ</value>
+  </data>
+  <data name="POBox" xml:space="preserve">
+    <value>ፖስታ ሳፅን ቁፅሪ</value>
+  </data>
+  <data name="PracticalExam" xml:space="preserve">
+    <value>ናይ ተግባር ፈተና</value>
+  </data>
+  <data name="prerequisite" xml:space="preserve">
+    <value>ቅድምያ</value>
+  </data>
+  <data name="PriceEstimation" xml:space="preserve">
+    <value>ግምት ዋጋ</value>
+  </data>
+  <data name="PriceEstimationReason" xml:space="preserve">
+    <value>ምኽንያት ግምት ዋጋ</value>
+  </data>
+  <data name="PriceOffered" xml:space="preserve">
+    <value>ዝቀረበ ዋጋ</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>ፕሪንት</value>
+  </data>
+  <data name="Profession" xml:space="preserve">
+    <value>ሞያ</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>ፕሮፋይል</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>በዝሒ</value>
+  </data>
+  <data name="QuestionCategory" xml:space="preserve">
+    <value>ናይ ሕቶታት መደብ</value>
+  </data>
+  <data name="QuestionCategry" xml:space="preserve">
+    <value>መደብ ሕቶ</value>
+  </data>
+  <data name="QuestionImage" xml:space="preserve">
+    <value>ናይ ፎቶ ሕቶ</value>
+  </data>
+  <data name="Questions" xml:space="preserve">
+    <value>ሕቶታት</value>
+  </data>
+  <data name="RealExam" xml:space="preserve">
+    <value>ትኽክለኛ ፈተና</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>ምኽንያት</value>
+  </data>
+  <data name="ReceiptNumber" xml:space="preserve">
+    <value>ደረሰኝ ቁፅሪ</value>
+  </data>
+  <data name="ReceivedBy" xml:space="preserve">
+    <value>ዝወሰዶ ሰብ</value>
+  </data>
+  <data name="Reference" xml:space="preserve">
+    <value>ሓባሪ</value>
+  </data>
+  <data name="Region" xml:space="preserve">
+    <value>ክልል</value>
+  </data>
+  <data name="RegistaredBy" xml:space="preserve">
+    <value>መዝጋቢ</value>
+  </data>
+  <data name="RegisterdBy" xml:space="preserve">
+    <value>መዝጋቢ</value>
+  </data>
+  <data name="RegisteredVehicle" xml:space="preserve">
+    <value>ዝተመዝገቡ ተሽከርከርቲ</value>
+  </data>
+  <data name="Registration" xml:space="preserve">
+    <value>ምዝገባ</value>
+  </data>
+  <data name="RegistrationDate" xml:space="preserve">
+    <value>ዝተመዝገበሉ ዕለት</value>
+  </data>
+  <data name="RegistrationNumber" xml:space="preserve">
+    <value>መመዝገቢ ቁፅሪ</value>
+  </data>
+  <data name="Registrationnumberconnotbeempty" xml:space="preserve">
+    <value>መመዝገቢ ቁፅሪ ባዶ ክኸውን አይኸልን</value>
+  </data>
+  <data name="Remark" xml:space="preserve">
+    <value>መብራህርሂ</value>
+  </data>
+  <data name="Renewal" xml:space="preserve">
+    <value>ምሕዳስ</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>ፀብፃብ</value>
+  </data>
+  <data name="ReportedBy" xml:space="preserve">
+    <value>ሪፖርተር</value>
+  </data>
+  <data name="ReportType" xml:space="preserve">
+    <value>ዓይነት ፀብፃብ</value>
+  </data>
+  <data name="RequestingBody" xml:space="preserve">
+    <value>ሓታቲ</value>
+  </data>
+  <data name="Result" xml:space="preserve">
+    <value>ውፂኢት</value>
+  </data>
+  <data name="ReturnedBy" xml:space="preserve">
+    <value>ዝመለሶ ሰብ</value>
+  </data>
+  <data name="RollNumber" xml:space="preserve">
+    <value>ተራ ቁፅሪ</value>
+  </data>
+  <data name="Schedules" xml:space="preserve">
+    <value>ፕሮግራማት</value>
+  </data>
+  <data name="Score" xml:space="preserve">
+    <value>ውፂኢት</value>
+  </data>
+  <data name="SearchOwner" xml:space="preserve">
+    <value>ባዓል ዋና ድለ</value>
+  </data>
+  <data name="SearchVehicle" xml:space="preserve">
+    <value>ተሽከርካሪ ኣልሽ</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>ምረፅ</value>
+  </data>
+  <data name="SelectCorrectAnswer" xml:space="preserve">
+    <value>ትኽክለኛ መልሲ ምረፅ</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>ዝተመረፀ</value>
+  </data>
+  <data name="SelectGender" xml:space="preserve">
+    <value>ፆታ ምረፅ</value>
+  </data>
+  <data name="SelectInjunctionStatus" xml:space="preserve">
+    <value>እግድ ኩነታት ምርፅ</value>
+  </data>
+  <data name="SelectOwnerType" xml:space="preserve">
+    <value>ምድብ ብዓል ዋና ምረፅ</value>
+  </data>
+  <data name="SelectPlateState" xml:space="preserve">
+    <value>ኩነታት ሰሌዳ ቁፅሪ ምረፅ</value>
+  </data>
+  <data name="SelectRegistrationNumber" xml:space="preserve">
+    <value>ናይ ምዝገባ ቁፅሪ ምረፅ</value>
+  </data>
+  <data name="SelectVehicleSourceType" xml:space="preserve">
+    <value>ዓይነት ምንጪ ተሽከርካሪት ምረፅ</value>
+  </data>
+  <data name="SellingEstimatedPrice" xml:space="preserve">
+    <value>መሸጣ ዝተገመተ ዋጋ </value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>ግልጋሎት</value>
+  </data>
+  <data name="ServiceCode" xml:space="preserve">
+    <value>ኣገልግሎት ኮድ</value>
+  </data>
+  <data name="ServiceNumber" xml:space="preserve">
+    <value>ኣገልግሎት ቁፅሪ </value>
+  </data>
+  <data name="ServiceType" xml:space="preserve">
+    <value>ዓይነት ኣገልግሎት</value>
+  </data>
+  <data name="SettingCategry" xml:space="preserve">
+    <value>ምድብ መስተኻኸሊ</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>መስተኻኸሊታት</value>
+  </data>
+  <data name="Severity" xml:space="preserve">
+    <value>ክብደት</value>
+  </data>
+  <data name="SGS" xml:space="preserve">
+    <value>ሳግስ</value>
+  </data>
+  <data name="Shift" xml:space="preserve">
+    <value>ሽፍቲ</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>ፊርማ</value>
+  </data>
+  <data name="Single" xml:space="preserve">
+    <value>ነፀላ</value>
+  </data>
+  <data name="Sorryoufailedtheexam." xml:space="preserve">
+    <value>ይቅሬታ ! ፈተና አይሓለፍካን</value>
+  </data>
+  <data name="StampDuty" xml:space="preserve">
+    <value>ናይ ቴምፕር ቀርፅ</value>
+  </data>
+  <data name="StampDutyPrice" xml:space="preserve">
+    <value>ናይ ቴምፕር ቀርፅ ዋጋ</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>ጀምር</value>
+  </data>
+  <data name="StartingPrice" xml:space="preserve">
+    <value>መበገሲ ዋጋ</value>
+  </data>
+  <data name="StartingTime" xml:space="preserve">
+    <value>መጀመሪ ስዓት</value>
+  </data>
+  <data name="Strngthen" xml:space="preserve">
+    <value>አጠናካሪ</value>
+  </data>
+  <data name="Submit" xml:space="preserve">
+    <value>ወዲአ</value>
+  </data>
+  <data name="Sum" xml:space="preserve">
+    <value>ድምር</value>
+  </data>
+  <data name="SupplierPlace" xml:space="preserve">
+    <value>ወሃቢ ቦታ</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>ድጋፍ</value>
+  </data>
+  <data name="SurTax" xml:space="preserve">
+    <value>ሱር ታክስ</value>
+  </data>
+  <data name="Takers" xml:space="preserve">
+    <value>ወሰድቲ</value>
+  </data>
+  <data name="TaxPaymentOrderPrice" xml:space="preserve">
+    <value>ናይ ቀረፅ መኽፈሊ ዋጋ</value>
+  </data>
+  <data name="Technician" xml:space="preserve">
+    <value>ሜካኒክ</value>
+  </data>
+  <data name="Technitian" xml:space="preserve">
+    <value>ተክኒሻን</value>
+  </data>
+  <data name="TheoreticalExam" xml:space="preserve">
+    <value>ናይ ፅሑፍ  ፈተና</value>
+  </data>
+  <data name="ThirdChoice" xml:space="preserve">
+    <value>ሳልሳይ ምርጫ</value>
+  </data>
+  <data name="ThirdChoiceImage" xml:space="preserve">
+    <value>ሳልሳይ ምርጫ ፎቶ</value>
+  </data>
+  <data name="ThirdPartyCategory" xml:space="preserve">
+    <value>ምድብ ሳልሳይ ወገን</value>
+  </data>
+  <data name="ThirdPartyRegistration" xml:space="preserve">
+    <value>ምዝገባ ሳልሳይ ወገን </value>
+  </data>
+  <data name="Timeremaining" xml:space="preserve">
+    <value>ዝቀረየ  ስዓት</value>
+  </data>
+  <data name="TinNo" xml:space="preserve">
+    <value>ቲን ቁፅሪ</value>
+  </data>
+  <data name="TinNumber" xml:space="preserve">
+    <value>ቲን ቁፅሪ</value>
+  </data>
+  <data name="Totalweight" xml:space="preserve">
+    <value>ጠቅላላ ክብደት</value>
+  </data>
+  <data name="TownRegionWorkerNumber" xml:space="preserve">
+    <value>ናይ ከተማ ክልል ሰራሕተኛ ቁፅሪ</value>
+  </data>
+  <data name="TradeName" xml:space="preserve">
+    <value>ናይ ንግዲ ሽም</value>
+  </data>
+  <data name="TraficManagment" xml:space="preserve">
+    <value>ትራፊክ ምሕደራ</value>
+  </data>
+  <data name="TrainingCenter" xml:space="preserve">
+    <value> አሽከከርቲ መሰልጠኒ</value>
+  </data>
+  <data name="TrainingTime" xml:space="preserve">
+    <value>ናይ ስልጠና  ጊዜ</value>
+  </data>
+  <data name="TransferDate" xml:space="preserve">
+    <value>ዝተልኣኸሉ  ዕለት</value>
+  </data>
+  <data name="TransferedTo" xml:space="preserve">
+    <value>ዝለኣኸሉ</value>
+  </data>
+  <data name="TransferReason" xml:space="preserve">
+    <value>ዝተዘዋወረሉ ምኽንያት</value>
+  </data>
+  <data name="TransferTo" xml:space="preserve">
+    <value>ዝተዘዋወረሉ ቦታ</value>
+  </data>
+  <data name="TrialExam" xml:space="preserve">
+    <value>ናይ ሙከራ ፈተና</value>
+  </data>
+  <data name="TyerFrontQuantity" xml:space="preserve">
+    <value>በዝሒ ጎማ/ቅድሚት</value>
+  </data>
+  <data name="TyerFrontType" xml:space="preserve">
+    <value>ዓይነት ጎማ/ቅድሚት</value>
+  </data>
+  <data name="TyerRearQuantity" xml:space="preserve">
+    <value>በዝሒ ጎማ/ድሕሪት</value>
+  </data>
+  <data name="TyerRearType" xml:space="preserve">
+    <value>ዓይነት ጎማ/ድሕሪት</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>ዓይነት</value>
+  </data>
+  <data name="UnitOfMeasurement" xml:space="preserve">
+    <value>መዐቀኒ ኣሃድ</value>
+  </data>
+  <data name="UnitWeight" xml:space="preserve">
+    <value>ናይ ሓደ ክብደት</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>ፀዓን/ኣደይብ</value>
+  </data>
+  <data name="UploadOwnerPhoto" xml:space="preserve">
+    <value>ናይ ብዓል ዋና ፎቶ ኣእትው</value>
+  </data>
+  <data name="Upto" xml:space="preserve">
+    <value>ክሳብ</value>
+  </data>
+  <data name="UserManagment" xml:space="preserve">
+    <value>ምሕደራ ተጠቃሚ</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>ስም ተጠቃሚ</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>ተጠቀምቲ</value>
+  </data>
+  <data name="Vehicle" xml:space="preserve">
+    <value>ተሽከካሪ</value>
+  </data>
+  <data name="VehicleCategory" xml:space="preserve">
+    <value>ምድብ</value>
+  </data>
+  <data name="VehicleColor" xml:space="preserve">
+    <value>ቀለም</value>
+  </data>
+  <data name="VehicleDescription" xml:space="preserve">
+    <value>ናይ ተሽከርካሪ መግለፂ</value>
+  </data>
+  <data name="VehicleHeight" xml:space="preserve">
+    <value>ቁመት</value>
+  </data>
+  <data name="VehicleInjunctionInjunctionLifting" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ እግድ ምእጋድ ወይ እግድ ምልዓል መመዝገቢ</value>
+  </data>
+  <data name="VehicleInjunctionReason" xml:space="preserve">
+    <value>ምኽንያት እገዳ </value>
+  </data>
+  <data name="VehicleInspection" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ ምርመራ</value>
+  </data>
+  <data name="VehicleInspectionDetail" xml:space="preserve">
+    <value>ዝርዝር ምርመራ ተሸከርካሪ</value>
+  </data>
+  <data name="VehicleInspectionReason" xml:space="preserve">
+    <value>ምኽንያት ምርመራ </value>
+  </data>
+  <data name="VehicleInspectionRegistration" xml:space="preserve">
+    <value>ምዝገባ ናይ ተሽከርከርቲ ምርመራ </value>
+  </data>
+  <data name="VehicleLength" xml:space="preserve">
+    <value>ንውሓት</value>
+  </data>
+  <data name="VehicleManagement" xml:space="preserve">
+    <value>ምሕደራ ተሽከርከርቲ</value>
+  </data>
+  <data name="VehicleModel" xml:space="preserve">
+    <value>ናይ ተሽከርካሪ ሞዴል</value>
+  </data>
+  <data name="VehicleOwnershipTransfer" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ ዋንነት ምትሕልላፍ</value>
+  </data>
+  <data name="VehiclePlateCategory" xml:space="preserve">
+    <value> ሰሌዳ ምድብ</value>
+  </data>
+  <data name="VehiclePlateNumberDetail" xml:space="preserve">
+    <value>ዝርዝር ብዛዕባ ሰሊዳ ቁፅሪ</value>
+  </data>
+  <data name="VehiclePriceEstimationReason" xml:space="preserve">
+    <value>ምኽንያት ግምት </value>
+  </data>
+  <data name="VehicleRegistration" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ ምዝገባ </value>
+  </data>
+  <data name="VehicleRegistrationEditing" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ ምዝገባ መእረምታ</value>
+  </data>
+  <data name="VehicleSourceType" xml:space="preserve">
+    <value>ምንጪ</value>
+  </data>
+  <data name="VehicleSourceType_Auction" xml:space="preserve">
+    <value>ጨረታ</value>
+  </data>
+  <data name="VehicleSourceType_Declaration" xml:space="preserve">
+    <value>ዲክላራሲዮን</value>
+  </data>
+  <data name="VehicleSourceType_Invoice" xml:space="preserve">
+    <value>ኢንቮይስ</value>
+  </data>
+  <data name="VehicleSourceType_Transfer" xml:space="preserve">
+    <value>ዝውውር</value>
+  </data>
+  <data name="VehicleType" xml:space="preserve">
+    <value>ዓይነት ተሽከርካሪ</value>
+  </data>
+  <data name="VehicleWidth" xml:space="preserve">
+    <value>ወርዲ</value>
+  </data>
+  <data name="Verification" xml:space="preserve">
+    <value>መረጋገፂ</value>
+  </data>
+  <data name="VerifiedBy" xml:space="preserve">
+    <value>አረጋጋፂ</value>
+  </data>
+  <data name="VerifiedLoadSize" xml:space="preserve">
+    <value>ዝተፈቀደ ፅዕነት መጠን</value>
+  </data>
+  <data name="VerifiedService" xml:space="preserve">
+    <value>ዝተፈቀደሉ ግልጋሎት</value>
+  </data>
+  <data name="Violation" xml:space="preserve">
+    <value>ዓመፅ</value>
+  </data>
+  <data name="VMSSetting" xml:space="preserve">
+    <value>ናይ ተሽከርከርቲ መስተኻኸሊ</value>
+  </data>
+  <data name="WantedDriver" xml:space="preserve">
+    <value>ተደላዪ ሽፌር</value>
+  </data>
+  <data name="WantedDriverAddPage" xml:space="preserve">
+    <value>ተደላዪ ገናሒ መመዝገቢ</value>
+  </data>
+  <data name="WantedDrivers" xml:space="preserve">
+    <value>ተደላዪ ሽፌር</value>
+  </data>
+  <data name="WantedReason" xml:space="preserve">
+    <value>ምክንያት</value>
+  </data>
+  <data name="WantedVehicle" xml:space="preserve">
+    <value>ተደላዪ መኪና</value>
+  </data>
+  <data name="WantedVehicleAddPage" xml:space="preserve">
+    <value>ተደላዪ ተሽከርካሪ መመዝገቢ</value>
+  </data>
+  <data name="WarningLessthan5minutesremainingpleasesubmit" xml:space="preserve">
+    <value>ዝቀረየ ደቂቃ ትሕቲ 5 ሲለዝኾነ መልሲ ንምስዳድ ተዳሎ!</value>
+  </data>
+  <data name="WbeSite" xml:space="preserve">
+    <value>ድሕረ ገፅ</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>መርበብ ሓብሬታ</value>
+  </data>
+  <data name="Wereda" xml:space="preserve">
+    <value>ወረዳ</value>
+  </data>
+  <data name="Year" xml:space="preserve">
+    <value>ዓመት</value>
+  </data>
+  <data name="Years" xml:space="preserve">
+    <value>ንውሓት ዓመት</value>
+  </data>
+  <data name="You" xml:space="preserve">
+    <value>እስኻ</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>ዞባ</value>
+  </data>
+  <data name="OwnerChange" xml:space="preserve">
+    <value>ምቅያር ብዓል ዋና</value>
+  </data>
+  <data name="LicensedService" xml:space="preserve">
+    <value>ዝተፈቀደሉ ናይ ፅዕነት በዝሒ/መጠን</value>
+  </data>
+  <data name="DetailInformation" xml:space="preserve">
+    <value>መረዳእታ</value>
+  </data>
+  <data name="VehcileInfo" xml:space="preserve">
+    <value>መረዳእታ ተሽከርካሪ </value>
+  </data>
+  <data name="OwnerInformation" xml:space="preserve">
+    <value>መረዳእታ ብዓል ዋና</value>
+  </data>
+  <data name="GlobalOperation" xml:space="preserve">
+    <value>ጠቅላላ ስራሕቲ</value>
+  </data>
+  <data name="SpecialCase" xml:space="preserve">
+    <value>ፍሉይ ኩነት ተሽከርካሪ</value>
+  </data>
+  <data name="InspectionReport" xml:space="preserve">
+    <value>ምርመራ ሪፖርት</value>
+  </data>
+  <data name="VehicleReport" xml:space="preserve">
+    <value>ሪፖርት ተሽከርከርቲ</value>
+  </data>
+  <data name="LetterReport" xml:space="preserve">
+    <value>ሪፖርት ደብዳቤ</value>
+  </data>
+  <data name="LibreLostReport" xml:space="preserve">
+    <value>ዝጠፍአ ሊብረ</value>
+  </data>
+  <data name="PlateLost" xml:space="preserve">
+    <value>ዝጠፍአ ሰሌዳ ቁፅሪ</value>
+  </data>
+  <data name="ServiceReport" xml:space="preserve">
+    <value>ሪፖርት ብ ኣገልግሎት</value>
+  </data>
+  <data name="TotalService" xml:space="preserve">
+    <value>ጠቅላላ ኣገልግሎት</value>
+  </data>
+  <data name="usingdifferentattribute" xml:space="preserve">
+    <value>ብዝተ/ዩ ምርጫ</value>
+  </data>
+  <data name="NewVehicleReport" xml:space="preserve">
+    <value>ሓደሽቲ ተሽ/ቲ ሪፖርት</value>
+  </data>
+  <data name="TransferedVehicleReport" xml:space="preserve">
+    <value>ዝውውር ሪፖርት</value>
+  </data>
+  <data name="Percentage" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="NewPlateNumberReport" xml:space="preserve">
+    <value>ሓድሽ ሰሌ/ቁ ሪፖርት</value>
+  </data>
+  <data name="PlateChangeReport" xml:space="preserve">
+    <value>ዝተቀየረ ሰሌ/ቁ ሪፖርት</value>
+  </data>
+  <data name="NewOwnerReport" xml:space="preserve">
+    <value>ሓድሽ ብዓልዋና ሪፖርት</value>
+  </data>
+  <data name="OwnerChangeReport" xml:space="preserve">
+    <value>ዝተቀየረ ብዓልዋና ሪፖርት</value>
+  </data>
+  <data name="OwnerTransferReport" xml:space="preserve">
+    <value>ዋንነት ምትሕልላፍ ሪፖርት</value>
+  </data>
+  <data name="OwnnershipReport" xml:space="preserve">
+    <value>ዋንነት ዝተውሃቡ ሪፖርት</value>
+  </data>
+  <data name="InjunctionReport" xml:space="preserve">
+    <value>ናይ እግድ ሪፖርት</value>
+  </data>
+  <data name="AnnualInspectionReport" xml:space="preserve">
+    <value>ዓመታዊ ሕድሳት ሪፖርት</value>
+  </data>
+  <data name="EstimationReport" xml:space="preserve">
+    <value>ናይ ግምት ሪፖርት</value>
+  </data>
+  <data name="QualityAssurance" xml:space="preserve">
+    <value>መረጋገፂ ብቕዓት</value>
+  </data>
+  <data name="TCRegistration" xml:space="preserve">
+    <value>ናይ ኣሽ/ቲ መሰልጠኒ </value>
+  </data>
+  <data name="VhicleOperations" xml:space="preserve">
+    <value>ናይተሽከርካሪ ፍፃመታት</value>
+  </data>
+  <data name="DriverOperations" xml:space="preserve">
+    <value>ናይ ገናሒ  ፍፃመታት</value>
+  </data>
+  <data name="ExamOperations" xml:space="preserve">
+    <value>ናይ ፈተና ፍፃመታት</value>
+  </data>
+  <data name="IsInjucted" xml:space="preserve">
+    <value>ተኣጊዳ ድያ?</value>
+  </data>
+  <data name="RollNumbers" xml:space="preserve">
+    <value>ተራ ቁፅሪ</value>
+  </data>
+  <data name="ListofVehicles" xml:space="preserve">
+    <value>ዘለዎ ዝርዝር  ተሽከርከርቲ</value>
+  </data>
+  <data name="Plates" xml:space="preserve">
+    <value>ዘለው  ሰ/ቁ ዝርዝር</value>
+  </data>
+  <data name="OwnerAdrees" xml:space="preserve">
+    <value>ናይ ብዓል ዋና ኣድራሻ</value>
+  </data>
+  <data name="OwnerID" xml:space="preserve">
+    <value>ናይ ብዓል ዋና መፍለዪ ቁፅሪ</value>
+  </data>
+  <data name="Reciver_Notice" xml:space="preserve">
+    <value>ለ ማስታወቅያ</value>
+  </data>
+  <data name="Reciver_PressCompany" xml:space="preserve">
+    <value>ፕሪስ ድርጅት</value>
+  </data>
+  <data name="Reciver_publicServiceproduction" xml:space="preserve">
+    <value>ለፐብሊክ ሰርቪስ ማምረቻ እና ስርጭት ክፍል</value>
+  </data>
+  <data name="Receiver" xml:space="preserve">
+    <value>ተቀባሊ</value>
+  </data>
+  <data name="LibreLost" xml:space="preserve">
+    <value>ዝጠፍኣ ሊብሬ</value>
+  </data>
+  <data name="LostPart_Front" xml:space="preserve">
+    <value>ናይ ቅድሚት</value>
+  </data>
+  <data name="LostPart_Rare" xml:space="preserve">
+    <value>ናይ ድሕሪት</value>
+  </data>
+  <data name="LostPart_Both" xml:space="preserve">
+    <value>ናይ ቅድሚትን ድሕሪትን</value>
+  </data>
+  <data name="SelectReciever" xml:space="preserve">
+    <value>ተቀባሊ ምረፅ</value>
+  </data>
+  <data name="SelectLostPart" xml:space="preserve">
+    <value>ዝጠፍአ ክፍሊ  ሰ/ቁ ምረፅ</value>
+  </data>
+  <data name="LibrePrint" xml:space="preserve">
+    <value>ሊብሬ ፕሪንት</value>
+  </data>
+  <data name="InstitutionName" xml:space="preserve">
+    <value> ሽም ትካል</value>
+  </data>
+  <data name="LocalName" xml:space="preserve">
+    <value>ሽም ትካል ብከባብያዊ ቛንቛ</value>
+  </data>
+  <data name="ManPower" xml:space="preserve">
+    <value>ሓይሊ ሰብ</value>
+  </data>
+  <data name="Material" xml:space="preserve">
+    <value>ንብረት</value>
+  </data>
+  <data name="AreaofWork" xml:space="preserve">
+    <value>ስፍሓት መሬት</value>
+  </data>
+  <data name="TypeofGarage" xml:space="preserve">
+    <value>ዓይነት ጋራጅ</value>
+  </data>
+  <data name="Document_ManPowerDocument" xml:space="preserve">
+    <value>ሓይሊ ሰብ ፋይል</value>
+  </data>
+  <data name="Document_AreaOfWorkDocument" xml:space="preserve">
+    <value>ስፍሓት መሬት ፋይል</value>
+  </data>
+  <data name="Document_MaterialDocument" xml:space="preserve">
+    <value>ናይ ንብረታት ፋይል</value>
+  </data>
+  <data name="Document_OtherDocumentDocument" xml:space="preserve">
+    <value>ካልኦት ፋይል</value>
+  </data>
+  <data name="DocumentType_DeclarationDocument" xml:space="preserve">
+    <value>ናይ ዲክላራስዮን ፋይል</value>
+  </data>
+  <data name="DocumentType_InvoiceDocument" xml:space="preserve">
+    <value>ናይ ኢንቮይስ ፋይል</value>
+  </data>
+  <data name="DocumentType_AuctionDocument" xml:space="preserve">
+    <value>ናይ ጨረታ ፋይል</value>
+  </data>
+  <data name="TransferWorkedBy" xml:space="preserve">
+    <value>ዝውውር ዝሰርሑ</value>
+  </data>
+  <data name="VehcileTransfer" xml:space="preserve">
+    <value>ተሽከርካሪ  ምዝውዋር</value>
+  </data>
+  <data name="VehicleDeActivate" xml:space="preserve">
+    <value>ተሽከርካሪ ዲኣክቲቬት ምግባር</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>ምትግባር</value>
+  </data>
+  <data name="BirthPlace" xml:space="preserve">
+    <value>ትውልዲ ቦታ</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>ሰርዝ</value>
+  </data>
+  <data name="Enter" xml:space="preserve">
+    <value>አእትው</value>
+  </data>
+  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
+  <data name="LetterNumbers" type="System.Resources.ResXNullRef, System.Windows.Forms">
+    <value />
+  </data>
+  <data name="Penalties" xml:space="preserve">
+    <value>መቕጻዕቲ</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>አቅምጥ</value>
+  </data>
+  <data name="Search..." xml:space="preserve">
+    <value>አልሽ.....</value>
+  </data>
+  <data name="TextQuestion" xml:space="preserve">
+    <value>ናይ ጽሑፍ ሕቶ</value>
+  </data>
+  <data name="LincenseNumber" xml:space="preserve">
+    <value />
+  </data>
+  <data name="AnnualInspectionEditing" xml:space="preserve">
+    <value>ዓመታዊ ምርመራ ተሽከርከርቲ መስተኻኸሊ</value>
+  </data>
+  <data name="RearAxelMaximumLoad1" xml:space="preserve">
+    <value>ድሕሪት ኣክስ ላዕለዋይ ክብደት</value>
+  </data>
+  <data name="String1" xml:space="preserve">
+    <value />
+  </data>
+  <data name="TemporaryOrPermanent" xml:space="preserve">
+    <value>ግዝያዊ ወይ ቀዋሚ</value>
+  </data>
+  <data name="TemporaryOrPermanent_Temporary" xml:space="preserve">
+    <value>ግዝያዊ</value>
+  </data>
+  <data name="TemporaryOrPermanent_Permanent" xml:space="preserve">
+    <value>ቀዋሚ</value>
+  </data>
+  <data name="Employee" xml:space="preserve">
+    <value />
+  </data>
+</root>

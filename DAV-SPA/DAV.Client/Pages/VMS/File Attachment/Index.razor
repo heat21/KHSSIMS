@@ -1,0 +1,159 @@
+﻿@* @page "/VMS/File_Attachment/add"
+@using BlazorBootstrap
+@using Models.VMS.VMSSetting
+@using Models.VMS
+@using Microsoft.AspNetCore.Components.Forms
+@inject ILogger<FileUpload2> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<PageTitle>File Upload</PageTitle>
+<EditForm Model=Model >
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+<h1>File Upload Example</h1>
+
+<p>
+    This example requires a backend server API to function. For more information,
+    see the <em>Upload files to a server</em> section
+    of the <em>ASP.NET Core Blazor file uploads</em> article.
+</p>
+
+<p>
+    <label>
+        Upload up to @maxAllowedFiles files:
+        <InputFile OnChange="OnInputFileChange" multiple />
+    </label>
+</p>
+
+@if (files.Count > 0)
+{
+    <div class="card">
+        <div class="card-body">
+            <ul>
+                @foreach (var file in files)
+                {
+                    <li>
+                        File: @file.FileName
+                        <br>
+                        @if (FileUpload(uploadResults, file.FileName, Logger, out var result))
+                        {
+                            <span>
+                                Stored File Path: @result.FilePath
+                            </span>
+                        }
+                        else
+                        {
+                            <span>
+                                There was an error uploading the file (Error Code: @result.FileSize).
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+}
+</EditForm>
+
+@code {
+    public FileAttachment? Model { get; set; }
+    private List<FileAttachment> files = new();
+    private List<FileAttachment> uploadResults = new();
+    private int maxAllowedFiles = 3;
+    private bool shouldRender;
+
+
+    protected override bool ShouldRender() => shouldRender;
+    protected async override Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new FileAttachment
+            {
+
+                FileName= string.Empty,
+                FilePath = string.Empty,
+                FileSize = maxAllowedFiles
+            };
+    }
+
+    private async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        shouldRender = false;
+        long maxFileSize = 1024 * 15;
+        var upload = false;
+
+        using var content = new MultipartFormDataContent();
+
+        foreach (var file in e.GetMultipleFiles(maxAllowedFiles))
+        {
+            if (uploadResults.SingleOrDefault(f => f.FileName == file.Name) is null)
+            {
+                try
+                {
+                    files.Add(new()
+                        {
+                            FileName = file.Name,
+                            ContentType = file.ContentType,
+                            FileSize = file.Size
+                        });
+
+                    var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
+                    fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.ContentType);
+
+                    content.Add(content: fileContent, name: "\"files\"", fileName: file.Name);
+
+                    upload = true;
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogInformation("{FileName} not uploaded (Err: 6): {Message}", file.Name, ex.Message);
+
+                    uploadResults.Add(new()
+                        {
+                            FileName = file.Name,
+                            FileSize = 6,
+                            ContentType = file.ContentType
+                        });
+                }
+            }
+        }
+
+        if (upload)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsync(baseUrl+ "File-Attachment", Model);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                using var responseStream = await response.Content.ReadAsStreamAsync();
+                var newUploadResults = await JsonSerializer.DeserializeAsync<IList<FileAttachment>>(responseStream, options);
+
+                if (newUploadResults is not null)
+                {
+                    uploadResults = uploadResults.Concat(newUploadResults).ToList();
+                }
+            }
+        }
+
+        shouldRender = true;
+    }
+
+    private static bool FileUpload(IList<FileAttachment> uploadResults, string? fileName, ILogger<FileUpload2> logger, out FileAttachment result)
+    {
+        result = uploadResults.SingleOrDefault(f => f.FileName == fileName) ?? new();
+
+        if (result.FileSize == long.MaxValue)
+        {
+            logger.LogInformation("{FileName} not uploaded (Err: 5)", fileName);
+        }
+
+        return result.FileSize != long.MaxValue;
+    }
+}
+ *@

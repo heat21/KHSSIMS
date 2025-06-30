@@ -1,0 +1,266 @@
+﻿@page "/lms/applicant-registration/examinations/exam-schedules"
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.Examination
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>@localizer["Schedules"] @localizer["Exam"]</PageTitle>
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Schedules"] @localizer["Exam"]</h5>
+    <a href="/lms/applicant-registration/examinations/exam-schedules/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+</div>
+
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="ExamPlaceId">@localizer["Place"]</option>
+        <option value="ApplicantId">@localizer["ApplicantId"]</option>
+        <option value="ExamDate">@localizer["Date"]</option>
+        <option value="ExamShiftId">@localizer["Shift"]</option>
+    </select>
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+        <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+    </div>
+</div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>@localizer["Loading..."]</em></p>
+}
+else if (!apiItemResponse.Any())
+{
+    <p>@localizer["No schedules found."]</p>
+}
+else
+{
+    <!-- Check if the data is being loaded -->
+@*     <ul>
+        @foreach (var schedule in apiItemResponse)
+        {
+            <li>@schedule.ExamType - @schedule.ExamDate</li>
+        }
+    </ul> *@
+
+    <div class="card" style="overflow:scroll">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.ExamScheduleId)" Sortable="true" Title="@localizer["Schedules"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.ExamType)" Sortable="true" Title="@localizer["ExamType"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => $"{c.ExamDay}/{c.ExamMonth}/{c.ExamYear}")" Sortable="true" Title="@localizer["Date"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.ExamDate)" Sortable="true" Title="@localizer["Date"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.StartTime)" Sortable="true" Title="@localizer["StartingTime"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.EndTime)" Sortable="true" Title="@localizer["EndingTime"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => GetExaminerName(c.ExaminerId))" Sortable="true" Title="@localizer["Examiner"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => GetExamShiftName(c.ExamShiftId))" Sortable="true" Title="@localizer["Shift"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetExamPlaceName(c.ExamPlaceId))" Sortable="true" Title="@localizer["Place"]" Class="main-info-col" />
+            <TemplateColumn>
+                <div class="icon-container d-flex">
+                    <AuthorizeView Roles="@LicenseManagementRoles.ExamScheduleEdit" Context="editContext">
+                        <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                    </AuthorizeView>
+                    <button @onclick="@(() => Print(context))" class="btn btn-link"><i class="fa fa-print"></i></button>
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info"></i></button>
+                    @* <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button> *@
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<ExamSchedule> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [Parameter] public string? id { get; set; }
+    private List<ExamSchedule>? apiItemResponse;
+    private List<ExamShift>? shifts = new();
+    private List<Examiner>? examiners = new();
+    private List<ExamPLace>? examPlaces = new();
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "ApplicantId";
+
+    IQueryable<ExamSchedule>? FilteredItems =>
+        apiItemResponse?.Where(x =>
+            selectedSearchAttribute switch
+            {
+
+                "ExamDate" => x.ExamDate.ToString("yyyy-MM-dd").StartsWith(nameFilter, StringComparison.CurrentCultureIgnoreCase),
+                "ExamShift" => x.ExamShift != null && x.ExamShift.Name.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase),
+                _ => true
+            }).AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ExamSchedule>>(baseUrl + "exam-schedule/list");
+        shifts = await Http.GetFromJsonAsync<List<ExamShift>>(baseUrl + "exam-shift/list");
+        examiners = await Http.GetFromJsonAsync<List<Examiner>>(baseUrl + "examiner/list");
+        examPlaces = await Http.GetFromJsonAsync<List<ExamPLace>>(baseUrl + "exam-place/list");
+
+        Console.WriteLine("Exam Schedules Loaded: " + apiItemResponse?.Count);
+        Console.WriteLine("Exam Shifts Loaded: " + shifts?.Count);
+        Console.WriteLine("Examiners Loaded: " + examiners?.Count);
+
+        foreach (var schedule in apiItemResponse)
+        {
+            Console.WriteLine($"ExamSchedule: {schedule.ExamScheduleId}, ExaminerId: {schedule.ExaminerId}, ExamShiftId: {schedule.ExamShiftId}");
+        }
+    }
+
+    void Edit(ExamSchedule p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/examinations/exam-schedules/edit/{p.ExamScheduleId}");
+    }
+
+    void Detail(ExamSchedule p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/examinations/exam-schedules/Detail/{p.ExamScheduleId}");
+    }
+    void Print(ExamSchedule p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/report/pass-fail-report/{p.ExamScheduleId}");
+    }
+    async Task Delete(ExamSchedule p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.ExamDate}?");
+
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"exam-schedule?id={p.ExamScheduleId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private string GetExamShiftName(int examShiftId)
+    {
+        var examShift = shifts?.FirstOrDefault(i => i.ExamShiftId == examShiftId);
+        Console.WriteLine("GetExamShiftName: " + examShiftId + " => " + examShift?.Name);
+        return examShift?.Name ?? "Unknown";
+    }
+
+    private string GetExaminerName(int examinerId)
+    {
+        var examiner = examiners?.FirstOrDefault(i => i.ExaminerId == examinerId);
+        Console.WriteLine("GetExaminerName: " + examinerId + " => " + examiner?.Name);
+        return examiner?.Name ?? "Unknown";
+    }
+    private string GetExamPlaceName(int examplaceId)
+    {
+        var examPlace = examPlaces?.FirstOrDefault(i => i.ExamPlaceId == examplaceId);
+        Console.WriteLine("GetExamShiftName: " + examplaceId + " => " + examPlace?.Place);
+        return examPlace?.Place ?? "Unknown";
+    }
+    public class QueryStringBuilder
+    {
+        private readonly ExamScheduleSearchDto _searchDto;
+
+        public QueryStringBuilder(ExamScheduleSearchDto searchDto)
+        {
+            _searchDto = searchDto;
+        }
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            // Add ApplicantId if it is set
+            if (_searchDto.ApplicantId != 0)
+                queryParams.Add($"ApplicantId={_searchDto.ApplicantId}");
+
+            // Add ExamPlaceId if it is set
+            if (_searchDto.ExamPlaceId != 0)
+                queryParams.Add($"ExamPlaceId={_searchDto.ExamPlaceId}");
+
+            // Add ExamShiftId if it is set
+            if (_searchDto.ExamShiftId != 0)
+                queryParams.Add($"ExamShiftId={_searchDto.ExamShiftId}");
+
+            // Add ExamDate if it is set
+            if (_searchDto.ExamDate.HasValue)
+                queryParams.Add($"ExamDate={_searchDto.ExamDate.Value.ToString("yyyy-MM-dd")}");
+
+            // Return the constructed query string
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Parse the nameFilter based on the selectedSearchAttribute
+        var searchDto = new ExamScheduleSearchDto
+            {
+                ApplicantId = selectedSearchAttribute == "ApplicantId" && int.TryParse(nameFilter, out var id) ? id : 0,
+                ExamPlaceId = selectedSearchAttribute == "ExamPlaceId" && int.TryParse(nameFilter, out var placeId) ? placeId : 0,
+                ExamShiftId = selectedSearchAttribute == "ExamShiftId" && int.TryParse(nameFilter, out var shiftId) ? shiftId : 0,
+                ExamDate = selectedSearchAttribute == "ExamDate" && DateTime.TryParse(nameFilter, out var examDate) ? examDate : (DateTime?)null,
+            };
+
+        // Build the query string
+        var queryString = new QueryStringBuilder(searchDto).ToString();
+
+        // Make the HTTP GET request
+        var response = await Http.GetAsync(baseUrl + "exam-schedule/searchApplicant" + queryString);
+
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<List<ExamSchedule>>();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ExamSchedule>>(baseUrl + "exam-schedule/Recentlist");
+        await InvokeAsync(StateHasChanged); // Ensure UI updates
+    }
+
+    async Task Search()
+    {
+        // Call LoadData only if there is a search filter
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData();
+        }
+        else
+        {
+            await LoadDefaultData();
+        }
+
+    }
+}

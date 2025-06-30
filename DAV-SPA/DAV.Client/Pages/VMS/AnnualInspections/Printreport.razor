@@ -1,0 +1,346 @@
+﻿@page "/VMS/Annual-Inspections/printreport77/{id}"
+@inject ILogger<Add> Logger
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using BlazorBootstrap
+@using System.Text.Json
+@using NetBarcode
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@using System.Globalization
+
+<PageTitle>Print Annual Inspection Detail</PageTitle>
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+    <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+    <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+</div>
+<br />
+<page id="printableDiv">
+    @* <h5>Annual Inspection Detail</h5> *@
+    <hr />
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        if (selectedHeader != null)
+        {
+            <table width="100%" style="text-align:center;margin:13px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">&nbsp;<img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+            </table>
+        }
+
+        <div class="card-body">
+            <div class="right-corner-container">
+                <h3>በትራንስፖርትና ሎጂስቲክስ ሚንስቴር</h3>
+                <h4>ተግባራት ያሌስትን ደረጃ ለመለየት የተዘጋጀ</h4>
+
+                <div class="report-container">
+                    <div class="header">
+                        <p>የክልሉ/የከተማ አስተዳድሩ ስም:</p>
+                        <p>የተሽከርካሪን መረጃ በተመለከተ</p>
+                    </div>
+
+                    <div class="vehicles-overview">
+                        <p>በክልሉ የተመዘገቡ ተሽከርካሪዎች አይነትና ብዛት</p>
+
+                        <div class="public-transport">
+                            <h5>የሕዝብ ትራንስፖርት</h5>
+                            <div class="service-types">
+                                <div class="service-type">
+                                    <p>የአገልግሎት አይነትና ብዛት:</p>
+                                    <p>ሞተር ሳይክል</p>
+                                    <p>የመንግስት</p>
+                                </div>
+                                <div class="capacity">
+                                    <p>እስከ 25 ወንበር</p>
+                                    <p>ብዛት: <span id="capacity-25"></span></p>
+                                </div>
+                                <div class="capacity">
+                                    <p>ከ 26 እስከ 45 ወንበር</p>
+                                    <p>ብዛት: <span id="capacity-26-45"></span></p>
+                                </div>
+                                <div class="capacity">
+                                    <p>ከ 45 ወንበር በላይ</p>
+                                    <p>ብዛት: <span id="capacity-45plus"></span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="freight-transport">
+                            <h5>በደረቅ ጭነት አገልግሎት የተመዘገቡ</h5>
+                            <div class="capacity">
+                                <p>እስከ 15 ኩንታል</p>
+                                <p>ብዛት: <span id="dry-capacity-15"></span></p>
+                            </div>
+                            <div class="capacity">
+                                <p>ከ 16 እስከ 40 ኩንታል</p>
+                                <p>ብዛት: <span id="dry-capacity-16-40"></span></p>
+                            </div>
+                            <div class="capacity">
+                                <p>ከ 41 እስከ 70 ኩንታል</p>
+                                <p>ብዛት: <span id="dry-capacity-41-70"></span></p>
+                            </div>
+                            <div class="capacity">
+                                <p>ከ 70 ኩንታል በላይ</p>
+                                <p>ብዛት: <span id="dry-capacity-70plus"></span></p>
+                            </div>
+                        </div>
+
+                        <div class="liquid-transport">
+                            <h5>በፈሳሽ ጭነት አገልግሎት የተመዘገቡ</h5>
+                            <div class="capacity">
+                                <p>ብዛት: <span id="liquid-capacity"></span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="driver-info">
+                        <p>➢ በሁሉም ብቃት ማረጋገጫ ካታጎሪ መሰረት በክልሉ በዓመት እስከ ስንት መንጃ ፈቃድ ይሰጣል?/እየተሰጠ ነው?</p>
+                        <p><span id="driver-license-info"></span></p>
+                    </div>
+                </div>
+            </div> <!-- Closing right-corner-container -->
+        </div> <!-- Closing card-body -->
+
+        <style>
+            .report-container {
+                font-family: sans-serif;
+                padding: 20px;
+                border: 1px solid #ccc;
+            }
+
+            .header {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+
+            .vehicles-overview {
+                margin-bottom: 20px;
+            }
+
+            .public-transport, .freight-transport, .liquid-transport {
+                margin-bottom: 15px;
+            }
+
+            h5 {
+                margin-bottom: 10px;
+            }
+
+            .service-types {
+                display: flex;
+                gap: 20px;
+                justify-content: space-around;
+            }
+
+            .capacity {
+                margin-bottom: 5px;
+                padding: 5px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+            }
+
+            .driver-info {
+                margin-top: 20px;
+                padding: 10px;
+                background-color: #f8f9fa;
+            }
+        </style>
+    }
+</page>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private AnnualInspection Model { get; set; }
+    private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+    private List<Major>? majors = new List<Major>();
+    private PlateNumberIssuance? issuance = new PlateNumberIssuance();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private List<InspectionInstitutionRegistration>? Institutions = new List<InspectionInstitutionRegistration>();
+    private List<Models.GMS.InspectorTechnicianRegistration>? technicians = new List<Models.GMS.InspectorTechnicianRegistration>();
+    private LetterHeader selectedHeader; // Store selected letter header
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadVehicleInspectionDetail();
+        await LoadRelatedData();
+    }
+
+    private async Task LoadVehicleInspectionDetail()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Annual_Inspection/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<AnnualInspection>>();
+            Model = detailResponse?.Data;
+        }
+    }
+
+    private async Task LoadRelatedData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        await LoadAnnualInspections();
+        await LoadTechnicians();
+        await LoadServices();
+        await LoadMajors();
+        await LoadPlateNumber();
+        await LoadVehicleTypes();
+        await LoadVehiclePlateCategories();
+        await LoadInspectionInstitution();
+        await GetLetterHeader();
+    }
+
+    private async Task LoadVehiclePlateCategories()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-PlateCategory/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehiclePlateCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>();
+        }
+    }
+
+    private async Task LoadAnnualInspections()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Annual_Inspection/{id}");
+
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<AnnualInspection>>();
+        Model = detailResponse?.Data;
+    }
+
+    private async Task LoadInspectionInstitution()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "InspectionInstitution_Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Institutions = await response.Content.ReadFromJsonAsync<List<InspectionInstitutionRegistration>>();
+        }
+    }
+
+    private async Task LoadMajors()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Major/list");
+        if (response.IsSuccessStatusCode)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>();
+        }
+    }
+
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            selectedHeader = detailResponse;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+
+    private async Task LoadVehicleTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+
+    private async Task LoadPlateNumber()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var apiUrl = $"{baseUrl}PlateNumber-Issuance/current-Plate/{Model?.VehicleRegistrationId}";
+
+        try
+        {
+            var response = await Http.GetAsync(apiUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+                if (plate != null)
+                {
+                    issuance = plate; // Store the current plate number
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                // Handle not found
+            }
+            else
+            {
+                // Handle other errors
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            // Handle HTTP request exceptions
+        }
+        catch (Exception ex)
+        {
+            // Handle general exceptions
+        }
+    }
+
+    private async Task LoadServices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.GetAsync(baseUrl + "Service-Type/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+        }
+    }
+
+    private async Task LoadTechnicians()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "InspectorTechnician_Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            technicians = await response.Content.ReadFromJsonAsync<List<Models.GMS.InspectorTechnicianRegistration>>();
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/Annual-Inspections");
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}
+}

@@ -1,0 +1,7 @@
+﻿@* <strong><i class="fa fa-language"></i></strong>*@
+<select class="form-select" @bind="Culture" style="width:100px; margin-right:2px;">
+    @foreach (var culture in cultures)
+    {
+        <option value="@culture.Name">@culture.NativeName</option>
+    }
+</select>

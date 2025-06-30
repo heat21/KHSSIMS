@@ -1,0 +1,173 @@
+﻿@page "/GMS/InspectionTechnician_Registration/detail/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.Settings
+@* //@inject ILogger<detail> Logger *@
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle> Technician Detail</PageTitle>
+
+<div class="container">
+    <h5> Technician Detail</h5>
+    <hr />
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <table class="table table-bordered table-striped table-hover table-responsive">
+            <tbody>
+                <tr>
+                    <th>Garage Institution</th>
+                    @* <td>@Model.InspectionInstitutionName</td> *@
+                    <td>@Institutions?.FirstOrDefault(z => z.InspectionInstitutionRegistrationId == Model.InspectionInstitutionRegistrationId)?.InspectionInstitutionName</td>
+                
+                    <th>Technician Code</th>
+                    <td>@Model.InspectorTechnicianRegistrationCode</td>
+                </tr>
+                <tr>
+                    <th>First Name</th>
+                    <td>@Model.FristName</td>
+                    <th>Middle Name</th>
+                    <td>@Model.MiddleName</td>
+                    <th>Last Name</th>
+                    <td>@Model.LastName</td>
+                </tr>
+                <tr>
+                    <th>Local First Name</th>
+                    <td>@Model.LocalLanguageFristName</td>
+                    <th>Local Middle Name</th>
+                    <td>@Model.LocalLanguageMiddleName</td>
+                    <th>Local Last Name</th>
+                    <td>@Model.LocalLanguageLastName</td>
+                </tr>
+                <tr>
+                    <th>User Name</th>
+                    <td>@Model.UserName</td>
+                    <th>Phone Number</th>
+                    <td>@Model.PhoneNumber</td>
+                    <th>House Number</th>
+                    <td>@Model.HouseNumber</td>
+                </tr>
+                <tr>
+                    <th>Gender</th>
+                    <td>@Model.Gender.ToString()</td>
+                    <th>Country</th>
+                    <td>@countries?.FirstOrDefault(c => c.CountryId == Model.CountryId)?.CountryLocalLanguageDescription</td>
+                    <th>Region</th>
+                    <td>@regions?.FirstOrDefault(r => r.RegionId == Model.RegionId)?.LocalLanguageDescription</td>
+                </tr>
+                <tr>
+                    <th>Zone</th>
+                    <td>@zones?.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.LocalLanguageDescription</td>
+                    <th>Wereda</th>
+                    <td>@weredas?.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.LocalLanguageDescription</td>
+                    <th>Kebele</th>
+                    <td>@Model.KebeleName</td>
+                </tr>
+            </tbody>
+        </table>
+    }
+    <div>
+        <button class="btn btn-primary" @onclick="Back">
+            <i class="fa fa-arrow-left"></i> Back
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private InspectorTechnicianRegistration? Model { get; set; }
+    private ResultMessage? resultMessage;
+    private List<Country>? countries = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private List<InspectionInstitutionRegistration>? Institutions = new List<InspectionInstitutionRegistration>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+        await LoadTechnicianDetails();
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using (var response = await Http.GetAsync(baseUrl + "InspectionInstitution_Registration/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                Institutions = await response.Content.ReadFromJsonAsync<List<InspectionInstitutionRegistration>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Region/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Zone/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Woreda/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Kebele/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+            }
+        }
+
+
+        // Additional logic to load regions, zones, weredas, and kebeles
+        // Similar to the implementation provided in your initial code
+    }
+
+    private async Task LoadTechnicianDetails()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"InspectorTechnician_Registration/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<InspectorTechnicianRegistration>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            // Handle error response
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/GMS/InspectionTechnician_Registration");
+    }
+}

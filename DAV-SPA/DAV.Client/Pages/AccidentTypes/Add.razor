@@ -1,0 +1,96 @@
+﻿@page "/setting/accident-types/add"
+@attribute [Authorize]
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using global::Models.Settings
+@inject ILogger<Add> Logger 
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<div class="form-group">
+		<label class="form-label">
+			Accident Type
+		</label>
+		<InputText @bind-Value="Model!.AccidentTypeName" class="form-control" placeholder="Enter Type" />
+		@* <small class="form-text text-muted">Enter a proper type.</small> *@
+	</div>
+	<br />
+	<div class="form-group">
+		<label class="form-label">
+			Accident Cause DDL
+		</label>
+		
+		<select class="form-control" @bind="@SelectedCauseId">
+			
+			@foreach (var cause in accidentCauses!)
+			{
+				<option value="@cause!.AccidentCauseId"> @cause!.AccidentCauseName </option>
+			}
+		</select>
+		
+	</div>
+	<hr />
+	<div class="form-group">
+		<a href="/setting/accident-types" type="button" class="btn btn-primary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public AccidentType? Model { get; set; }
+
+	private ResultMessage? resultMessage;
+	private List<AccidentCause>? accidentCauses = new List<AccidentCause>();
+
+
+	int SelectedCauseId{ get; set; }
+	
+	
+	protected async override Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		Model ??= new AccidentType { AccidentTypeName = string.Empty };
+
+		using (var response = await Http.GetAsync(baseUrl + "accident-causes/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				accidentCauses = await response.Content.ReadFromJsonAsync<List<AccidentCause>>();
+			}
+		}
+
+	}
+	private async void Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + "accident-type", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+
+		resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+		var msg = new ToastMessage
+			{
+				Type = ToastType.Success,
+				Title = "Operation Completed",
+				//HelpText = $"{DateTime.Now}",
+				Message = resultMessage!.Message,
+			};
+		ToastService.Notify(msg);
+		NavManager.NavigateTo("/setting/accident-types");
+	}
+}

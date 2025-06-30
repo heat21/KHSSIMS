@@ -1,0 +1,124 @@
+﻿@page "/lms/applicant-registration/driving-licenses/license-renewal/detail/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using global::Models.Settings
+@inject ILogger<Edit> Logger
+@using DAV.Client.Models.LMS.DrivingLicese
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+@if (Model is null)
+{
+	<p><em>Loadding...</em></p>
+}
+else
+{
+	<div class="card mt-4">
+		<div class="card-header">
+			<div style="display: flex; flex-direction:row; justify-content: space-between;">
+				<h5>License Renewal</h5>
+				<div>
+
+					<a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=License Payment&paymentCategory=2&paymentSubCategory=201&paymentSubCategoryDesc=License Renewal&registrationNumber=@($"D{Model?.LicenseId:D7}")&serviceNumber=@($"D{Model?.LicenseId:D7}")&sourceId=@Model?.LicenseId&subSourceId=@Model?.LicenseRenewalId&reference=@($"D{Model?.LicenseId:D7}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+					<a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+				</div>
+			</div>
+		</div>
+		<div class="card-body">
+			<div class="row">
+				<!-- First Column -->
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+							<tr>
+								<th>License No</th>
+								<td>@($"D{Model?.LicenseId:D6}")</td>
+							</tr>
+							<tr>
+								<th>@localizer["Date"] (Local)</th>
+								<td>
+									@($"{Model?.RenewalDay}/{Model?.RenewalMonth}/{Model?.RenewalYear}-{Model?.RenewalUpToDay}/{Model?.RenewalUpToMonth}/{Model?.RenewalUpToYear}")
+								</td>
+							</tr>
+							<tr>
+								<th> @localizer["Reason"]  (English)</th>
+								<td>@Model?.Reason</td>
+							</tr>
+
+						</tbody>
+					</table>
+				</div>
+
+
+			</div>
+		</div>
+
+	</div>
+}
+<Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large"></Offcanvas>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public LicenseRenewal? Model { get; set; }
+	private ResultMessage? resultMessage;
+	AuthenticationState authState = default!;
+
+	[Parameter]
+	public string? id { get; set; }
+	private Offcanvas PaymentDetailOffCanvas = default!;
+
+	protected override async Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+
+		var currentDate = DateTime.Now;
+
+		var ethiopicYear = XAPI.EthiopicDateTime.GetEthiopicYear(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicDay = XAPI.EthiopicDateTime.GetEthiopicDay(currentDate.Day, currentDate.Month, currentDate.Year);
+
+
+
+		Model ??= new LicenseRenewal
+			{
+				RenewalDay = ethiopicDay,
+				RenewalMonth = ethiopicMonth,
+				RenewalYear = ethiopicYear,
+				// RenewalUpToDay = ethiopicExpirationDay,
+				// RenewalUpToMonth = ethiopicExpirationMonth,
+				// RenewalUpToYear = ethiopicExpirationYear,
+				InsertedBy = string.Empty
+			};
+
+		baseUrl = Configuration["BaseApiUrl"];
+
+		var response = await Http.GetAsync(baseUrl + $"license-renewal/{id}");
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+			var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LicenseRenewal>>();
+			Model = detailResponse?.Data;
+		}
+	}
+	private async Task ShowPayments()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("PaymentCategory", PaymentCategory.License);
+		parameters.Add("SourceId", Model?.LicenseId.ToString() ?? string.Empty);
+		await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "License Payment History", parameters: parameters);
+	}
+}

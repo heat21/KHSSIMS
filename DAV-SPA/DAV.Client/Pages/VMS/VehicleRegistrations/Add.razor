@@ -1,0 +1,1869 @@
+﻿@page "/VMS/vehicle-Registration/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using System.Diagnostics
+@using global::Models.VMS
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using DAV.Client.Models.VMS.VMSSetting
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Resource> localizer
+@using System.Collections.Generic
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.Auth
+
+<h5>@localizer["VehicleRegistration"]</h5>
+<hr />
+
+    <EditForm Model="@Model" OnValidSubmit="Submit">
+
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="container">
+
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ServiceNumber"]:</label>
+                <InputText @bind-Value="Model!.RegistrationNumber" class="form-control" />
+            </div>
+
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["VehicleSourceType"]:</label>
+                <select @bind="Model.VehicleSourceType" class="form-control">
+                    <option value="">@localizer["SelectVehicleSourceType"]</option>
+                    @foreach (var source in Enum.GetValues(typeof(VehicleSourceType)).Cast<VehicleSourceType>())
+                    {
+                        <option value="@source">@localizer[$"VehicleSourceType_{source}"]</option>
+                    }
+                </select>
+            </div>
+
+            </div>
+
+@* 
+
+         <div class="row">
+            <div class="col-md-3 mb-3">
+                    <label class="form-label">Vehicle Photo:</label>
+                    <InputFile OnChange="OnInputFileChange" class="form-control" />
+                    @if (!string.IsNullOrEmpty(fileErrorMessage))
+                    {
+                        <div class="text-danger">@fileErrorMessage</div>
+                    }
+
+             </div>
+          </div> *@
+          <br/>
+
+   @if (Model!.VehicleSourceType == VehicleSourceType.Declaration)
+        {
+         <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["DeclarationDate"]/G.C:</label>
+                    <InputDate @bind-Value="Model!.DeclarationDate" class="form-control" />
+                </div>
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["DeclarationDate"]/E.C</label>
+                <div class="d-flex">
+                        <InputNumber @bind-Value="Model.DeclarationDay" class="form-control" placeholder="" style="width: 33%;" />
+                        <InputNumber @bind-Value="Model!.DeclarationMonth" class="form-control" placeholder="" style="width: 33%;" />
+                        <InputNumber @bind-Value="Model!.DeclarationYear" class="form-control" placeholder="" style="width: 33%;" />
+                </div>
+            </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["DeclarationNumber"]:</label>
+                        <InputText @bind-Value="Model!.DeclarationNumber" class="form-control"  />
+                </div>
+                <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["EntryDate"]:</label>
+                <InputDate @bind-Value="Model!.EntryDate" class="form-control" />
+            </div>
+            </div>
+            <br/>
+         <div class="row">
+              
+              <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["TaxPaymentOrderPrice"]:</label>
+                <InputNumber @bind-Value="Model!.TaxPaymentOrderPrice" class="form-control"  @oninput="OnTaxChange"/>
+            </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["Quantity"]:</label>
+                    <InputNumber @bind-Value="Model!.Quantity" class="form-control" @oninput="OnQuantityChange" />
+                </div>
+           
+              <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["Percentage"]:</label>
+                <InputNumber @bind-Value="Model!.Percentage" class="form-control" @oninput="OnPercentageChange" />
+            </div>
+          <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["CustomDutyPrice"]:</label>
+                <InputNumber @bind-Value="Model!.CustomDutyPrice" class="form-control"   readonly/>
+            </div>
+             </div>
+             <br/>
+             <div class="row">
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["SurTax"]:</label>
+                <InputNumber @bind-Value="Model!.SurTax" class="form-control" />
+            </div>  
+           <div class="col-md-3 mb-3">
+                        <label class="form-label">@localizer["DeclarationValueAddedTax"]:</label>
+                        <InputNumber @bind-Value="Model!.DeclarationValueAddedTax" class="form-control"  readonly />
+                </div>
+     
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["BillOfLadingNumber"]:</label>
+                    <InputText @bind-Value="Model!.BillOfLadingNumber" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["DeclarationRemovalNumber"]:</label>
+                    <InputText @bind-Value="Model!.DeclarationRemovalNumber" class="form-control" />
+                 </div>
+                 </div>
+                 <br/>
+                 <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoicePrice"]:</label>
+                    <InputNumber @bind-Value="Model!.InvoicePrice" class="form-control" min="0" @oninput="CalculateInvoiceVAT" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoiceVat"]:</label>
+                    <InputNumber @bind-Value="Model!.InvoiceValueAddedTax" class="form-control" min="0" readonly />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoiceDate"]/G.C:</label>
+                    <InputDate @bind-Value="Model!.InvoiceDate" class="form-control" />
+                </div>
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["InvoiceDate"]/E.C</label>
+                    <div class="d-flex">
+                        <InputNumber @bind-Value="Model.InvoiceDay" class="form-control" placeholder="" style="width: 33%;" />
+                        <InputNumber @bind-Value="Model!.InvoiceMonth" class="form-control" placeholder="" style="width: 33%;" />
+                        <InputNumber @bind-Value="Model!.InvoiceYear" class="form-control" placeholder="" style="width: 33%;" />
+                    </div>
+                </div>
+                 
+                </div>
+                <br />
+              <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["StampDutyPrice"]:</label>
+                    <InputNumber @bind-Value="Model!.StampDutyPrice" class="form-control" min="0" readonly />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                    <label class="form-label">@localizer["IsItTrailer"]: <InputCheckbox @bind-Value="Model!.IsItTrailer" class="form-check-input" /></label>
+                </div>
+              <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["EngineNumber"]:</label>
+                <InputText @bind-Value="Model!.EngineNumber" class="form-control"
+                    oninput="this.value = this.value.toUpperCase()" />
+
+            </div>
+            
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["ChassisNumber"]:</label>
+                    <InputText @bind-Value="Model!.ChassisNumber" class="form-control" 
+                    oninput="this.value = this.value.toUpperCase()" />
+                </div>
+                                
+                        <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ChasisManufacturer"]:</label>
+                <InputText @bind-Value="Model!.ChasisManufacturer" class="form-control" />
+            </div>
+            
+             </div>
+             <br/>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["BodyManufacturer"]:</label>
+                    <InputText @bind-Value="Model!.BodyManufacturer" class="form-control" />
+                </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ManufactureYear"]:</label>
+                <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+            </div>
+             <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["BodyColor"]:</label>
+                <InputText @bind-Value="Model!.BodyColor" class="form-control" />
+             </div>
+                <div class="col-md-3 mb-3">
+                    <br /><br />&nbsp;&nbsp;&nbsp;
+                    <label class="form-label">
+                        @localizer["DutyFree"]:
+                        <InputCheckbox @bind-Value="Model!.DutyFree" class="form-check-input"
+                                       style="
+                width: 20px;
+                height: 20px;
+                background-color: #000080; /* Blue-black color */
+                border: 2px solid #000080;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                cursor: pointer;"
+              @onchange="@(e => e.Value = !Model!.DutyFree)" />
+                    </label>
+                </div>
+              
+            </div> 
+            <br/>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                    <label class="form-label large-font-label">
+                        @localizer["StampDuty"]:
+                        <InputCheckbox @bind-Value="Model!.StampDuty" class="form-check-input large-font-checkbox" />
+                    </label>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["OwnerName"]:</label>
+                    <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                        <option value="">Select Owner</option>
+                        @foreach (var owner in owners)
+                        {
+                            <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group col-md-3">
+                <label class="form-label">@localizer["VehicleCategory"]:</label>
+                <select @bind="Model!.VehiclePlateCategoryId" class="form-control">
+                    <option value="">Select Category </option>
+
+                    @foreach (var vehiclePlateCategory in VehiclePlateCategories!)
+                    {
+                        <option value="@vehiclePlateCategory!.VehiclePlateCategoryId">@vehiclePlateCategory!.Description</option>
+                    }
+                </select>
+                </div>
+                <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Major"]:</label>
+                <select class="form-control" @bind="Model!.MajorId">
+                    <option value="">Select Major </option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.MajorCode</option>
+                    }
+                </select>
+                 </div>
+            </div>
+            <br/>
+            <div class="row">
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["Code"]:</label>
+                    <select @bind="Model!.MajorId" class="form-control">
+                        <option value="">Select Code</option>
+
+                        @foreach (var major in majors!)
+                        {
+                            <option value="@major.MajorId">@major.Code</option>
+                        }
+                    </select>
+                </div>
+
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LocalCode"]:</label>
+                <select @bind="Model!.MajorId" class="form-control">
+                    <option value="">Select Local Code</option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                    }
+                </select>
+            </div>          
+             <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["PlateNumber"]:</label>
+                    <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+                        <option value="">Select PlateNumber</option>
+
+                        @foreach (var major in Issuance!)
+                        {
+                            <option value="@major.PlateNumberIssuanceId">@major.PlateNumber</option>
+                        }
+                    </select>
+                </div>
+                                   <div class="col-md-3">
+                <label class="form-label">@localizer["VehicleModel"]:</label>
+                <InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+                    <option value="">Select Vehicle Model</option>
+                    @foreach (var vehicleModel in VehicleModels)
+                    {
+                        <option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+                    }
+                </InputSelect>
+            </div>
+           
+            </div>
+            <br/>
+          <div class="row">
+                <div class="col-md-3" mb-3>
+                    <label class="form-label">@localizer["ServiceType"]:</label>
+                    <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-control">
+                        <option value="">Select Service Code</option>
+
+                        @foreach (var service in services)
+                        {
+                            <option value="@service.ServiceTypeId">@service.Description</option>
+                        }
+                    </InputSelect>
+                </div>
+            <div class="col-md-3" mb-3>
+                <label class="form-label">@localizer["CountryMade"]:</label>
+                <InputSelect @bind-Value="Model!.CountryMadeId" class="form-control">
+                    <option value="">select country made</option>
+
+                    @foreach (var country in countries)
+                    {
+                                <option value="@country.CountryMadeId">@country.CountryMadeName</option>
+                    }
+                </InputSelect>
+            </div>
+                <div class="col-md-3" mb-3>
+                    <label class="form-label">@localizer["CompanyMade"]:</label>
+                    <InputSelect @bind-Value="Model!.CompanyMadeId" class="form-control">
+                        <option value="">Select Company Made</option>
+
+                        @foreach (var company in companies)
+                        {
+                                <option value="@company.CompanyMadeId">@company.CompanyMadeName</option>
+                        }
+                    </InputSelect>
+                </div>
+                 <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["OldPlateNumber"]:</label>
+                <InputText @bind-Value="Model!.OldPlateNumber" class="form-control" />
+            </div>
+                </div>
+          
+        }
+<br/>
+        
+
+
+        @if (Model!.VehicleSourceType == VehicleSourceType.Transfer)
+        {
+               <h3>Vehicle Transfer</h3>
+               <br/>
+            <div>
+                <button type="button" class="btn btn-link" @onclick="ShowDecFields">Declaration</button>
+                <button type="button" class="btn btn-link" @onclick="ShowAcFields">Auction</button>
+            </div>
+            <br />
+            <div>
+                @if (showDecFields)
+                {
+                    <!-- Declaration Fields -->
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["DeclarationDate"]:</label>
+                            <InputDate @bind-Value="Model!.DeclarationDate" class="form-control" />
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["DeclarationDate"]/E.C</label>
+                            <div class="d-flex">
+                                <InputNumber @bind-Value="Model.DeclarationDay" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.DeclarationMonth" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.DeclarationYear" class="form-control" placeholder="" style="width: 33%;" />
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["DeclarationNumber"]:</label>
+                            <InputText @bind-Value="Model!.DeclarationNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["EntryDate"]:</label>
+                            <InputDate @bind-Value="Model!.EntryDate" class="form-control" />
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["TaxPaymentOrderPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.TaxPaymentOrderPrice" class="form-control" @oninput="OnTaxChange" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["Quantity"]:</label>
+                            <InputNumber @bind-Value="Model!.Quantity" class="form-control" @oninput="OnQuantityChange" />
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["Percentage"]:</label>
+                            <InputNumber @bind-Value="Model!.Percentage" class="form-control" @oninput="OnPercentageChange" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["CustomDutyPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.CustomDutyPrice" class="form-control" readonly />
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["SurTax"]:</label>
+                            <InputNumber @bind-Value="Model!.SurTax" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["DeclarationValueAddedTax"]:</label>
+                            <InputNumber @bind-Value="Model!.DeclarationValueAddedTax" class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["BillOfLadingNumber"]:</label>
+                            <InputText @bind-Value="Model!.BillOfLadingNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["DeclarationRemovalNumber"]:</label>
+                            <InputText @bind-Value="Model!.DeclarationRemovalNumber" class="form-control" />
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["InvoicePrice"]:</label>
+                            <InputNumber @bind-Value="Model!.InvoicePrice" class="form-control" min="0" @oninput="CalculateInvoiceVAT" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["InvoiceVat"]:</label>
+                            <InputNumber @bind-Value="Model!.InvoiceValueAddedTax" class="form-control" min="0" readonly />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["InvoiceDate"]:</label>
+                            <InputDate @bind-Value="Model!.InvoiceDate" class="form-control" />
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["InvoiceDate"]/E.C</label>
+                            <div class="d-flex">
+                                <InputNumber @bind-Value="Model.InvoiceDay" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.InvoiceMonth" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.InvoiceYear" class="form-control" placeholder="" style="width: 33%;" />
+                            </div>
+                        </div>
+                       
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["StampDutyPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.StampDutyPrice" class="form-control" min="0" readonly />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <br /><br />
+                            &nbsp;&nbsp;&nbsp;
+                            <label class="form-label">@localizer["IsItTrailer"]: <InputCheckbox @bind-Value="Model!.IsItTrailer" class="form-check-input" /></label>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["EngineNumber"]:</label>
+                            <InputText @bind-Value="Model!.EngineNumber" class="form-control"
+                                       oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["ChassisNumber"]:</label>
+                            <InputText @bind-Value="Model!.ChassisNumber" class="form-control"
+                                       oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["ChasisManufacturer"]:</label>
+                            <InputText @bind-Value="Model!.ChasisManufacturer" class="form-control" />
+                        </div>
+
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["BodyManufacturer"]:</label>
+                            <InputText @bind-Value="Model!.BodyManufacturer" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["ManufactureYear"]:</label>
+                            <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["BodyColor"]:</label>
+                            <InputText @bind-Value="Model!.BodyColor" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <br /><br />&nbsp;&nbsp;&nbsp;
+                            <label class="form-label">
+                                @localizer["DutyFree"]:
+                                <InputCheckbox @bind-Value="Model!.DutyFree" class="form-check-input"
+                                               style="
+                width: 20px;
+                height: 20px;
+                background-color: #000080; /* Blue-black color */
+                border: 2px solid #000080;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                cursor: pointer;"
+                                               @onchange="@(e => e.Value = !Model!.DutyFree)" />
+                            </label>
+                        </div>
+
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <br /><br />
+                            &nbsp;&nbsp;&nbsp;
+                            <label class="form-label">@localizer["StampDuty"]: <InputCheckbox @bind-Value="Model!.StampDuty" class="form-check-input" /></label>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["OwnerName"]:</label>
+                            <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                                <option value="">Select Owner</option>
+                                @foreach (var owner in owners)
+                                {
+                                    <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["VehicleCategory"]:</label>
+                            <select @bind="Model!.VehiclePlateCategoryId" class="form-control">
+                                <option value="">Select Category </option>
+
+                                @foreach (var vehiclePlateCategory in VehiclePlateCategories!)
+                                {
+                                    <option value="@vehiclePlateCategory!.VehiclePlateCategoryId">@vehiclePlateCategory!.Description</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["Major"]:</label>
+                            <select class="form-control" @bind="Model!.MajorId">
+                                <option value="">Select Major </option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.MajorCode</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["Code"]:</label>
+                            <select @bind="Model!.MajorId" class="form-control">
+                                <option value="">Select Code</option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.Code</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["LocalCode"]:</label>
+                            <select @bind="Model!.MajorId" class="form-control">
+                                <option value="">Select Local Code</option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["PlateNumber"]:</label>
+                            <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+                                <option value="">Select PlateNumber</option>
+
+                                @foreach (var major in Issuance!)
+                                {
+                                    <option value="@major.PlateNumberIssuanceId">@major.PlateNumber</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@localizer["VehicleModel"]:</label>
+                            <InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+                                <option value="">Select Vehicle Model</option>
+                                @foreach (var vehicleModel in VehicleModels)
+                                {
+                                    <option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["ServiceType"]:</label>
+                            <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-control">
+                                <option value="">Select Service Code</option>
+
+                                @foreach (var service in services)
+                                {
+                                    <option value="@service.ServiceTypeId">@service.Description</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["CountryMade"]:</label>
+                            <InputSelect @bind-Value="Model!.CountryMadeId" class="form-control">
+                                <option value="">select country made</option>
+
+                                @foreach (var country in countries)
+                                {
+                                    <option value="@country.CountryMadeId">@country.CountryMadeName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["CompanyMade"]:</label>
+                            <InputSelect @bind-Value="Model!.CompanyMadeId" class="form-control">
+                                <option value="">Select Company Made</option>
+
+                                @foreach (var company in companies)
+                                {
+                                    <option value="@company.CompanyMadeId">@company.CompanyMadeName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["OldPlateNumber"]:</label>
+                            <InputText @bind-Value="Model!.OldPlateNumber" class="form-control" />
+                        </div>
+                    </div>
+
+                
+                <br />
+                    <!-- Add the remaining Declaration fields here -->
+                }
+                else if (showAcFields)
+                {
+                    <!-- Auction Fields -->
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <br /><br />
+                            &nbsp;&nbsp;&nbsp;
+                            <label class="form-label">@localizer["IsItTrailer"]: <InputCheckbox @bind-Value="Model!.IsItTrailer" class="form-check-input" /></label>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["EngineNumber"]:</label>
+                            <InputText @bind-Value="Model!.EngineNumber" class="form-control"
+                                       oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["ChassisNumber"]:</label>
+                            <InputText @bind-Value="Model!.ChassisNumber" class="form-control"
+                                       oninput="this.value = this.value.toUpperCase()" />
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["AuctionPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.AuctionPrice" class="form-control" min="0" @oninput="CalculateAuctionVAT" />
+                        </div>
+
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["AuctionDate"]:</label>
+                            <InputDate @bind-Value="Model!.AuctionDate" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["StampDuty"]:</label>
+                            <InputNumber @bind-Value="Model!.AuctionStampDuty" class="form-control" min="0" readonly/>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["StampDutyPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.StampDutyPrice" class="form-control" min="0" readonly />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["StartingPrice"]:</label>
+                            <InputNumber @bind-Value="Model!.StartingPrice" class="form-control" min="0"readonly />
+                        </div>
+
+
+                    </div>
+                    <br />
+
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["ManufactureYear"]:</label>
+                            <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["BodyManufacturer"]:</label>
+                            <InputText @bind-Value="Model!.BodyManufacturer" class="form-control" />
+                        </div>
+                        @* <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ManufacturerYear"]:</label>
+                <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+                </div> *@
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["BodyColor"]:</label>
+                            <InputText @bind-Value="Model!.BodyColor" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <br /><br />&nbsp;&nbsp;&nbsp;
+                            <label class="form-label">
+                                @localizer["DutyFree"]:
+                                <InputCheckbox @bind-Value="Model!.DutyFree" class="form-check-input"
+                                               style="
+                width: 20px;
+                height: 20px;
+                background-color: #000080; /* Blue-black color */
+                border: 2px solid #000080;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                cursor: pointer;"
+                             @onchange="@(e => e.Value = !Model!.DutyFree)" />
+                            </label>
+                        </div>
+
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <br /><br />
+                            &nbsp;&nbsp;&nbsp;
+                            <label class="form-label">@localizer["StampDuty"]: <InputCheckbox @bind-Value="Model!.StampDuty" class="form-check-input" /></label>
+                        </div>
+
+
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["OwnerName"]:</label>
+                            <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                                <option value="">Select Owner</option>
+                                @foreach (var owner in owners)
+                                {
+                                    <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["VehicleCategory"]:</label>
+                            <select class="form-control" @bind="Model!.MajorId">
+                                <option value="">Select plate category </option>
+
+                                @foreach (var category in VehiclePlateCategories!)
+                                {
+                                    <option value="@category.VehiclePlateCategoryId">@category.</option>
+                                }
+                            </select>
+                        </div>
+
+
+
+
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["Major"]:</label>
+                            <select class="form-control" @bind="Model!.MajorId">
+                                <option value="">Select Major </option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.MajorCode</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["Code"]:</label>
+                            <select @bind="Model!.MajorId" class="form-control">
+                                <option value="">Select Code</option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.Code</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["LocalCode"]:</label>
+                            <select @bind="Model!.MajorId" class="form-control">
+                                <option value="">Select Local Code</option>
+
+                                @foreach (var major in majors!)
+                                {
+                                    <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["PlateNumber"]:</label>
+                            <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+                                <option value="">Select PlateNumber</option>
+
+                                @foreach (var major in Issuance!)
+                                {
+                                    <option value="@major.PlateNumberIssuanceId">@major.PlateNumber</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">@localizer["VehicleModel"]:</label>
+                            <InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+                                <option value="">Select Vehicle Model</option>
+                                @foreach (var vehicleModel in VehicleModels)
+                                {
+                                    <option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+                                }
+                            </InputSelect>
+                        </div>
+                    </div>
+                    <br />
+                    <div class="row">
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["ServiceType"]:</label>
+                            <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-control">
+                                <option value="">Select Service Type</option>
+
+                                @foreach (var service in services)
+                                {
+                                    <option value="@service.ServiceTypeId">@service.Description</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["CountryMade"]:</label>
+                            <InputSelect @bind-Value="Model!.CountryMadeId" class="form-control">
+                                <option value="">select country made</option>
+
+                                @foreach (var country in countries)
+                                {
+                                    <option value="@country.CountryMadeId">@country.CountryMadeName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3" mb-3>
+                            <label class="form-label">@localizer["CompanyMade"]:</label>
+                            <InputSelect @bind-Value="Model!.CompanyMadeId" class="form-control">
+                                <option value="">Select Company Made</option>
+
+                                @foreach (var company in companies)
+                                {
+                                    <option value="@company.CompanyMadeId">@company.CompanyMadeName</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">@localizer["OldPlateNumber"]:</label>
+                            <InputText @bind-Value="Model!.OldPlateNumber" class="form-control" />
+                        </div>
+                    </div>
+
+                }
+                              
+            </div>
+        }
+
+        <br />
+
+   @if (Model!.VehicleSourceType == VehicleSourceType.Invoice)
+        {
+          <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoicePrice"]:</label>
+                    <InputNumber @bind-Value="Model!.InvoicePrice" class="form-control" min="0" @oninput="CalculateInvoiceVAT" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoiceVat"]:</label>
+                    <InputNumber @bind-Value="Model!.InvoiceValueAddedTax" class="form-control" min="0" readonly />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["InvoiceDate"]:</label>
+                    <InputDate @bind-Value="Model!.InvoiceDate" class="form-control" />
+                </div>
+                <div class="form-group col-md-3">
+                            <label class="form-label">@localizer["InvoiceDate"]/E.C</label>
+                            <div class="d-flex">
+                                <InputNumber @bind-Value="Model.InvoiceDay" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.InvoiceMonth" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="Model!.InvoiceYear" class="form-control" placeholder="" style="width: 33%;" />
+                            </div>
+                        </div>
+               
+            </div>
+            <br/>
+          <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["ChassisNumber"]:</label>
+                    <InputText @bind-Value="Model!.ChassisNumber" class="form-control"
+                               oninput="this.value = this.value.toUpperCase()" />
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                    <label class="form-label">@localizer["IsItTrailer"]: <InputCheckbox @bind-Value="Model!.IsItTrailer" class="form-check-input" /></label>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["EngineNumber"]:</label>
+                    <InputText @bind-Value="Model!.EngineNumber" class="form-control" 
+                    oninput="this.value = this.value.toUpperCase()" />
+                </div>
+                        <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ChasisManufacturer"]:</label>
+                <InputText @bind-Value="Model!.ChasisManufacturer" class="form-control"/>
+            </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["BodyManufacturer"]:</label>
+                <InputText @bind-Value="Model!.BodyManufacturer" class="form-control" />
+            </div>
+           
+             </div>
+             <br/>
+          <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["ManufactureYear"]:</label>
+                    <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["BodyColor"]:</label>
+                <InputText @bind-Value="Model!.BodyColor" class="form-control" />
+            </div>
+                <div class="col-md-3 mb-3">
+                    <br /><br />&nbsp;&nbsp;&nbsp;
+                    <label class="form-label">
+                        @localizer["DutyFree"]:
+                        <InputCheckbox @bind-Value="Model!.DutyFree" class="form-check-input"
+                                       style="
+                width: 20px;
+                height: 20px;
+                background-color: #000080; /* Blue-black color */
+                border: 2px solid #000080;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                cursor: pointer;"
+                                       @onchange="@(e => e.Value = !Model!.DutyFree)" />
+                    </label>
+                </div>
+
+              <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                <label class="form-label">@localizer["StampDuty"]: <InputCheckbox @bind-Value="Model!.StampDuty" class="form-check-input" /></label>            
+            </div>          
+
+                
+                 </div>
+             <br/>
+          <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["OwnerName"]:</label>
+                    <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                        <option value="">Select Owner</option>
+                        @foreach (var owner in owners)
+                        {
+                            <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group col-md-3">
+                <label class="form-label">@localizer["VehicleCategory"]:</label>
+                <select @bind="Model!.VehiclePlateCategoryId" class="form-control">
+                    <option value="">Select Category </option>
+
+                    @foreach (var vehiclePlateCategory in VehiclePlateCategories!)
+                    {
+                        <option value="@vehiclePlateCategory!.VehiclePlateCategoryId">@vehiclePlateCategory!.Description</option>
+                    }
+                </select>
+                </div>
+               <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Major"]:</label>
+                <select class="form-control" @bind="Model!.MajorId">
+                    <option value="">Select Major </option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.MajorCode</option>
+                    }
+                </select>
+                 </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Code"]:</label>
+                <select @bind="Model!.MajorId" class="form-control">
+                    <option value="">Select Code</option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.Code</option>
+                    }
+                </select>
+            </div>
+         
+             </div>
+             <br/>
+             <div class="row">
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["LocalCode"]:</label>
+                    <select @bind="Model!.MajorId" class="form-control">
+                        <option value="">Select Local Code</option>
+
+                        @foreach (var major in majors!)
+                        {
+                            <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["PlateNumber"]:</label>
+                    <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+                        <option value="">Select PlateNumber</option>
+
+                        @foreach (var major in Issuance!)
+                        {
+                            <option value="@major.PlateNumberIssuanceId">@major.PlateNumber</option>
+                        }
+                    </select>
+                </div>
+            
+                      <div class="col-md-3">
+                <label class="form-label">@localizer["VehicleModel"]:</label>
+                <InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+                    <option value="">Select Vehicle Model</option>
+                    @foreach (var vehicleModel in VehicleModels)
+                    {
+                        <option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3" mb-3>
+                <label class="form-label">@localizer["ServiceType"]:</label>
+                <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-control">
+                    <option value="">Select Service Type</option>
+
+                    @foreach (var service in services)
+                    {
+                        <option value="@service.ServiceTypeId">@service.Description</option>
+                    }
+                </InputSelect>
+            </div>
+           
+            </div>
+            <br/>
+            <div class="row">
+                <div class="col-md-3" mb-3>
+                    <label class="form-label">@localizer["CountryMade"]:</label>
+                    <InputSelect @bind-Value="Model!.CountryMadeId" class="form-control">
+                        <option value="">select country made</option>
+
+                        @foreach (var country in countries)
+                        {
+                            <option value="@country.CountryMadeId">@country.CountryMadeName</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="col-md-3" mb-3>
+                    <label class="form-label">@localizer["CompanyMade"]:</label>
+                    <InputSelect @bind-Value="Model!.CompanyMadeId" class="form-control">
+                        <option value="">Select Company Made</option>
+
+                        @foreach (var company in companies)
+                        {
+                                <option value="@company.CompanyMadeId">@company.CompanyMadeName</option>
+                        }
+                    </InputSelect>
+                </div>
+                 <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["OldPlateNumber"]:</label>
+                <InputText @bind-Value="Model!.OldPlateNumber" class="form-control" />
+            </div>
+                </div>
+           
+        }
+         <br />
+
+   @if (Model!.VehicleSourceType == VehicleSourceType.Auction )
+        {
+         <div class="row">
+                <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                    <label class="form-label">@localizer["IsItTrailer"]: <InputCheckbox @bind-Value="Model!.IsItTrailer" class="form-check-input" /></label>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["EngineNumber"]:</label>
+                    <InputText @bind-Value="Model!.EngineNumber" class="form-control"
+                               oninput="this.value = this.value.toUpperCase()" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["ChassisNumber"]:</label>
+                    <InputText @bind-Value="Model!.ChassisNumber" class="form-control"
+                               oninput="this.value = this.value.toUpperCase()" />
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["AuctionPrice"]:</label>
+                    <InputNumber @bind-Value="Model!.AuctionPrice" class="form-control" min="0" @oninput="CalculateAuctionVAT" />
+                </div>
+
+            </div>
+            <br />
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["AuctionDate"]:</label>
+                    <InputDate @bind-Value="Model!.AuctionDate" class="form-control" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["StampDuty"]:</label>
+                    <InputNumber @bind-Value="Model!.AuctionStampDuty" class="form-control" min="0" readonly />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["StampDutyPrice"]:</label>
+                    <InputNumber @bind-Value="Model!.StampDutyPrice" class="form-control" min="0" readonly />
+                </div>
+              <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["StartingPrice"]:</label>
+                    <InputNumber @bind-Value="Model!.StartingPrice" class="form-control" min="0" readonly />
+                </div>
+                   
+            
+            </div>
+            <br/>
+
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["ManufactureYear"]:</label>
+                    <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+                </div>
+            <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["BodyManufacturer"]:</label>
+                <InputText @bind-Value="Model!.BodyManufacturer" class="form-control" />
+            </div>
+            @* <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["ManufacturerYear"]:</label>
+                <InputText @bind-Value="Model!.ManufactureYear" class="form-control" />
+            </div> *@
+             <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["BodyColor"]:</label>
+                <InputText @bind-Value="Model!.BodyColor" class="form-control" />
+            </div>
+
+                <div class="col-md-3 mb-3">
+                    <br /><br />&nbsp;&nbsp;&nbsp;
+                    <label class="form-label">
+                        @localizer["DutyFree"]:
+                        <InputCheckbox @bind-Value="Model!.DutyFree" class="form-check-input"
+                                       style="
+                width: 20px;
+                height: 20px;
+                background-color: #000080; /* Blue-black color */
+                border: 2px solid #000080;
+                appearance: none;
+                -webkit-appearance: none;
+                outline: none;
+                cursor: pointer;"
+                                       @onchange="@(e => e.Value = !Model!.DutyFree)" />
+                    </label>
+                </div>
+               
+            </div>
+            <br/>
+            <div class="row">
+             <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                <label class="form-label">@localizer["StampDuty"]: <InputCheckbox @bind-Value="Model!.StampDuty" class="form-check-input" /></label>            
+            </div>
+
+
+                 <div class="col-md-3 mb-3">
+                    <label class="form-label">@localizer["OwnerName"]:</label>
+                    <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                        <option value="">Select Owner</option>
+                        @foreach (var owner in owners)
+                        {
+                            <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                        }
+                    </InputSelect>
+                </div>
+              
+
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["VehicleCategory"]:</label>
+                    <select class="form-control" @bind="Model!.MajorId">
+                        <option value="">Select plate category </option>
+
+                        @foreach (var category in VehiclePlateCategories!)
+                        {
+                            <option value="@category.VehiclePlateCategoryId">@category.</option>
+                        }
+                    </select>
+                </div>
+
+                
+       
+
+                <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Major"]:</label>
+                <select class="form-control" @bind="Model!.MajorId">
+                    <option value="">Select Major </option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.MajorCode</option>
+                    }
+                </select>
+            </div>
+            </div>
+            <br/>
+            <div class="row">
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Code"]:</label>
+                <select @bind="Model!.MajorId" class="form-control">
+                    <option value="">Select Code</option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.Code</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LocalCode"]:</label>
+                <select @bind="Model!.MajorId" class="form-control">
+                    <option value="">Select Local Code</option>
+
+                    @foreach (var major in majors!)
+                    {
+                        <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                    }
+                </select>
+            </div>
+             <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["PlateNumber"]:</label>
+                    <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+                        <option value="">Select PlateNumber</option>
+
+                        @foreach (var major in Issuance!)
+                        {
+                            <option value="@major.PlateNumberIssuanceId">@major.PlateNumber</option>
+                        }
+                    </select>
+                </div>
+                                   <div class="col-md-3">
+                <label class="form-label">@localizer["VehicleModel"]:</label>
+                <InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+                    <option value="">Select Vehicle Model</option>
+                    @foreach (var vehicleModel in VehicleModels)
+                    {
+                        <option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+                    }
+                </InputSelect>
+            </div>
+            </div>
+            <br/>
+            <div class="row">
+            <div class="col-md-3" mb-3>
+                <label class="form-label">@localizer["ServiceType"]:</label>
+                <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-control">
+                    <option value="">Select Service Type</option>
+
+                    @foreach (var service in services)
+                    {
+                        <option value="@service.ServiceTypeId">@service.Description</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="col-md-3" mb-3>
+                <label class="form-label">@localizer["CountryMade"]:</label>
+                <InputSelect @bind-Value="Model!.CountryMadeId" class="form-control">
+                    <option value="">select country made</option>
+
+                    @foreach (var country in countries)
+                    {
+                                <option value="@country.CountryMadeId">@country.CountryMadeName</option>
+                    }
+                </InputSelect>
+            </div>
+                <div class="col-md-3" mb-3>
+                    <label class="form-label">@localizer["CompanyMade"]:</label>
+                    <InputSelect @bind-Value="Model!.CompanyMadeId" class="form-control">
+                        <option value="">Select Company Made</option>
+
+                        @foreach (var company in companies)
+                        {
+                                <option value="@company.CompanyMadeId">@company.CompanyMadeName</option>
+                        }
+                    </InputSelect>
+                </div>
+               <div class="col-md-3 mb-3">
+                <label class="form-label">@localizer["OldPlateNumber"]:</label>
+                <InputText @bind-Value="Model!.OldPlateNumber" class="form-control" />
+            </div>
+                </div>
+            
+        }
+         <br />
+         <br />
+         <div class="col-md-3 mb-3">
+                    <br /><br />
+                    &nbsp;&nbsp;&nbsp;
+                    <label class="form-label">@localizer["የElectric ተሽከርካሪ  ነው"]: <InputCheckbox @bind-Value="Model!.IsElectricVehicle" class="form-check-input" /></label>
+                </div>
+          <br />
+         <div class="form-group">
+        <a href="/VMS/vehicle-Registration" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+        </div>
+</div>
+    <style>
+        .large-font-label {
+            font-size: 1.5rem; /* Adjust the size as per your needs */
+        }
+
+        .large-font-checkbox {
+            transform: scale(1.5); /* This will make the checkbox itself larger */
+            margin-left: 10px; /* Optional: adjust the spacing between the checkbox and label */
+        }
+
+        /* Customize checkbox appearance */
+        .large-font-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid blue; /* Blue border */
+            border-radius: 4px;
+        }
+
+            /* Style the checkbox when it is focused */
+            .large-font-checkbox:focus {
+                outline: none; /* Remove default outline */
+                box-shadow: 0 0 3px 2px rgba(0, 0, 255, 0.5); /* Add a glowing blue outline */
+            }
+    </style>
+
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm]
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private VehicleRegistration Model { get; set; } = new VehicleRegistration
+        {
+            ChassisNumber = string.Empty,
+            EngineNumber = string.Empty,
+            RegistrationNumber = string.Empty,
+            ServiceNumber = string.Empty
+        };
+    private ResultMessage? resultMessage;
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+    private List<CompanyMade> companies = new List<CompanyMade>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<Owner> owners = new List<Owner>();
+    private List<PlateNumberIssuance> Issuance = new List<PlateNumberIssuance>();
+    private List<Major> majors = new List<Major>();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private int currentServiceNumber = 1; // Example start value
+    string? userName = string.Empty;
+    AuthenticationState authState = default!;
+
+
+    private bool showDecFields = false; // Set default to Declaration
+    private bool showAcFields = false;
+
+    private void ShowDecFields()
+    {   
+        showDecFields = true;
+        showAcFields = false;
+    }
+
+    private void ShowAcFields()
+    {
+        showAcFields = true;
+        showDecFields = false;
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+        // Fetch and generate the service number
+
+        // Initialize the VehicleRegistration model with the generated service number
+        Model.ServiceNumber = Model.VehicleRegistrationId.ToString();
+        Model.ChassisNumber = string.Empty;
+        Model.EngineNumber = string.Empty;
+        Model.RegistrationNumber = string.Empty;
+        Model.CreatedBy = userName;
+        Model.CreatedDate = DateTime.Now;
+        Model.InvoiceDay = 0;        // Corrected
+        Model.InvoiceMonth = 0;    // Correct
+        Model.InvoiceYear = 0;      // Corrected
+        Model.DeclarationDay = 0;      // Corrected
+        Model.DeclarationMonth = 0;  // Correct
+        Model.DeclarationYear = 0;
+        // Fetch additional lists needed for the registration process
+        await FetchRequiredLists(baseUrl);
+        //await vehicleRegistration(baseUrl);
+
+
+    }
+
+    // private async Task vehicleRegistration(string baseUrl)
+    // {
+    //      // Default starting number in case there are no existing registrations
+
+    //     using (var response = await Http.GetAsync(baseUrl + "Vehicle-Registration/list"))
+    //     {
+    //         if (response.IsSuccessStatusCode)
+    //         {
+    //             var vehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+    //             if (vehicleRegistrations != null && vehicleRegistrations.Any())
+    //             {
+    //                 Model.ServiceNumber = Model.VehicleRegistrationId.ToString();
+
+    //                 // Find the maximum numeric part of the ServiceNumber (ignoring the 'V' prefix)
+
+    //             }
+    //         }
+    //     }
+
+    //     // Ensure the currentServiceNumber is padded to 5 digits and prefixed with 'V'
+
+    // }
+
+    private async Task FetchRequiredLists(string baseUrl)
+    {
+        var fetchTasks = new List<Task>
+        {
+            //FetchServiceTypes(baseUrl),
+            //FetchVehicleModels(baseUrl),
+            //FetchCountries(baseUrl),
+           // FetchCompanies(baseUrl),
+            //FetchPlateCategories(baseUrl),
+           // FetchOwners(),
+            //FetchIssuance(baseUrl),
+            //FetchMajors(baseUrl)
+        };
+
+        await Task.WhenAll(fetchTasks);
+    }
+
+    // private async Task FetchServiceTypes(string baseUrl)
+    // {
+    //     using var response = await Http.GetAsync(baseUrl + "Service-Type/list");
+    //     if (response.IsSuccessStatusCode && response.Content != null)
+    //     {
+    //         services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+    //     }
+    // }
+
+    // private async Task FetchVehicleModels(string baseUrl)
+    // {
+    //     using var response = await Http.GetAsync(baseUrl + "Vehicle-Model/list");
+    //     if (response.IsSuccessStatusCode && response.Content != null)
+    //     {
+    //         VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>();
+    //     }
+    // }
+
+    private async Task FetchCountries(string baseUrl)
+    {
+        using var response = await Http.GetAsync(baseUrl + "Country-Made/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+        }
+    }
+
+    private async Task FetchCompanies(string baseUrl)
+    {
+        using var response = await Http.GetAsync(baseUrl + "Company-Made/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            companies = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+        }
+    }
+
+    private async Task FetchPlateCategories(string baseUrl)
+    {
+        using var response = await Http.GetAsync(baseUrl + "Vehicle-PlateCategory/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            VehiclePlateCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>();
+        }
+    }
+
+    // private async Task FetchOwners(string baseUrl)
+    // {
+    //     try
+    //     {
+    //         var stopwatch = Stopwatch.StartNew(); // Start measuring time
+
+    //         // Log the start time
+    //         Console.WriteLine("Starting API call...");
+
+    //         using var response = await Http.GetAsync(baseUrl + "Owner/list");
+
+    //         stopwatch.Stop();
+    //         Console.WriteLine($"API call completed in {stopwatch.ElapsedMilliseconds} ms");
+
+    //         if (response.IsSuccessStatusCode && response.Content != null)
+    //         {
+    //             stopwatch.Restart(); // Measure deserialization time
+    //             owners = await response.Content.ReadFromJsonAsync<List<Owner>>();
+    //             stopwatch.Stop();
+
+    //             Console.WriteLine($"Deserialization completed in {stopwatch.ElapsedMilliseconds} ms");
+    //         }
+    //         else
+    //         {
+    //             Console.WriteLine("API call failed or no content returned.");
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Console.WriteLine($"Error fetching owners: {ex.Message}");
+    //     }
+    // }
+
+   @*  private async Task FetchIssuance(string baseUrl)
+    {
+        using var response = await Http.GetAsync(baseUrl + "PlateNumber-Issuance/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            Issuance = await response.Content.ReadFromJsonAsync<List<PlateNumberIssuance>>();
+        }
+    } *@
+
+    private async Task FetchMajors(string baseUrl)
+    {
+        using var response = await Http.GetAsync(baseUrl + "Major/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>();
+        }
+    }
+
+    private async Task Submit()
+    {
+
+        Model.ServiceNumber = Model.VehicleRegistrationId.ToString();
+
+       
+
+        // Handle Invoice Date conversion
+        if (!Model.InvoiceDate.HasValue) // Ensure conversion happens only if InvoiceDate is null
+        {
+            int? day = Model.InvoiceDay;
+            int? month = Model.InvoiceMonth;
+            int? year = Model.InvoiceYear;
+
+            if (day.HasValue && month.HasValue && year.HasValue && XAPI.EthiopicDateTime.IsValidEthiopicDate(day.Value, month.Value, year.Value))
+            {
+                Model.InvoiceDate = XAPI.EthiopicDateTime.GetGregorianDate(day.Value, month.Value, year.Value);
+            }
+        }
+
+        // Handle Declaration Date conversion
+        if (!Model.DeclarationDate.HasValue) // Ensure conversion happens only if DeclarationDate is null
+        {
+            int? day = Model.DeclarationDay;
+            int? month = Model.DeclarationMonth;
+            int? year = Model.DeclarationYear;
+
+            if (day.HasValue && month.HasValue && year.HasValue && XAPI.EthiopicDateTime.IsValidEthiopicDate(day.Value, month.Value, year.Value))
+            {
+                Model.DeclarationDate = XAPI.EthiopicDateTime.GetGregorianDate(day.Value, month.Value, year.Value);
+            }
+        }
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.PostAsJsonAsync(baseUrl + "Vehicle-Registration", Model);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Submission Error",
+                        Message = $"Status Code: {response.StatusCode}, Error: {errorMessage}",
+                    });
+                return;
+            }
+            Model.CreatedBy = userName;
+            Model.CreatedDate = DateTime.Now;
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            var successMessage = new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage?.Message ?? "Operation completed successfully.",
+                };
+            ToastService.Notify(successMessage);
+            NavManager.NavigateTo("/VMS/vehicle-Registration");
+        }
+
+        catch (HttpRequestException httpEx)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Network Error",
+                    Message = $"A network error occurred: {httpEx.Message}",
+                });
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An unexpected error occurred: {ex.Message}",
+                });
+        }
+    }
+
+    // Additional methods for handling form events...
+
+
+    public void OnQuantityChange(ChangeEventArgs args)
+    {
+        try
+        {
+            if (args.Value is not null)
+            {
+                var vl = (string)args.Value;
+                if (int.TryParse(vl, out int qty) && qty > 0)
+                {
+                    Model!.Quantity = qty;
+                    if (Model.VehicleSourceType == VehicleSourceType.Declaration || Model.VehicleSourceType == VehicleSourceType.Transfer)
+                    {
+                        CalculateDeclarationVAT();
+                    }
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Input Error",
+                            Message = "Quantity must be a positive integer.",
+                        });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred: {ex.Message}",
+                });
+        }
+    }
+
+
+
+
+
+    public void OnPercentageChange(ChangeEventArgs args)
+    {
+        try
+        {
+            if (args.Value is not null)
+            {
+                var vl = (string)args.Value;
+                if (int.TryParse(vl, out int prt))
+                {
+                    Model!.Percentage = prt;
+                    if (Model.VehicleSourceType == VehicleSourceType.Declaration || Model.VehicleSourceType == VehicleSourceType.Transfer)
+                    {
+                        CalculateDeclarationVAT();
+                    }
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Input Error",
+                            Message = "Invalid percentage value entered.",
+                        });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred: {ex.Message}",
+                });
+        }
+    }
+
+    public void OnTaxChange(ChangeEventArgs args)
+    {
+        try
+        {
+            if (args.Value is not null)
+            {
+                var vl = (string)args.Value;
+                if (int.TryParse(vl, out int tax))
+                {
+                    Model!.TaxPaymentOrderPrice = tax;
+                    if (Model.VehicleSourceType == VehicleSourceType.Declaration || Model.VehicleSourceType == VehicleSourceType.Transfer)
+                    {
+                        CalculateDeclarationVAT();
+                    }
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Input Error",
+                            Message = "Invalid tax value entered.",
+                        });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred: {ex.Message}",
+                });
+        }
+    }
+
+    public void CalculateInvoiceVAT(ChangeEventArgs args)
+    {
+        try
+        {
+            if (args.Value is not null)
+            {
+                var vl = (string)args.Value;
+                if (int.TryParse(vl, out int inv))
+                {
+                    Model!.InvoicePrice = inv;
+
+                    // Ensure the InvoicePrice is non-nullable before passing to Math.Round
+                    Model.InvoiceValueAddedTax = Math.Round((Model.InvoicePrice ?? 0m) * 0.15m, 3);
+                    Model.StampDutyPrice = Math.Round((Model.InvoicePrice ?? 0m) * 0.02m, 3);
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Input Error",
+                            Message = "Invalid invoice value entered.",
+                        });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred: {ex.Message}",
+                });
+        }
+    }
+    public void CalculateAuctionVAT(ChangeEventArgs args)
+    {
+        try
+        {
+            if (args.Value is not null)
+            {
+                var vl = (string)args.Value;
+                if (int.TryParse(vl, out int inv))
+                {
+                    Model!.AuctionPrice = inv;
+
+                    // Ensure the InvoicePrice is non-nullable before passing to Math.Round
+                    Model.AuctionStampDuty = Math.Round((Model.AuctionPrice ?? 0m) * 0.15m, 3);
+                    Model.StampDutyPrice= Math.Round((Model.AuctionPrice ?? 0m) * 0.02m, 3);
+                    Model.StartingPrice = Model.AuctionPrice;
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Input Error",
+                            Message = "Invalid auction value entered.",
+                        });
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred: {ex.Message}",
+                });
+        }
+    }
+    private void CalculateDeclarationVAT()
+    {
+        try
+        {
+            var tax = Model!.TaxPaymentOrderPrice.GetValueOrDefault();
+            var prt = Model!.Percentage.GetValueOrDefault();
+            var qty = Model!.Quantity.GetValueOrDefault();
+
+            // Check for division by zero
+            if (qty == 0)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "Calculation Error",
+                        Message = "Quantity must be greater than 0 for calculation.",
+                    });
+                return;
+            }
+
+            Model!.CustomDutyPrice = Math.Round((tax / qty) * (prt / 100m), 3);
+            Model!.DeclarationValueAddedTax = Math.Round(Model!.CustomDutyPrice * 0.15m, 3);
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Unexpected Error",
+                    Message = $"An error occurred during VAT calculation: {ex.Message}",
+                });
+        }
+    }
+
+
+}

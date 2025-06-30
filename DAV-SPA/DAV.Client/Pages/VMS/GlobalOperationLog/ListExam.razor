@@ -1,0 +1,333 @@
+﻿@page "/VMS/Global-Operation3"
+@using BlazorBootstrap
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject PreloadService PreloadService
+@inject ToastService ToastService
+@using Models.VMS
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@using DAV.Client.Models.VMS.VMSSetting
+
+@using DAV.Client.Helpers
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Settings
+@using QuestPDF.Previewer
+@using System.Security.Claims
+@using global::Models.Common
+@using global::Models.Settings
+@using System.IO;
+@using QuestPDF.Drawing;
+@using QuestPDF.Fluent;
+@using QuestPDF.Infrastructure;
+@using DAV.Client.Models.PaymentMgmt;
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Exam Operations</PageTitle>
+
+@if (ErrorMessage is not null)
+{
+		<Alert Color="AlertColor.Danger" Dismissable="true">
+			<i class="fa fa-triangle-exclamation me-1"></i> @ErrorMessage
+		</Alert>
+}
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>Exam Operations</h5>
+	<div style="display: flex; flex-direction:row; justify-content: space-between;">
+		<h5></h5>
+		@* <a href="/payment-mgmt/payment-order/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a> *@
+		<Button Color="ButtonColor.Light" @onclick="ShowReportComposer"><span class="fa fa-file-pdf"></span> Report</Button>
+	</div>
+</div>
+<br />
+
+@* <div class="search-box">
+	<select @bind="selectedSearchAttribute" class="form-select">
+		<option value="GlobalOperationLogId">Id.</option>
+		<option value="PaymentReference" selected>User Name</option>
+		<option value="Date">Date</option>
+	</select>
+
+	@if (selectedSearchAttribute == "Date")
+	{
+		<InputDate @bind-Value="dateFilterValue" style="width:300px;" class="form-control" />
+	}
+	else
+	{
+		<input type="search" @bind="textFilterValue" @bind:event="oninput" class="form-control" placeholder="Search..." />
+	}
+
+	@if (!string.IsNullOrEmpty(textFilterValue) || dateFilterValue.HasValue)
+	{
+		<Button Color="ButtonColor.Light" @onclick="OnSearch">
+			<i class="fa fa-search"></i> Search
+		</Button>
+		<Button Color="ButtonColor.Light" @onclick="OnRemoveFilter">
+			<i class="fa fa-filter-circle-xmark"></i> Remove Filter
+		</Button>
+	}
+</div> *@
+
+<div style="display:flex; gap:8px">
+	<select @bind="selectedSearchAttribute" class="form-select" style="width:200px;">
+		<option value="Date" selected>Date </option>
+		<option value="Id">ID</option>
+		<option value="UserName">User Name</option>
+		<option value="Level">Level</option>
+		<option value="IpAddress">IP</option>
+	</select>
+	@if (selectedSearchAttribute == "Date")
+	{
+			<InputDate @bind-Value="@dateFilterValue" style="width:200px;" class="form-control">
+
+			</InputDate>
+	}
+	else if (selectedSearchAttribute == "Level")
+	{
+			<select @bind="textFilterValue" class="form-select" style="width:200px;">
+				<option value="">Select Level</option>
+				<option value="Error">Error</option>
+				<option value="Warning">Warning</option>
+				<option value="Info">Info</option>
+			</select>
+	}
+	else
+	{
+			<input autofocus type="search" @bind="textFilterValue" @bind:event="oninput" class="form-control" style="width:200px;" />
+	}
+	@if (!string.IsNullOrEmpty(textFilterValue) || dateFilterValue.HasValue)
+	{
+			<Button Color="ButtonColor.Light" @onclick="OnSearch"><i class="fa fa-search"></i> Search</Button>
+			<Button Color="ButtonColor.Light" @onclick="OnRemoveFilter"><i class="fa fa-filter-circle-xmark"></i> Clear Filter</Button>
+	}
+</div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+		<p><em>Loading...</em></p>
+}
+else
+{
+		<div class="grid-container-card">
+			<QuickGrid Items="FilteredItems" @ref="grid" Theme="dark" Class="table table-bordered table-striped table-hover table-responsive">
+			@*  <PropertyColumn Property="@(c => c.GlobalOperationLogId.ToString("D7"))" Sortable="true" Title="Id" /> *@
+				<TemplateColumn>
+				@if (context.Level == LogLevels.Error)
+				{
+							<div class="bg-danger-subtle">
+								<span class="fa fa-exclamation-circle"></span>
+								Error
+							</div>
+				}
+				else if (context.Level == LogLevels.Warning)
+				{
+							<div class="bg-warning-subtle">
+								<span class="fa fa-warning"></span>
+								Warning
+							</div>
+				}
+				else if (context.Level == LogLevels.Info)
+				{
+							<div class="bg-info-subtle">
+								<span class="fa fa-info-circle"></span>
+								Info
+							</div>
+				}
+				</TemplateColumn>
+				<PropertyColumn Property="@(c => c.Description)" Sortable="true" Title="Description" />
+				<PropertyColumn Property="@(c => c.Type)" Sortable="true" Title="Type" />
+				<PropertyColumn Property="@(c => c.IpAddress)" Sortable="true" Title="Ip Adress" />
+				<PropertyColumn Property="@(c => c.MacAddress)" Sortable="true" Title="Mac Adress" />
+				<PropertyColumn Property="@(c => c.TimeAccessed)" Sortable="true" Title="Date" />
+				<PropertyColumn Property="@(c => c.UserName)" Sortable="true" Title="User Name" />
+				<PropertyColumn Property="@(c => c.Status)" Sortable="true" Title="Status" />
+
+				<TemplateColumn>
+				@* 
+                <button @onclick="@(() => Delete(context))" title="Delete" class="btn btn-link">
+                    <i class="fa fa-trash"></i>
+                </button>
+                <button @onclick="@(() => ShowUserDetail(context))" title="Detail" class="btn btn-link">
+                    <i class="fa fa-bars"></i>
+                </button> *@
+				</TemplateColumn>
+			</QuickGrid>
+		</div>
+
+		<br />
+
+		<div style="display: flex; flex-direction:row; justify-content: space-between;">
+			<div style="display: flex; flex-direction:row;">
+				<BlazorPager CurrentPage="@CurrentPage"
+							 PageCount="@apiItemResponse.Meta.Pagination.TotalPages"
+							 OnPageChanged="(async e => { CurrentPage = e; await LoadData(); })"
+							 ShowFirstLast="true"
+							 ShowPageNumbers="true"
+							 VisiblePages="10"
+							 FirstText="&#171;"
+							 PreviousText="&#8249;"
+							 NextText="&#8250;"
+							 LastText="&#187;" />
+				&nbsp;
+				<select class="form-control" style="height:38px;"
+						@onchange="(async e => { int.TryParse(e.Value!.ToString(), out PageSize); CurrentPage = 1; await LoadData(); })">
+					<option>10</option>
+					<option selected>20</option>
+					<option>50</option>
+					<option>100</option>
+				</select>
+			</div>
+
+			<div>
+			@{
+				var itemsBeingDisplayed = CurrentPage * PageSize;
+				var lowerEndOfItemsBeingDisplayed = (itemsBeingDisplayed - PageSize) + 1;
+				if (itemsBeingDisplayed > apiItemResponse.Meta.Pagination.TotalItems)
+				{
+					itemsBeingDisplayed = apiItemResponse.Meta.Pagination.TotalItems;
+				}
+			}
+				<label>@lowerEndOfItemsBeingDisplayed-@itemsBeingDisplayed of <strong>@apiItemResponse.Meta.Pagination.TotalItems</strong> items</label>
+			</div>
+		</div>
+		<Offcanvas @ref="PaymentReportOffCanvas"
+				   Title="Exam Global Operation Report"
+				   Size="OffcanvasSize.Regular">
+		</Offcanvas>
+}
+@code {
+	private QuickGrid<GlobalOperationLog> grid;
+	private ApiItemResponse<GlobalOperationLog>? apiItemResponse;
+
+	private string? ErrorMessage = null;
+	private AuthenticationState authState = default!;
+	private string? userName;
+	private List<string> roles = new();
+
+	private string selectedSearchAttribute = "Date";
+	private string? textFilterValue = string.Empty;
+	private DateTime? dateFilterValue = null;
+	private Offcanvas PaymentReportOffCanvas = default!;
+	private int CurrentPage = 1;
+	private int PageSize = 20;
+
+	private IQueryable<GlobalOperationLog>? FilteredItems =>
+		apiItemResponse?.Data.AsQueryable();
+
+	protected override async Task OnInitializedAsync()
+	{
+		authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+		roles = authState.User?.Claims
+			.Where(c => c.Type == ClaimTypes.Role || c.Type == "role")
+			.Select(c => c.Value)
+			.ToList() ?? new List<string>();
+
+		await LoadData();
+	}
+	private async Task LoadData()
+	{
+		try
+		{
+			PreloadService.Show();
+
+			string dateQuery = dateFilterValue.HasValue
+				? $"&Date={dateFilterValue.Value.ToString("yyyy-MM-dd")}" // Format as yyyy-MM-dd
+				: string.Empty;
+
+			// Construct URL based on selectedSearchAttribute
+			string url = selectedSearchAttribute == "Date"
+				? $"global-OperationLog/paged-list-by-category/{2}?PageNumber={CurrentPage}&PageSize={PageSize}{dateQuery}"
+				: $"global-OperationLog/paged-list-by-category/{2}?PageNumber={CurrentPage}&PageSize={PageSize}&{selectedSearchAttribute}={textFilterValue}";
+
+			// Base API URL from configuration
+			var baseUrl = Configuration["BaseApiUrl"]!;
+			var response = await Http.GetAsync(baseUrl + url);
+
+			if (response.IsSuccessStatusCode)
+			{
+				apiItemResponse = await response.Content.ReadFromJsonAsync<ApiItemResponse<GlobalOperationLog>>();
+			}
+			else
+			{
+				ErrorMessage = $"Error: {response.ReasonPhrase}";
+			}
+
+			await InvokeAsync(StateHasChanged);
+		}
+		catch (Exception ex)
+		{
+			ErrorMessage = ex.Message;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+
+
+	private async Task OnSearch()
+	{
+		await LoadData();
+	}
+
+
+
+
+
+	private async Task OnRemoveFilter()
+	{
+		selectedSearchAttribute = "Date";
+		textFilterValue = null;
+		dateFilterValue = null;
+		await LoadData();
+	}
+
+
+
+	private void Delete(GlobalOperationLog log)
+	{
+		// Implement delete functionality
+	}
+
+	private void ShowUserDetail(GlobalOperationLog log)
+	{
+		// Implement detail view
+	}
+
+	private async Task ShowReportComposer()
+	{
+		var parameters = new Dictionary<string, object>
+	{
+		{ "Model", new VehicleLogReportParameter
+			{
+				FromDate = DateTime.Now.AddDays(-7),  // Default to last 7 days
+                UpDate = DateTime.Now                // Default to today
+            }
+		}
+	};
+
+		await PaymentReportOffCanvas.ShowAsync<ExamlogReportComponent>(
+			title: "Exam Global Operation Report",
+			parameters: parameters
+		);
+	}
+
+}

@@ -1,0 +1,506 @@
+﻿@page "/Settings/Owner/detail/{id}"
+@using DAV.Client.Models.Settings
+@using global::Models.VMS
+@inject ILogger<Detail> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject IJSRuntime JSruntime
+@using BlazorBootstrap
+@inject HttpClient Http
+@using DAV.Client.Models.Common
+@inject ToastService ToastService
+@using System.Net.Http.Json
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JS
+@using System.Net.Http
+@using Microsoft.AspNetCore.Components
+@using DAV.Client.Models.VMS.VMSSetting
+@using System.Net
+@using Microsoft.AspNetCore.Components.Forms
+<PageTitle>Owner Detail</PageTitle>
+<div class="container">
+    
+    
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+            <button class="btn btn-primary btn-back" @onclick="Back"><i class="fa fa-arrow-left"></i> @localizer["Back"]</button>
+        </div>
+        <h5>Vehicle Owner Detail</h5>
+        <br />
+        <img src="@($"{serverUrl}{Model.OwnerPhoto}")" width="100" height="100" class="float-right img-fluid img-thumbnail" style="border-radius: 15%;" />
+        <EditForm Model="@fileAttachmentDto" OnValidSubmit="@HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="row">
+
+                <div class="form-group col-md-3">
+                    <InputText @bind-Value="fileAttachmentDto.FileName" placeholder="@localizer["FileName"]" hidden />
+                    <br />
+                    <label class="file-label">
+                        <InputFile class="file-input" OnChange="@OnInputFileChange" />
+                    </label>
+                </div>
+                <div class="form-group col-md-3">
+                    <br />
+                    <button type="submit" class="btn btn-primary">Upload Profile</button>
+                </div>
+            </div>
+
+        </EditForm>
+        <hr />
+        <table class="table table-bordered table-striped table-hover table-responsive">
+            <tbody>
+                <tr>
+                    <th>Registration Number</th>
+                    <td>@Model.VehicleRegistrationId</td>
+                    <th>Owner Type</th>
+                    <td>@Model.OwnerType</td>
+                </tr>
+                
+                    
+               
+                @if (Model.OwnerType == OwnerType.Individual)
+                {
+                    <tr>
+                        <th>First Name</th>
+                        <td>@Model.FristName</td>
+                        <th>Middle Name</th>
+                        <td>@Model.MiddleName</td>
+                        <th>Last Name</th>
+                        <td>@Model.LastName</td>
+                    </tr>
+                    <tr>
+                        <th>Local First Name</th>
+                        <td>@Model.LocalLanguageFristName</td>
+                        <th>Local Middle Name</th>
+                        <td>@Model.LocalLanguageMiddleName</td>
+                        <th>Local Last Name</th>
+                        <td>@Model.LocalLanguageLastName</td>
+                    </tr>
+                    <tr>
+                        <th>Gender</th>
+                        <td>@Model.Gender</td>
+                        <th>Profession</th>
+                        <td>@Model.Profession</td>
+                    </tr>
+                }
+                else if (Model.OwnerType == OwnerType.Government)
+                {
+                    <tr>
+                        <th>Government Body Name</th>
+                        <td>@Model.GovernmentBodyOwnerName</td>
+                        <th>Government Body Local Name</th>
+                        <td>@Model.GovernmentBodyOwnerLocalName</td>
+                    </tr>
+                }
+                else if (Model.OwnerType == OwnerType.Company)
+                {
+                    <tr>
+                        <th>Organization Name</th>
+                        <td>@Model.OrganizationName</td>
+                        <th>Organization Local Name</th>
+                        <td>@Model.OrganizationLocalName</td>
+                    </tr>
+                }
+                else  
+                {
+                    <tr>
+                        <th>Group Name</th>
+                        <td>@Model.GroupName</td>
+                        <th>Group Local Name</th>
+                        <td>@Model.GroupLocalName</td>
+                    </tr>
+                }
+                <tr>
+                    <th>Website</th>
+                    <td>@Model.Website</td>
+                    <th>POBox</th>
+                    <td>@Model.POBox</td>
+                    <th>Fax</th>
+                    <td>@Model.Fax</td>
+                    <th>Tin Number</th>
+                    <td>@Model.TinNo</td>
+                </tr>
+                <tr>
+                    <th>House Number</th>
+                    <td>@Model.HouseNumber</td>
+                    <th>Phone Number</th>
+                    <td>@Model.PhoneNumber</td>
+                    <th>Secondary Phone Number</th>
+                    <td>@Model.SecondaryPhoneNumber</td>
+                    <th>Email Address</th>
+                    <td>@Model.EmailAddress</td>
+                </tr>
+                <tr>
+                    <th>Country</th>
+                    <td>@countries?.FirstOrDefault(c => c.CountryId == Model.CountryId)?.CountryLocalLanguageDescription</td>
+                    <th>Region</th>
+                    <td>@regions?.FirstOrDefault(r => r.RegionId == Model.RegionId)?.LocalLanguageDescription</td>
+                    <th>Zone</th>
+                    <td>@zones?.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.LocalLanguageDescription</td>
+                    <th>Wereda</th>
+                    <td>@weredas?.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.LocalLanguageDescription</td>
+                </tr>
+                <tr>
+                    <th>Kebele</th>
+                    <td>@Model.KebeleName</td>
+
+@*                     <td>@kebeles?.FirstOrDefault(k => k.KebeleId == Model.KebeleId)?.Description</td>
+ *@                    <th>Remark</th>
+                    <td>@Model.Remark</td>
+                </tr>
+                <tr>
+
+          <th>Created By</th>
+        <td>@Model.CreatedBy</td>
+
+        <th>Modified By</th>
+        <td>@Model.ModifiedBy</td>
+        <th>Created Date</th>
+        <td>@Model.CreatedDate</td>
+        <th>Modified Date</th>
+        <td>@Model.ModifiedDate</td>
+            </tr>
+            </tbody>
+        </table>
+        
+        <div class="container">
+
+            @if (!string.IsNullOrEmpty(selectedFileUrl))
+            {
+                <div id="file-viewer-container" class="file-viewer-container">
+                    @if (IsImageFile(selectedFileName))
+                    {
+                        <img src="@selectedFileUrl" alt="File Preview" />
+                    }
+                    else if (IsPdfFile(selectedFileName))
+                    {
+                        <iframe src="@selectedFileUrl" width="100%" height="150%"></iframe>
+                    }
+                </div>
+            }
+
+        </div>
+    }
+</div>
+    
+
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+    public Owner? Model { get; set; }
+
+    private List<Country>? countries = new List<Country>();
+    private List<FileAttachmentDto> FileAttachments { get; set; } = new List<FileAttachmentDto>();
+    private FileAttachmentDto fileAttachmentDto = new FileAttachmentDto();
+    private string? selectedFileUrl;
+    private string? selectedFileName;
+
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+    private bool isServiceNumberUnique = true;
+    string? userName = string.Empty;
+    AuthenticationState authState = default!;
+    string? serverUrl = string.Empty;
+    protected override async Task OnInitializedAsync()
+    {
+        
+        var baseUrl = Configuration["BaseApiUrl"];
+        serverUrl = baseUrl?.Replace("api/", "");
+   
+        await LoadOwnerDetails();
+        //await LoadVehicleRegistrations();
+        await LoadCountries();
+        await LoadRegions(Model.CountryId);
+        await LoadZones(Model.RegionId);
+        await LoadWeredas(Model.ZoneId);
+        await LoadKebeles(Model.WeredaId);
+        await LoadFileAttachments();
+    }
+  
+    private async Task LoadOwnerDetails()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Owner/{Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Owner>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+    }
+
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+    // private async Task LoadVehicleRegistrations()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync(baseUrl + $"Vehicle-Registration/list-by-id/{Model?.OwnerId}");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //        var VehicleRegistration = await response.Content.ReadFromJsonAsync<VehicleRegistration>();
+    //     }
+    
+    private async Task LoadFileAttachments()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"File-Attachment/list/{Model.OwnerId}");
+            response.EnsureSuccessStatusCode(); // Throw on error response
+            FileAttachments = await response.Content.ReadFromJsonAsync<List<FileAttachmentDto>>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading file attachments: {ex.Message}");
+            // Handle error loading file attachments, e.g., show error message to the user
+        }
+    }
+    private async Task LoadRegions(int countryId)
+    {
+        if (countryId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Region/list/{countryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones(int regionId)
+    {
+        if (regionId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Zone/list/{regionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+
+    private async Task LoadWeredas(int zoneId)
+    {
+        if (zoneId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Wereda/list/{zoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+    }
+
+    private async Task LoadKebeles(int weredaId)
+    {
+        if (weredaId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Kebele/list/{weredaId}");
+            if (response.IsSuccessStatusCode)
+            {
+                kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+            }
+        }
+    }
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            // Check if the file already exists in the list of attachments
+            if (FileAttachments.Any(f => f.FileName == fileAttachmentDto.FileName))
+            {
+                Console.WriteLine("File already exists in the list. Please choose a different file.");
+                return;
+            }
+
+            var baseUrl = Configuration["BaseApiUrl"];
+            var content = new MultipartFormDataContent();
+            content.Add(new StreamContent(fileAttachmentDto.File.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024)), "file", fileAttachmentDto.FileName);
+            content.Add(new StringContent(Model.OwnerId.ToString()), "OwnerId");
+
+            var response = await Http.PostAsync(baseUrl + "Owner/Photo", content);
+            response.EnsureSuccessStatusCode(); // Throw on error response
+            Console.WriteLine($"File uploaded successfully");
+
+            // Clear the form after successful upload
+            fileAttachmentDto = new FileAttachmentDto();
+
+            var result = await response.Content.ReadFromJsonAsync<dynamic>();
+            await LoadFileAttachments(); // Reload file attachments after successful upload
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception during file upload: {ex.Message}");
+            // Handle exception, maybe show a message to the user
+        }
+    }
+
+
+
+    private async Task DownloadFile(string filePath, string fileName)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var downloadUrl = $"{baseUrl}File-Attachment/download?filePath={Uri.EscapeDataString(filePath)}";
+        var response = await Http.GetAsync(downloadUrl);
+        response.EnsureSuccessStatusCode();
+        var content = await response.Content.ReadAsByteArrayAsync();
+        await JS.InvokeVoidAsync("downloadFileFromBytes", fileName, content);
+    }
+
+    private async Task OpenFile(string fileName)
+    {
+        selectedFileName = fileName;
+        var baseUrl = Configuration["BaseApiUrl"];
+        baseUrl = baseUrl.Replace("api/", "");
+        selectedFileUrl = $"{baseUrl}uploads/{Uri.EscapeDataString(fileName)}";
+
+        // Log to ensure selectedFileUrl is correctly set
+        Console.WriteLine($"Selected File URL: {selectedFileUrl}");
+
+        // Ensure Blazor recognizes state change
+        StateHasChanged();
+
+        try
+        {
+            // Invoke JavaScript function to load the PDF viewer or file viewer
+            await JS.InvokeVoidAsync("loadPdf", selectedFileUrl);
+        }
+        catch (Exception ex)
+        {
+            // Handle any exceptions thrown during JS interop
+            Console.WriteLine($"Error invoking loadPdf JavaScript function: {ex.Message}");
+        }
+    }
+    // Function to determine if upload button should be disabled
+
+
+    private bool IsImageFile(string fileName)
+    {
+        string[] imageExtensions = { ".jpg", ".jpeg", ".png", ".gif" };
+        return imageExtensions.Any(ext => fileName.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool IsPdfFile(string fileName)
+    {
+        return fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task DeleteFile(int FileAttachmentId)
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.DeleteAsync($"{baseUrl}File-Attachment/{FileAttachmentId}");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"Failed to delete file: {response.StatusCode}");
+                // Handle specific error cases, e.g., 404 Not Found
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    Console.WriteLine($"File with ID {FileAttachmentId} not found.");
+                }
+                else
+                {
+                    // Handle other HTTP error codes
+                }
+            }
+            else
+            {
+                Console.WriteLine($"File with ID {FileAttachmentId} deleted successfully");
+                // Reload file attachments after successful deletion
+                await LoadFileAttachments();
+
+                // Refresh the component immediately
+                StateHasChanged();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting file: {ex.Message}");
+            // Handle general exceptions, e.g., network issues, server errors
+        }
+    }
+
+
+
+    private async void OnInputFileChange(InputFileChangeEventArgs e)
+    {
+
+        var file = e.File;
+        // Check if file size exceeds the limit (50 MB in this case)
+        // Optional: Validate file size
+        if (file.Size > 1024 * 1024 * 1024) // 1 GB
+        {
+            Console.WriteLine("File size exceeds the 1GB limit.");
+            return;
+        }
+
+        // Read file into a byte array
+        var buffer = new byte[file.Size];
+        using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024); // Limit to 1GB
+        await stream.ReadAsync(buffer);
+
+        fileAttachmentDto.File = file;
+        fileAttachmentDto.FileName = file.Name;
+        fileAttachmentDto.ContentType = file.ContentType;
+        fileAttachmentDto.FileSize = file.Size;
+    }
+    public class FileAttachmentDto
+    {
+        public int FileAttachmentId { get; set; }
+        public string FilePath { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public long FileSize { get; set; }
+        public double FileSizeKB { get; set; } // File size in KB
+        public string ContentType { get; set; } = string.Empty;
+        public IBrowserFile File { get; set; }
+        public enum AttachmentDocumentType
+        {
+            DeclarationDocument,
+            InvoiceDocument,
+            AuctionDocument
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/Settings/Owner");
+    }
+}

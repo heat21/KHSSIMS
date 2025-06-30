@@ -1,0 +1,242 @@
+﻿@page "/lms/applicant-registration/driving-licenses/licenses-injunction/detail/{id}"
+@using BlazorBootstrap
+@using Blazorise.Licensing
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using global::Models.VMS
+@inject ILogger<Detail> Logger
+@using DAV.Client.Models.VMS.VMSSetting
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject ToastService ToastService
+
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>Vehicle Injunction Details</h5>
+    <div>
+        <button class="btn btn-primary btn-back" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+        &nbsp;
+        @* @if (Model != null)
+        {
+        <a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Vehicle Payment&paymentCategory=0&registrationNumber=@Model?.VehicleRegistrationId&serviceNumber=@Model?.ServiceNumber&sourceId=@Model?.VehicleRegistrationId&reference=@($"V{Model?.VehicleRegistrationId:D5}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+        <a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+        } *@
+    </div>
+</div>
+<hr />
+@if (Model == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+        <!-- Add any additional buttons or controls here -->
+    </div>
+
+    <br />
+
+    <table class="table table-bordered">
+        <tbody>
+            <tr>
+                <th>Injunction Status:</th>
+                <td>@Model.InjunctionStatus.ToString()</td>
+            </tr>
+         
+            <tr>
+                <th>Ownership Certificate Number:</th>
+                <td>@(licenseLevel?.FirstOrDefault(c => c.LicenseLevelId == Model.LicenseLevelId)?.Name)</td>
+            </tr>
+
+           @if (Model.InjunctionStatus == StatusOfInjunction.Injunction)
+            {
+                <tr>
+                    <th>Injunction Reference Number:</th>
+                    <td>@Model.InjunctionReferenceNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Duration:</th>
+                    <td>@Model.InjunctionDuration</td>
+                </tr>
+                <tr>
+                    <th>Injunction Remark:</th>
+                    <td>@Model.InjunctionRemark</td>
+                </tr>
+                <tr>
+                    <th>Injunction Letter Number:</th>
+                    <td>@Model.InjunctionLetterNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Approver:</th>
+                    <td>@Model.InjunctionApprovedBy</td>
+                </tr>
+                <tr>
+                    <th>Injunction Date:</th>
+                    <td>@Model.InjunctionDate?.ToString("yyyy-MM-dd")</td>
+                </tr>
+                <tr>
+                    <th>Injunction Letter Reception Date:</th>
+                    <td>@Model.InjunctionLetterReceptionDate?.ToString("yyyy-MM-dd")</td>
+                </tr>
+                <tr>
+                    <th>Approved By:</th>
+                    <td>@Model.InjunctionApprovedBy</td>
+                </tr>
+            }
+            else if (Model.InjunctionStatus == StatusOfInjunction.InjunctionLifted)
+            {
+                <tr>
+                    <th>Injunction Lifted Reference Number:</th>
+                    <td>@Model.InjunctionLiftedReferenceNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Remark:</th>
+                    <td>@Model.InjunctionLiftingRemark</td>
+                </tr>
+                <tr>
+                    <th>Injunction Letter Number:</th>
+                    <td>@Model.InjunctionLetterNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Approver:</th>
+                    <td>@Model.InjunctionLiftedApprovedBy</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Date:</th>
+                    <td>@Model.InjunctionLiftedDate?.ToString("yyyy-MM-dd")</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Letter Reception Date:</th>
+                    <td>@Model.InjunctionLiftedReceivedDate?.ToString("yyyy-MM-dd")</td>
+                </tr>
+                <tr>
+                    <th>Is Injunction Lifted Approved:</th>
+                    <td>@Model.IsInjunctionLiftedApproved</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <Offcanvas @ref="PaymentDetailOffCanvas" Title="Payment Detail" Size="OffcanvasSize.Large">
+        <!-- Offcanvas content here -->
+    </Offcanvas>
+}
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    public LicenseInjunction? Model { get; set; }
+
+    private List<LicenseLevel>? licenseLevel = new List<LicenseLevel>();
+    private List<LicenseType>? licenseTypes = new List<LicenseType>();
+    private List<VehiclePlateCategory>? VehicleCategories = new List<VehiclePlateCategory>();
+    private List<License>? liceses = new List<License>();
+    private List<VehicleOwnershipCertificate>? Certificate = new List<VehicleOwnershipCertificate>();
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>(); // Added this line
+    private Offcanvas PaymentDetailOffCanvas = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLicenseInjunction();
+        await LoadLicenseType();
+        await LoadLicense();
+        //await LoadVehicleRegistrations(); // Added this line
+        await LoadLicenseLevel();
+    }
+
+    // private async Task LoadVehicleRegistrations()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync($"{baseUrl}vehicle-registration/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+    //         Logger.LogInformation($"VehicleRegistrations loaded: {VehicleRegistrations?.Count} items");
+    //     }
+    //     else
+    //     {
+    //         Logger.LogError($"Failed to fetch VehicleRegistrations list: {response.StatusCode}");
+    //     }
+    // }
+
+    private async Task LoadLicenseInjunction()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-injunction/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LicenseInjunction>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            Logger.LogError("Failed to fetch vehicle inspection details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                (int)response.StatusCode, response.ReasonPhrase);
+
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Failed to fetch vehicle inspection details. Status code: {response.StatusCode}, Reason: {response.ReasonPhrase}",
+                });
+        }
+    }
+
+    private async Task LoadLicenseType()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+            Logger.LogInformation($"VehicleCategories loaded: {licenseTypes?.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch VehicleCategory list: {response.StatusCode}");
+        }
+    }
+
+    private async Task LoadLicense()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"license/list-by-id/{Model!.LicenseId}");
+        if (response.IsSuccessStatusCode)
+        {
+            liceses = await response.Content.ReadFromJsonAsync<List<License>>() ?? new List<License>();
+            Logger.LogInformation($"License loaded: {liceses.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch VehicleRegistration list: {response.StatusCode}");
+        }
+    }
+
+    private async Task LoadLicenseLevel()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-level/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseLevel = await response.Content.ReadFromJsonAsync<List<LicenseLevel>>();
+            Logger.LogInformation($"Licenselevel loaded: {licenseLevel?.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch LicenseLevels list: {response.StatusCode}");
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses");
+    }
+}

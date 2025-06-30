@@ -1,0 +1,187 @@
+﻿@page "/lms/applicant-registration/examinations/questions/detail/{id}"
+@using DAV.Client.Models.LMS.Examination
+@using Microsoft.Extensions.Configuration
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Question Details</PageTitle>
+
+@if (Model == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5>Question Details</h5>
+            <button class="btn btn-primary" @onclick="Back">
+                <i class="fa fa-arrow-left"></i> Back
+            </button>
+        </div>
+        <div class="card-body">
+            <table class="table">
+                <tbody>
+                    <tr>
+                        <th>Question Category</th>
+                        <td>@Model.QuestionCategoryId</td>
+                    </tr>
+                    <tr>
+                        <th>Question Text</th>
+                        <td>@Model.TextQuestion</td>
+                    </tr>
+                    <tr>
+                        <th>Question Image</th>
+                        @if (!string.IsNullOrEmpty(base64QuestionImage))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64QuestionImage" alt="Question Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>First Choice</th>
+                        <td>@Model.Choice1Text</td>
+                    </tr>
+                    <tr>
+                        <th>First Choice Image</th>
+                        @if (!string.IsNullOrEmpty(base64Choice1Image))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64Choice1Image" alt="Choice One Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>Second Choice</th>
+                        <td>@Model.Choice2Text</td>
+                    </tr>
+                    <tr>
+                        <th>Second Choice Image</th>
+                        @if (!string.IsNullOrEmpty(base64Choice2Image))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64Choice2Image" alt="Choice Two Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>Third Choice</th>
+                        <td>@Model.Choice3Text</td>
+                    </tr>
+                    <tr>
+                        <th>Third Choice Image</th>
+                        @if (!string.IsNullOrEmpty(base64Choice3Image))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64Choice3Image" alt="Choice Three Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>Fourth Choice</th>
+                        <td>@Model.Choice4Text</td>
+                    </tr>
+                    <tr>
+                        <th>Fourth Choice Image</th>
+                        @if (!string.IsNullOrEmpty(base64Choice4Image))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64Choice4Image" alt="Choice Four Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>Fifth Choice</th>
+                        <td>@Model.Choice5Text</td>
+                    </tr>
+                    <tr>
+                        <th>Fifth Choice Image</th>
+                        @if (!string.IsNullOrEmpty(base64Choice5Image))
+                        {
+                            <td>
+                                <img src="data:image/png;base64,@base64Choice5Image" alt="Choice Five Image" style="max-width: 100px; max-height: 100px;" />
+                            </td>
+                        }
+                    </tr>
+                    <tr>
+                        <th>Correct Answer</th>
+                        <td>@Model.Answer</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private Question Model { get; set; }
+    private string base64QuestionImage = "";
+    private string base64Choice1Image = "";
+    private string base64Choice2Image = "";
+    private string base64Choice3Image = "";
+    private string base64Choice4Image = "";
+    private string base64Choice5Image = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"question/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Question>>();
+            Model = detailResponse?.Data;
+            if (Model.QuestionImge != null)
+            {
+                base64QuestionImage = Convert.ToBase64String(Model.QuestionImge);
+            }
+
+            if (Model.Choice1Image != null)
+            {
+                base64Choice1Image = Convert.ToBase64String(Model.Choice1Image);
+            }
+
+            if (Model.Choice2Image != null)
+            {
+                base64Choice2Image = Convert.ToBase64String(Model.Choice2Image);
+            }
+
+            if (Model.Choice3Image != null)
+            {
+                base64Choice3Image = Convert.ToBase64String(Model.Choice3Image);
+            }
+
+            if (Model.Choice4Image != null)
+            {
+                base64Choice4Image = Convert.ToBase64String(Model.Choice4Image);
+            }
+
+            if (Model.Choice5Image != null)
+            {
+                base64Choice5Image = Convert.ToBase64String(Model.Choice5Image);
+            }
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "No Image is found here",
+                });
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/lms/applicant-registration/examinations/questions");
+    }
+}

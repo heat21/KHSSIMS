@@ -1,0 +1,30 @@
+﻿using System.ComponentModel.DataAnnotations;
+
+    public class AnnualInspectionforSpecialCase 
+    {
+
+        public int AnnualInspectionSpecialCaseVehicleId { get; set; }
+        public DateTime? InspectionDate { get; set; }
+        public DateTime? PreviousInspectionDate { get; set; }
+        public bool? IsActive { get; set; }
+		public int? LetterHeaderId { get; set; }
+        public string? PlateNumber { get; set; }
+        public string? ChasisNumber { get; set; }
+        public string? EngineNumber { get; set; }
+        public int? VehicleTypeId { get; set; }
+        public int? ServiceTypeId { get; set; }
+        public int? UnitOfMesearmentId { get; set; }
+        public int? VehiclePlateCategoryId { get; set; }
+		public int InspectionTechnicianId { get; set; }
+		public int InspectionInstitutionId { get; set; }
+		public int? VehicleModelId { get; set; }
+        public int? AnnualInspectioDay { get; set; }
+        public int? AnnualInspectioMonth { get; set; }
+        public int? AnnualInspectioYear { get; set; }
+        public int? PerviousInspectioDay { get; set; }
+        public int? PerviousInspectioMonth { get; set; }
+        public int? PerviousInspectioYear { get; set; }
+        public DateTime? CreatedDate { get; set; }
+
+        public string? CreatedBy { get; set; } = string.Empty;
+}

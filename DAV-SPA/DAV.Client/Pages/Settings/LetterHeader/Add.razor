@@ -1,0 +1,153 @@
+﻿@page "/Settings/LetterHeader/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Letter Header</h5><hr/>
+     <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label">Title :</label>
+            <InputText @bind-Value="Model!.Title " class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Title )" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">Local Title:</label>
+            <InputText @bind-Value="Model!.LocalLanguageTitle" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageTitle)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label">Sub Title :</label>
+            <InputText @bind-Value="Model!.SubTitle " class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.SubTitle )" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">Local Sub Title:</label>
+            <InputText @bind-Value="Model!.LocalLanguageSubTitle" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageSubTitle)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-4">
+            <label class="form-label">Physical Address:</label>
+            <InputText @bind-Value="Model!.PhysicalAddress" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PhysicalAddress)" />
+        </div>
+    
+     <div class="form-group col-md-4">
+
+        <label class="form-label">Zip Code :</label>
+        <InputText @bind-Value="Model!.ZipCode " class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.ZipCode )" />
+    </div>
+        <div class="form-group col-md-4">
+        <label class="form-label">Fax:</label>
+        <InputText @bind-Value="Model!.Fax" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Fax)" />
+    </div>
+    </div>
+    <br/>
+    <div class="row">
+        <div class="form-group col-md-4">
+        <label class="form-label">Phone Number:</label>
+        <InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.PhoneNumber)" />
+    </div>
+        <div class="form-group col-md-4">
+    <label class="form-label">Email Address :</label>
+    <InputText @bind-Value="Model!.EmailAddress " class="form-control" placeholder="" />
+    <ValidationMessage For="@(() => Model.EmailAddress )" />
+    </div>
+
+        <div class="form-group col-md-4">
+        <label class="form-label">Website Url:</label>
+            <InputText @bind-Value="Model!.WebsiteUrl" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.WebsiteUrl)" />
+    </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-4">
+        <label class="form-label">Logo:</label>
+            <InputFile @bind-Value="Model!.Logo" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Logo)" />
+    </div>
+    </div>
+   <br />
+
+   
+    <div class="form-group">
+        <a href="/Settings/LetterHeader" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public LetterHeader? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new LetterHeader
+        {
+                Title = string.Empty,
+                SubTitle = string.Empty,
+                LocalLanguageSubTitle = string.Empty,
+
+                LocalLanguageTitle=string.Empty,
+                Logo=string.Empty
+        };
+
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + $"Letter-Header", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        if (resultMessage == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve the result message"
+                });
+            return;
+        }
+
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage.Message
+            });
+        NavManager.NavigateTo("/Settings/LetterHeader");
+    }
+}

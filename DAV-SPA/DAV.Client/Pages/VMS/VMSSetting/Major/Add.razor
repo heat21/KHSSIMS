@@ -1,0 +1,123 @@
+﻿@page "/VMS/VMSSetting/Major/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+<h5> Major  </h5>
+<hr />
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+     <div class="col-md-2">
+        <label class="form-label">Major Code:</label>
+        <InputText @bind-Value="Model!.MajorCode" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.MajorCode)" />
+    </div>
+   
+    <br/>
+        <div class="row">
+            <div class="col-md-4">
+        <label class="form-label">Code:</label>
+        <InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Code)" />
+    </div>
+    <br />
+
+        <div class="col-md-4">
+        <label class="form-label">Local Language Code:</label>
+        <InputText @bind-Value="Model!.LocalLanguageCode" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.LocalLanguageCode)" />
+    </div>
+    <br />
+        <div class="col-md-4">
+        <label class="form-label">Service Type:</label>
+        <InputText @bind-Value="Model!.ServiceType" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.ServiceType)" />
+    </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-4">
+        <label class="form-label">Local Service Type:</label>
+        <InputText @bind-Value="Model!.LocalLanguageService" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.ServiceType)" />
+    </div>
+    <br />
+
+
+        <div class="col-md-4">
+        <label class="form-label">Digits:</label>
+        <InputNumber @bind-Value="Model!.Digits" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Digits)" />
+    </div>
+    <br />
+
+        <div class="col-md-4">
+        <label class="form-label">Prefix:</label>
+        <InputText @bind-Value="Model!.Prefix" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Prefix)" />
+    </div>
+    </div>
+    <br /> 
+    <div class="form-group">
+        <a href="/VMS/VMSSetting/Major" type ="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Major? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    // private List<ServiceType>? ServiceTypes = new List<ServiceType>();
+
+    protected async override Task OnInitializedAsync()
+    {
+        Model ??= new Major
+        {
+            MajorCode=string.Empty,
+            ServiceType=string.Empty,
+            Code=string.Empty
+        };
+        // var baseUrl = Configuration["BaseApiUrl"];
+        // using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        // {
+        //     if (response.IsSuccessStatusCode && response.Content != null)
+        //     {
+        //         ServiceTypes = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+        //     }
+        // }
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "Major", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/VMS/VMSSetting/Major");
+    }
+}

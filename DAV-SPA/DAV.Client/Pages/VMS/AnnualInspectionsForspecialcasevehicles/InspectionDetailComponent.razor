@@ -1,0 +1,229 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using System.Text.Json
+@using global::Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@using DAV.Client.Helpers
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using QuestPDF.Previewer
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@using System.IO;
+@using QuestPDF.Drawing;
+@using QuestPDF.Fluent;
+@using QuestPDF.Infrastructure;
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+@* <a href="@($"/VMS/vehicle-Inspections/detail/{Inspection?.VehicleInspectionId}")" target="_blank" class="btn btn-primary"> <i class="fa fa-info"></i> Detail </a>
+&nbsp;&nbsp; *@
+
+@* <a href="@($"/VMS/Annual-Inspections/printreport/{Inspection?.AnnualInspectionId}")" target="_blank" class="btn btn-primary"> <i class="fa fa-print"></i> Print report</a> *@
+
+
+<a href="@($"/VMS/Annual-Inspections-specialcase/print/{Inspection?.AnnualInspectionSpecialCaseVehicleId}")" target="_blank" class="btn btn-primary"> <i class="fa fa-print"></i> Temporary</a>
+
+
+<br />
+<hr />
+<AuthorizeView Roles="@VehicleManagementRoles.VehicleInspection">
+	<Button Color="ButtonColor.Primary" @onclick="PreviewOrderPrint"> <i class="fa fa-eye"></i> Preview print</Button>
+	@if (Inspection!.AnnualInspectionSpecialCaseVehicleId != null)
+	{
+		<Button Color="ButtonColor.Primary" @onclick="PrintOrder"> <i class="fa fa-print"></i> Permanent</Button>
+	}
+</AuthorizeView>
+<br />
+<hr />
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Inspection No :</div>
+	<div class="col-7 col-md-8">@Inspection?.AnnualInspectionSpecialCaseVehicleId.ToString("D7")</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Registration No :</div>
+	<div class="col-7 col-md-8">@($"V{Inspection?.AnnualInspectionSpecialCaseVehicleId:D5}")</div>
+</div>
+
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Approved on :</div>
+	<div class="col-7 col-md-8">@($"{Inspection?.CreatedDate:dd/MM/yyyy}")</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Aporoved by :</div>
+	<div class="col-7 col-md-8">@Inspection?.CreatedBy</div>
+</div>
+
+<hr />
+<br />
+<br />
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Previous Inspection Date :</div>
+	<div class="col-7 col-md-8">
+		@{
+			string displayDate = " "; 
+
+			if (Inspection?.InspectionDate != null)
+			{
+				
+				var inspectionDate = Inspection.InspectionDate;
+				displayDate = inspectionDate.HasValue
+				? XAPI.EthiopicDateTime.GetEthiopicDate(inspectionDate.Value.Day, inspectionDate.Value.Month, inspectionDate.Value.Year)
+				: null;
+			}
+			else if (WthEntryDateLessoneyear.Any())
+			{
+				// Fallback to EntryDate if no InspectionDate
+				var entryDate = WthEntryDateLessoneyear.FirstOrDefault()?.EntryDate;
+				if (entryDate.HasValue)
+				{
+					displayDate = XAPI.EthiopicDateTime.GetEthiopicDate(entryDate.Value.Day, entryDate.Value.Month, entryDate.Value.Year);
+				}
+			}
+		}
+		@displayDate
+		@if (Inspection?.InspectionDate != null || WthEntryDateLessoneyear.Any())
+		{
+			<span>ዓ/ም</span>
+		}
+	</div>
+</div>
+
+<br />
+<br />
+
+<label><span class="fa fa-info-circle"></span> Change will generate new inspection record by copying the current information</label>
+<AuthorizeView Roles="@VehicleManagementRoles.VehicleInspection">
+
+	<Button Color="ButtonColor.Primary" @onclick="ChangeInspection"> <i class="fa fa-copy"></i> ሕድሳት/Annual Inspection</Button>
+</AuthorizeView>
+
+
+
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] public AnnualInspectionforSpecialCase Inspection { get; set; } = default!;
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	private List<VehicleRegistration> WthEntryDateLessoneyear = new List<VehicleRegistration>();
+
+	string? userName = string.Empty;
+	List<PaymentOrderDetail>? PaymentOrderDetails { get; set; } = new List<PaymentOrderDetail>();
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	
+	async Task ChangeInspection()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", "ዓመታዊ ሕድሳት ይገበረሉ?");
+		if (confirmed) 
+		{
+	
+			PreloadService.Show();
+
+			// Prepare Inspection data
+			Inspection.AnnualInspectionSpecialCaseVehicleId = 0;
+			Inspection.CreatedBy = userName;
+			Inspection.CreatedDate = DateTime.Now;
+			Inspection.IsActive = true;
+
+			// Send request to API
+			using var response = await Http.PostAsJsonAsync($"{baseUrl}AnnualSpecial_Inspection", Inspection);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				var errorContent = await response.Content.ReadAsStringAsync();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = !string.IsNullOrEmpty(errorContent) ? errorContent : response.ReasonPhrase
+					});
+				return;
+			}
+
+			// Deserialize response
+			
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				
+				await InvokeAsync(StateHasChanged);
+				PreloadService.Hide();
+				NavManager.NavigateTo($"/VMS/Annual-Inspections-specialcase/edit/{resultMessage.Id}");
+			}
+		}
+	}
+	async Task PreviewOrderPrint()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"annual-inspection-specialcase/print/{Inspection.AnnualInspectionSpecialCaseVehicleId}");
+		//response.EnsureSuccessStatusCode();
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			PreloadService.Hide();
+			await JsRuntime.InvokeVoidAsync("previewPdf", fileBytes);
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	
+	async Task PrintOrder()
+	{
+		PreloadService.Show();
+		try
+		{
+			var response = await Http.GetAsync(baseUrl + $"annual-inspection-specialcase/print/{Inspection.AnnualInspectionSpecialCaseVehicleId}");
+			if (response.IsSuccessStatusCode)
+			{
+				var fileBytes = await response.Content.ReadAsByteArrayAsync();
+				await JsRuntime.InvokeVoidAsync("printPdf", fileBytes); // Pass byte array directly
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Message = "Error: " + response.ReasonPhrase,
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Exception: " + ex.Message,
+				});
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+
+	
+	
+}

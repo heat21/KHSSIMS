@@ -1,0 +1,129 @@
+﻿@page "/lms/applicant-registration/examinations/exam-start"
+@inject NavigationManager NavManager
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.Net.Http.Json
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using global::Models.Settings
+@using DAV.Client.Models.Auth
+
+<h5 style="font-size:30px">@localizer["Exam"]   @localizer["Start"] </h5>
+<EditForm Model="@examStartRequest" OnValidSubmit="Start">
+
+	<div class="h-100 col-12 w-25" id="ExamStart">
+		<div>
+			<label for="regNumber" style="font-size:23px">@localizer["RegistrationNumber"] @localizer["Enter"] </label>
+			<InputText id="regNumber" @bind-Value="examStartRequest.ApplicantId" class="form-control" placeholder="@localizer["RegistrationNumber"]" />
+		</div>
+		<br />
+		@*  <div>
+            <label for="language"> @localizer["Language"] @localizer["Select"] </label>
+            <InputSelect id="language" @bind-Value="examStartRequest.Language" class="form-control">
+                @foreach (var lang in Enum.GetValues(typeof(Language)))
+                {
+                    <option value="@lang">@localizer[lang.ToString()]</option>
+                }
+            </InputSelect>
+        </div> *@
+		<br />
+		<div>
+			<p style="font-size:25px">@localizer["RegistrationNumber"] @examStartRequest.ApplicantId</p>
+			@*  <p>@localizer["Selected"] @localizer["Language"]@examStartRequest.Language</p> *@
+		</div>
+		<div>
+			<button type="submit" class="btn btn-success">@localizer["Start"]</button>
+		</div>
+		<div class="text-danger">@Error</div>
+	</div>
+</EditForm>
+@code {
+	private ExamStartRequest examStartRequest = new ExamStartRequest();
+	private string Error { get; set; }
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	private async Task Start()
+	{
+		// NavManager.NavigateTo("/lms/applicant-registration/examinations/registration-display");
+		if (string.IsNullOrWhiteSpace(examStartRequest.ApplicantId))
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = @localizer["Registrationnumberconnotbeempty"],
+				});
+		}
+		else
+		{
+
+			int applicantId = 0;
+			int.TryParse(examStartRequest.ApplicantId, out applicantId);
+			if (applicantId != 0)
+			{
+				var baseUrl = Configuration["BaseApiUrl"];
+				var response = await Http.GetAsync(baseUrl + $"exam-start/registration-verify/{applicantId}");
+				if (response.IsSuccessStatusCode)
+				{
+					var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Applicant>>();
+					if (detailResponse != null)
+					{
+						NavManager.NavigateTo($"/lms/applicant-registration/examinations/registration-display/{applicantId}?language={examStartRequest}");
+					}
+					else
+					{
+						ToastService.Notify(new ToastMessage
+							{
+								Type = ToastType.Danger,
+								Title = "Error",
+								Message = "Registra number not found",
+							});
+					}
+				}
+				else
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Danger,
+							Message = "Unable to process your request. Please contact administrators.",
+						});
+				}
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Not valid Registration Number",
+					});
+			}
+		}
+
+
+	}
+
+	public class ExamStartRequest
+	{
+		public string ApplicantId { get; set; }
+		//  public Language Language { get; set; }
+	}
+
+	// public class ExamStartResponse
+	// {
+	//     public string ApplicantId { get; set; }
+	//     public int ExamId { get; set; }
+	//     public Language Language { get; set; }
+	//     public string FullName { get; set; }
+	//     public string ProfilePicture { get; set; }
+	//     public string LicenseLevel { get; set; }
+	// }
+
+	public class ErrorResponse
+	{
+		public string Message { get; set; }
+	}
+}

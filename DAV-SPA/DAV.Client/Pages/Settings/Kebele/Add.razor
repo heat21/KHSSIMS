@@ -1,0 +1,140 @@
+﻿@page "/Settings/Kebele/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Kebele Registration</h5>
+    <hr />
+    <br />
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.KebeleCode" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.KebeleCode)" />
+        </div>
+        <br />
+        <div class="col-md-4">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Description)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Wereda</label>
+            <select @bind="Model!.WeredaId" class="form-select me-2">
+                <option value="">Select Wereda</option>
+                @if (weredas != null && weredas.Count > 0)
+                {
+                    @foreach (var wereda in weredas)
+                    {
+                        <option value="@wereda.WeredaId">@wereda.Description</option>
+                    }
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.WeredaId)" />
+        </div>
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/Settings/Kebele" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Kebele? Model { get; set; }
+    private List<Wereda>? weredas;
+
+    private ResultMessage? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Logger.LogInformation("OnInitializedAsync called");
+        Model ??= new Kebele();
+        await LoadWeredas();
+    }
+
+    private async Task LoadWeredas()
+    {
+        Logger.LogInformation("Loading weredas...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Wereda/list");
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            Logger.LogInformation("Weredas loaded successfully: {Count}", weredas?.Count);
+        }
+        else
+        {
+            Logger.LogError("Failed to load weredas. Status code: {StatusCode}", response.StatusCode);
+            weredas = new List<Wereda>();
+        }
+
+        if (weredas == null || weredas.Count == 0)
+        {
+            Logger.LogWarning("No weredas found.");
+        }
+    }
+
+    private async Task Submit()
+    {
+        Logger.LogInformation("Submitting form...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "Kebele", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            Logger.LogError("Failed to submit form. Status code: {StatusCode}", response.StatusCode);
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        if (resultMessage == null)
+        {
+            Logger.LogError("Failed to retrieve result message.");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve the result message"
+                });
+            return;
+        }
+
+        Logger.LogInformation("Form submitted successfully.");
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage.Message
+            });
+        NavManager.NavigateTo("/Settings/Kebele");
+    }
+}

@@ -1,0 +1,98 @@
+﻿@page "/VMS/VMSSetting/Major"
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Major List</PageTitle>
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>Major List</h5>
+    <a href="/VMS/VMSSetting/Major/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br/>
+<div class="search-box">
+    <i class="fa fa-search"></i>
+    <input type="search" autofocus @bind="codeFilter" @bind:event="oninput" placeholder="Search" />
+</div>
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.MajorCode)" Sortable="true" Title="Major Code" />
+            <PropertyColumn Property="@(c => c.Code)" Sortable="true" Title="Code" />
+            <PropertyColumn Property="@(c => c.LocalLanguageCode)" Sortable="true" Title="Local Language Code" />
+           @*  <PropertyColumn Property="@(c => c.Digits)" Sortable="true" Title="Digits" />
+            <PropertyColumn Property="@(c => c.Prefix)" Sortable="true" Title="Prefix" /> *@
+            <TemplateColumn>
+                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+@*                 <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@            </TemplateColumn>
+        </QuickGrid>
+   
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<Major> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<Major>? apiItemResponse;
+    string codeFilter = String.Empty;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+
+    IQueryable<Major>? FilteredItems =>
+        apiItemResponse?
+         .Where(x => x.MajorCode.Contains(codeFilter, StringComparison.CurrentCultureIgnoreCase))
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<Major>>(baseUrl + "Major/list");
+    }
+
+    void Edit(Major item)
+    {
+        NavManager.NavigateTo($"/VMS/VMSSetting/Major/edit/{item.MajorId}");
+    }
+
+    async Task Delete(Major item)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {item.MajorCode}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Major?id={item.MajorId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

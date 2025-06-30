@@ -1,0 +1,77 @@
+﻿@page "/VMS/VMSSetting/Plate_Size/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Plate Size</h5>
+    <hr />
+
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">Plate Width</label>
+            <InputNumber @bind-Value="Model!.PlateWidth" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PlateWidth)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">Plate Height</label>
+            <InputNumber @bind-Value="Model!.PlateHeight" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PlateHeight)" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">Plate Description</label>
+            <InputText @bind-Value="Model!.PlateDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PlateDescription)" />
+        </div>
+    </div>
+    <br />
+
+    <div class="form-group mt-3">
+        <a href="/VMS/VMSSetting/Plate_Size" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public PlateSize? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new PlateSize();
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "Plate-Size", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/VMS/VMSSetting/Plate_Size");
+    }
+}

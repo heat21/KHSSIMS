@@ -1,0 +1,287 @@
+﻿@page "/VMS/vehicle-injunctions/detail/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using global::Models.VMS
+@inject ILogger<Detail> Logger
+@using DAV.Client.Models.VMS.VMSSetting
+@using System.Net.Http.Json
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject ToastService ToastService
+
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>Vehicle Injunction Details</h5>
+    <div>
+        <button class="btn btn-primary btn-back" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+        &nbsp;
+        @if (Model != null)
+        {
+            <a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Vehicle Payment&paymentCategory=0&paymentSubCategory=305&paymentSubCategoryDesc=Injunction&registrationNumber=@Model?.VehicleRegistrationId&serviceNumber=@Model?.ServiceNumber&sourceId=@Model?.VehicleRegistrationId&subSourceId=@Model?.VehicleInjunctionId&reference=@($"V{Model?.VehicleRegistrationId:D5}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+            <a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+        }
+    </div>
+</div>
+<hr />
+@if (Model == null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+        
+    </div>
+
+    <br />
+
+    <table class="table table-bordered">
+        <tbody>
+
+            <tr>
+                <th>Injunction Status:</th>
+                <td>@Model.InjunctionStatus.ToString()</td>
+            </tr>
+            <tr>
+                <th>Registration Number:</th>
+                <td>@VehicleRegistrations?.FirstOrDefault(v => v.VehicleRegistrationId == Model.VehicleRegistrationId)?.ServiceNumber </td>
+            </tr>
+            <tr>
+                <th>Chassis Number:</th>
+                <td>@VehicleRegistrations?.FirstOrDefault(v => v.VehicleRegistrationId == Model.VehicleRegistrationId)?.ChassisNumber</td>
+            </tr>
+            <tr>
+                <th>Engine Number:</th>
+                <td>@VehicleRegistrations?.FirstOrDefault(v => v.VehicleRegistrationId == Model.VehicleRegistrationId)?.EngineNumber</td>
+            </tr>
+            <tr>
+                <th>Ownership Certificate Number:</th>
+                <td>@Certificate?.FirstOrDefault(c => c.VehicleOwnershipCertificateId == Model.VehicleOwnershipCertificateId)?.OwnershipNumber</td>
+            </tr>
+            <tr>
+                <th>Vehicle Category:</th>
+                <td>@VehicleCategories?.FirstOrDefault(v => v.VehiclePlateCategoryId == Model.VehiclePlateCategoryId)?.Description</td>
+            </tr>
+            <tr>
+                <th>Major Code:</th>
+                <td>@majors?.FirstOrDefault(m => m.MajorId == Model.MajorId)?.MajorCode</td>
+            </tr>
+            <tr>
+                <th>Region Code:</th>
+                <td>@majors?.FirstOrDefault(m => m.MajorId == Model.MajorId)?.Code </td>
+            </tr>
+            <tr>
+                <th>Region Local Code:</th>
+                <td>@majors?.FirstOrDefault(m => m.MajorId == Model.MajorId)?.LocalLanguageCode</td>
+            </tr>
+            @if(Model.InjunctionStatus==InjunctionStatus.Injuction){
+            <tr>
+                <th>Injunction Amount:</th>
+                <td>@Model.InjunctionAmount</td>
+            </tr>
+                <tr>
+                    <th>Injunction Reference Number:</th>
+                    <td>@Model.InjunctionReferenceNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Duration:</th>
+                    <td>@Model.InjunctionDuration</td>
+                </tr>
+                <tr>
+                    <th>Injunction Remark:</th>
+                    <td>@Model.InjunctionRemark</td>
+                </tr>
+                <tr>
+                    <th>Injunction Remark:</th>
+                    <td>@Model.InjunctionRemark</td>
+                </tr>
+                <tr>
+                    <th>Injunction Letter Number:</th>
+                    <td>@Model.InjunctionLetterNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Approver:</th>
+                    <td>@Model.InjunctionApprovedBy</td>
+                </tr>
+                <tr>
+                <th>Injunction Date:</th>
+                <td>@Model.InjunctionDate?.ToString("yyyy-MM-dd") </td>
+            </tr>
+                <tr>
+                    <th>Injunction Letter Reception Date:</th>
+                    <td>@Model.InjunctionLetterReceptionDate?.ToString("yyyy-MM-dd") </td>
+                </tr>
+            <tr>
+                <th>Approved By:</th>
+                <td>@Model.InjunctionApprovedBy </td>
+                </tr>
+            }
+            else if (Model.InjunctionStatus == InjunctionStatus.InjuctionLifted)
+            {
+                <tr>
+                    <th>Injunction Lifted Amount:</th>
+                    <td>@Model.InjunctionLiftedAmount</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Reference Number:</th>
+                    <td>@Model.InjunctionLiftedReferenceNumber</td>
+                </tr>
+                
+                <tr>
+                    <th>Injunction Lifted Remark:</th>
+                    <td>@Model.InjunctionLiftingRemark</td>
+                </tr>
+                
+                <tr>
+                    <th>Injunction Letter Number:</th>
+                    <td>@Model.InjunctionLetterNumber</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Approver:</th>
+                    <td>@Model.InjunctionLiftedApprovedBy</td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Date:</th>
+                    <td>@Model.InjunctionLiftedDate?.ToString("yyyy-MM-dd") </td>
+                </tr>
+                <tr>
+                    <th>Injunction Lifted Letter Reception Date:</th>
+                    <td>@Model.InjunctionLiftedReceivedDate?.ToString("yyyy-MM-dd") </td>
+                </tr>
+                <tr>
+                    <th>Is Injunction Lifted Approved :</th>
+                    <td>@Model.IsInjunctionLiftedApprovedBy </td>
+                </tr>
+            }
+            
+        </tbody>
+    </table>
+    <Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large">
+
+    </Offcanvas>
+}
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    public VehicleInjunction? Model { get; set; }
+
+    private List<Major>? majors = new List<Major>();
+    private List<VehiclePlateCategory>? VehicleCategories = new List<VehiclePlateCategory>();
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+    private List<VehicleOwnershipCertificate>? Certificate = new List<VehicleOwnershipCertificate>();
+    private Offcanvas PaymentDetailOffCanvas = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        await LoadVehicleInjunction();
+        await LoadMajors();
+        await LoadVehicleCategories();
+        await LoadVehicleRegistrations();
+        //await LoadCertificates();
+    }
+
+    private async Task ShowPayments()
+    {
+        var parameters = new Dictionary<string, object>();
+        parameters.Add("PaymentCategory", PaymentCategory.Vehicle);
+        parameters.Add("SourceId", Model!.VehicleRegistrationId.ToString());
+        await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "Vehicle Payment History", parameters: parameters);
+    }
+    private async Task LoadVehicleInjunction()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Injunction/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleInjunction>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            Logger.LogError("Failed to fetch vehicle inspection details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                (int)response.StatusCode, response.ReasonPhrase);
+
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Failed to fetch vehicle inspection details. Status code: {response.StatusCode}, Reason: {response.ReasonPhrase}",
+                });
+        }
+    }
+
+    private async Task LoadMajors()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Major/list");
+        if (response.IsSuccessStatusCode)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>() ?? new List<Major>();
+            Logger.LogInformation($"Majors loaded: {majors.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch Major list: {response.StatusCode}");
+        }
+    }
+
+    private async Task LoadVehicleCategories()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-PlateCategory/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>() ?? new List<VehiclePlateCategory>();
+            Logger.LogInformation($"VehicleCategories loaded: {VehicleCategories.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch VehicleCategory list: {response.StatusCode}");
+        }
+    }
+
+    private async Task LoadVehicleRegistrations()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Vehicle-Registration/list-by-id/{Model!.VehicleRegistrationId}");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>() ?? new List<VehicleRegistration>();
+            Logger.LogInformation($"VehicleRegistrations loaded: {VehicleRegistrations.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch VehicleRegistration list: {response.StatusCode}");
+        }
+    }
+
+    private async Task LoadCertificates()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}VehicleOwnership-Certificate/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Certificate = await response.Content.ReadFromJsonAsync<List<VehicleOwnershipCertificate>>() ?? new List<VehicleOwnershipCertificate>();
+            Logger.LogInformation($"Certificates loaded: {Certificate.Count} items");
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch VehicleOwnershipCertificate list: {response.StatusCode}");
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/vehicle-injunctions");
+    }
+}

@@ -1,0 +1,91 @@
+﻿@*  @page "/lms/applicant-registration/applicant-documents/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using global::Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<h5 class="text-center">Applicant Documents</h5>
+	<hr />
+	<div class="row">
+		<div class="col-md-6">
+			<div class="form-group">
+				<label class="form-label">
+					Title:
+				</label>
+				<InputText @bind-Value="Model!.Title" class="form-control" placeholder="" />
+				@* <small class="form-text text-muted">Enter a proper type.</small> 
+			</div>
+			<br/>
+			<div>
+				<label class="form-label">
+					File Path:
+				</label>
+				<InputText @bind-Value="Model!.FilePath" class="form-control" placeholder="" />
+				@* <small class="form-text text-muted">Enter a proper type.</small> 
+			</div>
+			<br />
+		</div>
+		<div class="col-md-6"></div>
+	</div>
+	<hr />
+	<div class="form-group">
+		<a href="/lms/applicant-registration/applicant-documents" type="button" class="btn btn-primary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public ApplicantDocument? Model { get; set; }
+
+	private ResultMessage? resultMessage;
+
+	protected override void OnInitialized()
+	{
+		Model ??= new ApplicantDocument
+			{
+				Title = string.Empty,
+				FilePath = string.Empty
+	,
+			};
+	}
+	private async void Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + "applicant-document", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			var msg = new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					//HelpText = $"{DateTime.Now}",
+					Message = resultMessage!.Message,
+				};
+			ToastService.Notify(msg);
+		}
+		NavManager.NavigateTo("/lms/applicant-registration/applicant-documents");
+	}
+}
+ *@

@@ -1,0 +1,113 @@
+﻿/* Custom CSS for form styling */
+.form-group-row {
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem; 
+    border: 2px solid #000;
+}
+
+.form-label {
+    font-weight: bold;
+    margin-bottom: 0.2rem; /* Adjust the space between label and input */
+    font-size: 16px;
+}
+
+.form-control {
+    width: 100%; /* Ensure inputs take full width */
+    padding: 0.5rem;
+    border: 1px solid #ced4da; /* Add a border to inputs */
+    border-radius: 0.25rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+    .form-control:focus {
+        border-color: #80bdff; /* Change border color on focus */
+        outline: 0;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25); /* Add a subtle box shadow on focus */
+    }
+
+.btn {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: #fff;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #007bff;
+    border-color: #007bff;
+}
+
+    .btn-primary:hover {
+        background-color: #0069d9;
+        border-color: #0062cc;
+    }
+
+/* Additional styling without changing class names */
+::deep tbody .main-info-col {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 0;
+    text-overflow: ellipsis;
+}
+
+.title-container {
+    display: flex;
+    justify-content: center; /* Aligns content horizontally */
+    align-items: center; /* Aligns content vertically */
+    height: 100px; /* Adjust height as needed */
+}
+
+/* Stop the last page from collapsing to the number of rows on it */
+::deep tr {
+    height: 1.2rem;
+}
+
+    ::deep tr:nth-child(even) {
+        background: #f2f2f2;
+    }
+
+::deep .main-info-col .col-options-button {
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"> <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> </svg>');
+}
+
+.registration-title {
+    animation: moveLeftToRight 5s infinite alternate;
+}
+
+@keyframes moveLeftToRight {
+    0% {
+        transform: translateX(0);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+<style >
+/* Define the keyframes animation */
+@keyframes moveLeftToRight {
+    0%
+
+{
+    transform: translateX(0);
+}
+
+100% {
+    transform: translateX(100%);
+}
+
+}
+
+/* Define a class and apply the animation */
+.slideInFromLeft {
+    animation: moveLeftToRight 1s ease forwards;
+}

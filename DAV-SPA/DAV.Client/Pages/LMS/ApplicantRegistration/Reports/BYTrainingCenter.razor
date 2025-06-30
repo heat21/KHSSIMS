@@ -1,0 +1,220 @@
+﻿@page "/lms/applicant-registration/report/training-center"
+@using DAV.Application.Dtos.LMS.ReportDtos
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using Microsoft.Extensions.Configuration
+@using BlazorBootstrap
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Pass Fail Report</PageTitle>
+
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="container">
+    <div class="container">
+        <h5>@localizer["Exam"] @localizer["Report"] @localizer["By"] @localizer["TrainingCenter"]</h5>
+    </div>
+
+    <!-- Edit Form Section -->
+    <EditForm Model="ModelParam" OnValidSubmit="OnValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="card">
+            <div class="card-header">
+               
+            
+            <div class="card-body">
+                <!-- Date Range Inputs -->
+                <div class="row">
+
+                        <div class="form-group col-md-4">
+                            <label class="form-label">@localizer["From"] @localizer["Date"]:</label>
+                            <div class="d-flex">
+                                <InputNumber @bind-Value="ModelParam!.FromDay" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="ModelParam!.FromMonth" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="ModelParam!.FromYear" class="form-control" placeholder="" style="width: 33%;" />
+                            </div>
+                        </div>
+
+                        <div class="form-group col-md-4">
+                            <label class="form-label">@localizer["Upto"] @localizer["Date"]:</label>
+                            <div class="d-flex">
+                                <InputNumber @bind-Value="ModelParam!.DayTo" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="ModelParam!.MonthTo" class="form-control" placeholder="" style="width: 33%;" />
+                                <InputNumber @bind-Value="ModelParam!.YearTo" class="form-control" placeholder="" style="width: 33%;" />
+                            </div>
+                        </div>
+                    <div class="form-group col col-4 ps-4">
+                            <label class="form-label">@localizer["TrainingCenter"]:</label>
+                        <select @bind="ModelParam.TrainingCenterId" class="form-select">
+                            <option value="">Select Training Center</option>
+                            @foreach (var trainingCenter in trainingCenters)
+                            {
+                                <option value="@trainingCenter.TrainingCenterId">@trainingCenter.TradeName</option>
+                            }
+                        </select>
+                    </div>
+                        <div class="row">
+                    <div class="form-group col col-4 ps-4">
+                            <label class="form-label">@localizer["License"] @localizer["Type"]:</label>
+                        <select @bind="ModelParam.LicenseTypeId" class="form-select">
+                            <option value="">Select License Type</option>
+                            @foreach (var licenseType in licenseTypes)
+                            {
+                                <option value="@licenseType.LicenseTypeId">@licenseType.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <!-- Exam Type Input -->
+                    <div class="form-group col col-3 ps-3">
+                            <label class="form-label">@localizer["Exam"] @localizer["Type"]:</label>
+                        <InputSelect @bind-Value="ModelParam.ExamType" class="form-select">
+                            @foreach (var type in Enum.GetValues(typeof(ExamType)).Cast<ExamType>())
+                            {
+                                <option value="@type">@type.ToString()</option>
+                            }
+                        </InputSelect>
+                    </div>
+                </div>
+                </div>
+                <div class="text-end ps-4 pb-3 pt-3 pe-4">
+                    <button type="submit" class="btn btn-success">Generate Report</button>
+                </div>
+
+            </div>
+        </div>
+        </div>
+    </EditForm>
+
+    <br />
+
+    <!-- Display the Table and Print Button after the Report is Generated -->
+   
+        
+            @if (Model != null)
+            {
+            <div id="printableDiv" class="card-body">
+                    <table class="table table-bordered table-striped">
+                        <thead>
+                            <tr>
+                                <th>@localizer["TrainingCenter"]</th>
+                                <th>@localizer["Gender"]</th>
+                                <th>@localizer["RegistrationNumber"]</th>
+                                <th>@localizer["Schedules"] @localizer["Date"]</th>
+                                <th>@localizer["Description"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var m in Model)
+                            {
+                                <tr>
+                                    <td>@m.FullName</td>
+                                    <td>@m.Gender</td>
+                                    <td>@m.RegistrationNumber</td>
+                                    <td>@m.ScheduleDay/@m.ScheduleMonth/@m.ScheduleYear</td>
+                                    <td>@m.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+  
+
+        <!-- Print Button -->
+        <div class="text-center">
+            <button class="btn btn-primary no-print" style="margin-top: 20px;" @onclick="printSelectedDoc">
+                <i class="fa fa-print"></i> Print
+            </button>
+        </div>
+    }
+</div>
+
+
+
+@code {
+    private List<ByTrainingCenterDto>? Model { get; set; }
+    private TrainingCenterParam ModelParam { get; set; } = new TrainingCenterParam();
+    private List<LicenseType>? licenseTypes = new List<LicenseType>();
+    private List<TrainingCenter>? trainingCenters = new List<TrainingCenter>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInitialData();
+    }
+
+    private async Task LoadInitialData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "training-center/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                trainingCenters = await response.Content.ReadFromJsonAsync<List<TrainingCenter>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "license-type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+            }
+        }
+    }
+
+    private async Task OnValidSubmit()
+    {
+        if (XAPI.EthiopicDateTime.IsValidEthiopicDate(ModelParam.FromDay, ModelParam.FromMonth, ModelParam.FromYear) &&
+            XAPI.EthiopicDateTime.IsValidEthiopicDate(ModelParam.DayTo, ModelParam.MonthTo, ModelParam.YearTo))
+        {
+            ModelParam.DateFrom = XAPI.EthiopicDateTime.GetGregorianDate(ModelParam.FromDay, ModelParam.FromMonth, ModelParam.FromYear);
+            ModelParam.DateTo = XAPI.EthiopicDateTime.GetGregorianDate(ModelParam.DayTo, ModelParam.MonthTo, ModelParam.YearTo);
+
+            var baseUrl = Configuration["BaseApiUrl"];
+            var reportUrl = $"{baseUrl}report/exam/training-center";
+
+            var response = await Http.PostAsJsonAsync(reportUrl, ModelParam);
+
+            if (response.IsSuccessStatusCode)
+            {
+                Model = await response.Content.ReadFromJsonAsync<List<ByTrainingCenterDto>>();
+
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Report Generated",
+                        Message = "Report successfully generated."
+                    });
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to generate report."
+                    });
+            }
+        }
+        else
+        {
+            // Show a toast notification for invalid Ethiopian dates
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Invalid Date",
+                    Message = "The Ethiopian calendar date you entered is not valid. Please correct it and try again."
+                });
+        }
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}

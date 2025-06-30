@@ -1,0 +1,101 @@
+﻿@page "/VMS/VMSSetting/inspection-institution/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using DAV.Client.Models.Auth
+
+
+<h5> @localizer["Inspection"] @localizer["Institution"]</h5>
+<hr />
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label">@localizer["Name"]:</label>
+            <InputText @bind-Value="Model!.Name" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Name)" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label"> @localizer["Name"] (Local):</label>
+            <InputText @bind-Value="Model!.LocalName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalName)" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label"> @localizer["Address"]:</label>
+            <InputText @bind-Value="Model!.PhysicalAddress" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PhysicalAddress)" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">@localizer["PhoneNumber"]:</label>
+            <InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PhoneNumber)" />
+        </div>
+    </div>
+    <br />
+    <div class="form-group mt-3">
+        <a href="/VMS/VMSSetting/inspection-institution" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public InspectionInstitution? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    string? userName = string.Empty;
+    AuthenticationState authState = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new InspectionInstitution
+            {
+                Name = string.Empty,
+                LocalName = string.Empty,
+                PhysicalAddress = string.Empty,
+                PhoneNumber = string.Empty,
+
+                CreatedBy = userName
+
+            };
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+
+    }
+
+    private async void Submit()
+    {
+        Model.CreatedBy = userName;
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "inspection-institution", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/VMS/VMSSetting/inspection-institution");
+    }
+}

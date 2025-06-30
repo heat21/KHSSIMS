@@ -1,0 +1,113 @@
+﻿@page "/VMS/VMSSetting/ThirdParty_Registration/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+<h5>Third Party Editing </h5>
+<hr />
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row">
+
+        <div class="col-md-2">
+            <label class="form-label">Code</label>
+            <InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Code)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Thrid Party Category Code:</label>
+            <InputSelect @bind-Value="Model!.ThirdPartyCategoryId" class="form-control">
+                <option value="">Select Party Category</option>
+                @foreach (var vehicleModel in VehicleModels)
+                {
+                    <option value="@vehicleModel.ThirdPartyCategoryId">@vehicleModel.CategoryCode</option>
+                }
+            </InputSelect>
+        </div>
+
+
+
+        <div class="col-md-4">
+            <label class="form-label">Name</label>
+            <InputText @bind-Value="Model!.Name" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Name)" />
+        </div>
+    </div>
+    <br />
+
+
+    <div class="form-group">
+        <a href="/VMS/VMSSetting/ThirdParty_Registration" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    ThirdPartyRegistration? Model { get; set; }
+    private List<ThirdPartyCategory> VehicleModels = new List<ThirdPartyCategory>();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadVehicleModels();
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new ThirdPartyRegistration { Name = string.Empty, Code=string.Empty };
+        var response = await Http.GetAsync(baseUrl + $"ThirdParty-Registration/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<ThirdPartyRegistration>>();
+        Model = detailResponse?.Data;
+    }
+    private async Task LoadVehicleModels()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Thirdpart-catagory/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleModels = await response.Content.ReadFromJsonAsync<List<ThirdPartyCategory>>();
+        }
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "ThirdParty-Registration", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        //resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                // Message = resultMessage!.Message,
+            });
+        NavManager.NavigateTo("/VMS/VMSSetting/ThirdParty_Registration");
+    }
+}

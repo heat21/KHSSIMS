@@ -1,0 +1,116 @@
+﻿/* Container styles */
+.container {
+    padding: 20px;
+}
+
+/* Heading styles */
+h5 {
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+/* Back button styles */
+.btn-back {
+    float: right;
+}
+
+/* Table styles */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+    .table th,
+    .table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+    .table th {
+        background-color: #f2f2f2;
+        text-align: left;
+        font-weight: bold;
+    }
+
+/* Form group styles */
+.form-group {
+    margin-bottom: 15px;
+}
+
+/* Form control styles */
+.form-control {
+    width: 100%;
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+.form-label {
+    font-weight: bold;
+    margin-bottom: 0rem; /* Adjust the space between label and input */
+    font-size: 13px;
+}
+.form-group col-md-3 {
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+    font-size: 10px;
+}
+.file-label {
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+    font-size: 10px;
+}
+/* Button styles */
+.btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+}
+
+    .btn-primary:hover {
+        background-color: #0069d9;
+    }
+
+/* File input styles */
+.input-file {
+    display: none; /* Hide the default file input */
+}
+
+.file-label {
+    display: inline-block;
+    padding: 8px 16px;
+    font-size: 14px;
+    background-color: #e6e6e6;
+    color: #000000;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    line-height: 1.5;
+    box-sizing: border-box;
+    display: block;
+    margin-bottom: 10px;
+    height: 40px; /* Adjust height to match the button */
+}
+
+    .file-label:hover {
+        background-color: #e6e6e6;
+    }
+
+/* Style the actual file input (hidden) */
+.file-input {
+    height: 40px; /* Adjust height to match the button */
+    width: 100%;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    z-index: -1;
+}

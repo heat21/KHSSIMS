@@ -1,0 +1,106 @@
+﻿@page "/Settings/LetterType/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+       
+            Letter Types Editing
+        
+    </h5>
+
+    <div class="row">
+        <div class="col-md-4">
+
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.LetterTypeCode" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LetterTypeCode)" />
+        </div>
+
+        <br />
+
+        <div class="col-md-4">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Description)" />
+        </div>
+        <br />
+
+        <div class="col-md-4">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+        </div>
+    </div>
+    <br />
+
+
+    <div class="form-group">
+        <a href="/Settings/LetterType" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    LetterType Model { get; set; } = new LetterType
+        {
+            LetterTypeCode = string.Empty
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Letter-Type/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LetterType>>();
+        Model = detailResponse?.Data;
+    }
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync(baseUrl + "Letter-Type", Model);
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "LetterType updated successfully."
+                });
+            NavigationManager.NavigateTo("/Settings/LetterType");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+}

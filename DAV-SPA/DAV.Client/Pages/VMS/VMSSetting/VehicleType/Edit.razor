@@ -1,0 +1,137 @@
+﻿@page "/VMS/VMSSetting/Vehicle_Type/edit/{id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+
+
+<EditForm Model="Model" method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <h5><label><b>Vehicle Type</b></label></h5>
+    </div>
+    <hr />
+    <div class="row">
+        <div class="form-group col-md-4">
+            <label class="form-label">Vehicle Category:</label>
+            <select @bind="Model!.VehiclePlateCategoryId" class="form-select me-2">
+                <option value="">Select Plate Category</option>
+
+                @foreach (var vehiclePlateCategory in VehiclePlateCategories!)
+                {
+                    <option value="@vehiclePlateCategory!.VehiclePlateCategoryId">@vehiclePlateCategory!.Description</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group col-md-4">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+        </div>
+
+        <div class="form-group col-md-4">
+            <label class="form-label">Description:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-4">
+            <label class="form-label">Local Description:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+        </div>
+        <div class="form-group col-md-4">
+            <label class="form-label">Body Type:</label>
+            <InputText @bind-Value="Model!.BodyType" class="form-control" placeholder="" />
+        </div>
+        <div class="form-group col-md-4">
+            <label class="form-label">Unit of Measurement:</label>
+            <InputText @bind-Value="Model!.UnitPOfMeasurement" class="form-control" placeholder="" />
+        </div>
+    </div>
+    <br />
+
+    <div class="form-group col-md-4">
+        <label class="form-label">@localizer["VerifiedService"]:</label>
+        <InputText @bind-Value="Model!.VerifiedService" class="form-control" />
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/VMS/VMSSetting/Vehicle_Type" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public VehicleType? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    [Parameter]
+    public string? id { get; set; }
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOwnerDetails();
+        await LoadVehiclePlateCategories();
+    }
+    private async Task LoadOwnerDetails()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new VehicleType
+            {
+                Code = string.Empty
+            };
+        var response = await Http.GetAsync(baseUrl + $"Vehicle-Type/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleType>>();
+        Model = detailResponse?.Data;
+    }
+
+    private async Task LoadVehiclePlateCategories()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-PlateCategory/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehiclePlateCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>();
+        }
+    }
+   
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Vehicle-Type", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        //resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+               // Message = resultMessage!.Message,
+            });
+       // NavManager.NavigateTo("/GMS/InspectionTechnician");
+    }
+}

@@ -1,0 +1,1539 @@
+﻿@page "/VMS/vehiclePrice-Estimations/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using global::Models.VMS
+@inject ILogger<Add> Logger
+@using global::Models.VMS
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+<h5>@localizer["PriceEstimation"] </h5>
+<hr />
+@using DAV.Client.Models.Settings
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    
+    <div class="row">
+                    <div class="col-md-3">
+        <label class="form-label">@localizer["RegistrationNumber"]:</label>
+        <Select @onchange="OnServiceNumberChange" class="form-select me-2">
+            <option value="">@localizer["SelectRegistrationNumber"]</option>
+            @foreach (var registration in VehicleRegistrations)
+            {
+                <option value="@registration.VehicleRegistrationId">
+                    @VehcleRegistrationIdGenerate(registration.VehicleRegistrationId)
+                </option>
+            }
+        </Select>
+    </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["OwnershipNumber"]:</label>
+            <select class="form-control" @bind="Model!.VehicleOwnershipCertificateId">
+                <option value="">Select Ownership certificate</option>
+                @foreach (var certificate in vehicleOwnershipCertificates.Where(r => vehicleOwnershipCertificates.Any(i => i.VehicleOwnershipCertificateId == r.VehicleOwnershipCertificateId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+                {
+                    <option value="@certificate.VehicleOwnershipCertificateId">@certificate.VehicleOwnershipCertificateId</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["PlateNumber"]:</label>
+            <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+
+
+
+                <option value="@issuances.PlateNumberIssuanceId">@issuances.FullPlateNumber</option>
+
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["CountryMade"]:</label>
+            <select class="form-control" @bind="Model!.CountryMadeId" @oninput="OnCountryMadeChange">
+                @foreach (var countryMade in countryMades.Where(r => inspections.Any(i => i.CountryMadeId == r.CountryMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+                {
+                    <option value="@countryMade.CountryMadeId">@countryMade.CountryMadePoint</option>
+                }
+            </select>
+        </div>
+    </div>
+
+
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["CompanyMade"]:</label>
+            <select class="form-control" @bind="Model!.CompanyMadeId" @oninput="OnCompanyMadeChange">
+                @foreach (var companyMade in companyMades.Where(r => inspections.Any(i => i.CompanyMadeId == r.CompanyMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+                {
+                    <option value="@companyMade.CompanyMadeId">@companyMade.CompanyMadePoint</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["PriceEstimationReason"]:</label>
+            <select class="form-control" @bind="Model!.VehiclePriceEstimationReasonId">
+                <option value="">Select Estimation Reason</option>
+
+                @foreach (var priceEstimationReason in vehiclePriceEstimationReasons!)
+                {
+                    <option value="@priceEstimationReason.VehiclePriceEstimationReasonId">@priceEstimationReason.PriceEstimationReason</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["LoadSize"]:</label>
+            <InputNumber @bind-Value="Model!.LoadSize" class="form-control" readonly />
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["LoadAmount"]:</label>
+            <InputNumber @bind-Value="Model!.LoadAmount" class="form-control" readonly />
+        </div>
+
+
+
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["LetterNumber"]:</label>
+            <InputText @bind-Value="Model!.LetterNumber" class="form-control" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["SGS"]:</label>
+            <InputNumber @bind-Value="Model!.SGS" class="form-control" />
+        </div>
+        <!-- Second row of four columns -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["EstimationDate"]:</label>
+            <InputDate @bind-Value="Model!.EstimationDate" class="form-control" />
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["PriceOffered"]:</label>
+            <InputNumber @bind-Value="Model!.PriceOffered" class="form-control" @oninput="OnPriceOfferedChange" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["InitialPrice"]:</label>
+            <InputNumber @bind-Value="Model!.InitialPrice" class="form-control" readonly />
+        </div>
+
+
+
+        <!-- Third row of four columns -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["ServiceType"]:</label>
+            <select class="form-control" @bind="Model!.ServiceTypeId" @oninput="OnServiceChange">
+                @foreach (var serviceType in serviceTypes.Where(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+                {
+                    <option value="@serviceType.ServiceTypeId">@serviceType.Point</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["DepreciationAdjustment"]:</label>
+            <select class="form-control" @bind="Model!.DepreciationAdjustmentId" @oninput="OnDepreciationChange">
+                <option value="">Select Depreciation Adjustment</option>
+                @foreach (var depreciation in filteredDepreciationAdjustments)
+                {
+                    <option value="@depreciation.DepreciationAdjustmentId">@depreciation.DepreciationAdjustmentPoint</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["InflationAdjustment"]:</label>
+            <select class="form-control" @bind="Model!.InflationAdjustmentId" @oninput="OnInflationChange">
+                <option value="">Select Inflation Adjustment</option>
+                @foreach (var inflation in filteredInflationAdjustments)
+                {
+                    <option value="@inflation.InflationAdjustmentId">@inflation.InflationAdjustmentPoint</option>
+                }
+            </select>
+        </div>
+
+
+
+
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["SellingEstimatedPrice"]:</label>
+            <InputNumber @bind-Value="Model!.SellingEstimatedPrice" class="form-control" readonly />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["LastEstimationPrice"]:</label>
+            <InputNumber @bind-Value="Model!.LastEstimationPrice" class="form-control" readonly />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["ReportType"]:</label>
+            <InputText @bind-Value="Model!.ReportType" class="form-control" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["CustomDutyPaymentOrderPrice"]:</label>
+            <InputNumber @bind-Value="Model!.CustomDutyPaymentOrderPrice" class="form-control" readonly />
+        </div>
+        <!-- Fifth row of four columns -->
+        <!-- Add any additional columns or fields as needed -->
+    </div>
+    <br />
+
+
+
+    <div class="form-group col-md-3">
+        <label class="form-label">@localizer["OwnerType"]:</label>
+        <InputSelect @bind-Value="Model!.OwnerTypess" class="form-control">
+            <option value="">@localizer["SelectOwnerType"]</option>
+            @foreach (var ownerType in Enum.GetValues(typeof(OwnerTypess)).Cast<OwnerTypess>())
+            {
+                <option value="@ownerType">@localizer[$"OwnerType_{ownerType}"]</option>
+
+            }
+        </InputSelect>
+        <ValidationMessage For="@(() => Model.OwnerTypess)" />
+    </div>
+
+    <br />
+
+    @if (Model!.OwnerTypess == OwnerTypess.Individual)
+    {
+        <div class="row">
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["FirstName"]:</label>
+                <InputText @bind-Value="Model!.FristName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.FristName)" />
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["MiddleName"]:</label>
+                <InputText @bind-Value="Model!.MiddleName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.MiddleName)" />
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LastName"]:</label>
+                <InputText @bind-Value="Model!.LastName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.LastName)" />
+            </div>
+
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LocalFirstName"]:</label>
+                <InputText @bind-Value="Model!.LocalLanguageFristName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.LocalLanguageFristName)" />
+            </div>
+
+        </div>
+        <br />
+        <div class="row">
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LocalMiddleName"]:</label>
+                <InputText @bind-Value="Model!.LocalLanguageMiddleName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.LocalLanguageMiddleName)" />
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["LocalLastName"]:</label>
+                <InputText @bind-Value="Model!.LocalLanguageLastName" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.LocalLanguageLastName)" />
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">@localizer["Gender"]:</label>
+                <InputSelect @bind-Value="Model.Gender" class="form-control">
+                    <option value="">@localizer["SelectGender"]</option>
+                    @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                    {
+                        <option value="@gender">@localizer[$"Gender_{gender}"]</option>
+
+
+
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.Gender)" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@localizer["Profession"]:</label>
+                <InputText @bind-Value="Model!.Profession" class="form-control" placeholder="" />
+            </div>
+        </div>
+
+        <br />
+    }
+
+
+    @if (Model!.OwnerTypess == OwnerTypess.Government)
+    {
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label">@localizer["GovernmentName"]:</label>
+                <InputText @bind-Value="Model!.GovernmentBodyOwnerName" class="form-control" placeholder="" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">@localizer["GovernmentLocalName"]:</label>
+                <InputText @bind-Value="Model!.GovernmentBodyOwnerLocalName" class="form-control" placeholder="" />
+
+            </div>
+        </div>
+        <br />
+    }
+
+
+
+    @if (Model!.OwnerTypess == OwnerTypess.Company)
+    {
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label">@localizer["CompanyName"]:</label>
+                <InputText @bind-Value="Model!.OrganizationName" class="form-control" placeholder="" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">@localizer["CompanyLocalName"]:</label>
+                <InputText @bind-Value="Model!.OrganizationLocalName" class="form-control" placeholder="" />
+            </div>
+        </div>
+        <br>
+    }
+    @if (Model!.OwnerTypess == OwnerTypess.Group)
+    {
+        <div class="row">
+            <div class="col-md-6">
+                <label class="form-label"> @localizer["GroupName"]:</label>
+                <InputText @bind-Value="Model!.GroupName" class="form-control" placeholder="" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">@localizer["GroupLocalName"]:</label>
+                <InputText @bind-Value="Model!.GroupLocalName" class="form-control" placeholder="" />
+            </div>
+        </div>
+        <br>
+    }
+
+    @if (Model!.OwnerTypess == OwnerTypess.Government || Model!.OwnerTypess == OwnerTypess.Company)
+    {
+        <div class="row">
+            <div class="col-md-3">
+                <label class="form-label">@localizer["WebSite"]:</label>
+                <InputText @bind-Value="Model!.Website" class="form-control" placeholder="" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@localizer["POBox"]:</label>
+                <InputText @bind-Value="Model!.POBox" class="form-control" placeholder="" />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">@localizer["Fax"]:</label>
+                <InputText @bind-Value="Model!.Fax" class="form-control" placeholder="" />
+
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">@localizer["TinNumber"]:</label>
+                <InputText @bind-Value="Model!.TinNo" class="form-control" placeholder="" />
+            </div>
+        </div>
+        <br />
+    }
+
+
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["HouseNumber"]:</label>
+            <InputText @bind-Value="Model!.HouseNumber" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.HouseNumber)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["Phone"]:</label>
+            <InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PhoneNumber)" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">@localizer["SecondPhoneNumber"]:</label>
+            <InputText @bind-Value="Model!.SecondaryPhoneNumber" class="form-control" placeholder="" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">@localizer["Email"]:</label>
+            <InputText @bind-Value="Model!.EmailAddress" class="form-control" placeholder="" />
+        </div>
+    </div>
+    <br />
+
+
+
+
+    <br />
+    <div class="row">
+        @*   <div class="form-group col-md-3">
+        <label class="form-label">@localizer["BuyerFullName"]:</label>
+        <InputText @bind-Value="Model!.BuyerFullName" class="form-control" />
+        </div> *@
+        <!-- Buyer Country -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["BuyerCountry"]:</label>
+            <select @onchange="OnBuyerCountryChangeAsync" class="form-control">
+                <option value="">Select Country</option>
+                @foreach (var country in countries!)
+                {
+                    <option value="@country.CountryId"
+                            selected="@(country.CountryId == Model.CountryId)">
+                        @country.CountryLocalLanguageDescription
+                    </option>
+                }
+            </select>
+        </div>
+
+        <!-- Buyer Region -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["BuyerRegion"]:</label>
+            <select @onchange="OnBuyerRegionChangeAsync" class="form-control">
+                <option value="">Select Region</option>
+                @foreach (var region in buyerRegions)
+                {
+                    <option value="@region.RegionId"
+                            selected="@(region.RegionId == Model.BuyerRegionId)">
+                        @region.LocalLanguageDescription
+                    </option>
+                }
+            </select>
+        </div>
+
+        <!-- Buyer Zone -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["BuyerZone"]:</label>
+            <select @onchange="OnBuyerZoneChangeAsync" class="form-control">
+                <option value="">Select Zone</option>
+                @foreach (var zone in buyerZones)
+                {
+                    <option value="@zone.ZoneId"
+                            selected="@(zone.ZoneId == Model.BuyerZoneId)">
+                        @zone.LocalLanguageDescription
+                    </option>
+                }
+            </select>
+        </div>
+
+        <!-- Buyer Wereda -->
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["BuyerWereda"]:</label>
+            <select class="form-control" @bind="Model!.BuyerWeredaId">
+                <option value="">Select Wereda</option>
+                @foreach (var wereda in buyerWeredas)
+                {
+                    <option value="@wereda.WeredaId"
+                            selected="@(wereda.WeredaId == Model.BuyerWeredaId)">
+                        @wereda.LocalLanguageDescription
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["BuyerKebele"]:</label>
+            <InputText @bind-Value="Model!.BuyerKebele" class="form-control" placeholder="Enter Kebele" />
+            <ValidationMessage For="@(() => Model.BuyerKebele)" />
+        </div>
+    </div>
+    <br />
+    <br />
+
+    <style>
+        .large-font-label {
+            font-size: 1.5rem; /* Adjust the size as per your needs */
+        }
+
+        .large-font-checkbox {
+            transform: scale(1.5);
+            margin-left: 10px;
+            border: 2px solid blue;
+            border-radius: 4px;
+        }
+
+
+            .large-font-checkbox:focus {
+                outline: none; /* Remove default outline */
+                box-shadow: 0 0 3px 2px rgba(0, 0, 255, 0.5);
+            }
+    </style>
+
+    <div class="form-group col-md-3">
+        <br /><br /> &nbsp;&nbsp;&nbsp;
+
+        <label class="form-label large-font-label">@localizer["IsResultIGiven"]:</label>
+        <input type="checkbox" @bind="Model!.IsResultIGiven" class="form-check-input large-font-checkbox" />
+    </div>
+
+
+    <style>
+        .large-font-label {
+            font-size: 1.5rem; /* Adjust the size as per your needs */
+        }
+
+        .large-font-checkbox {
+            transform: scale(1.5);
+            margin-left: 10px;
+            border: 2px solid blue;
+            border-radius: 4px;
+        }
+
+
+            .large-font-checkbox:focus {
+                outline: none; /* Remove default outline */
+                box-shadow: 0 0 3px 2px rgba(0, 0, 255, 0.5);
+            }
+    </style>
+    <div class="row">
+
+        <div class="form-group col-md-3">
+            <br /><br /> &nbsp;&nbsp;&nbsp;
+
+            <label class="form-label large-font-label">ለጉምሩክ ነው:</label>
+            <input type="checkbox" @bind="Model!.IsItForCustomAuthority" class="form-check-input large-font-checkbox" />
+        </div>
+        <div class="form-group col-md-3">
+            <br /><br /> &nbsp;&nbsp;&nbsp;
+
+            <label class="form-label large-font-label">ለቤት ፍርድ ነው:</label>
+            <input type="checkbox" @bind="Model!.IsItForCourts" class="form-check-input large-font-checkbox" />
+        </div>
+        <div class="form-group col-md-3">
+            <br /><br /> &nbsp;&nbsp;&nbsp;
+
+            <label class="form-label large-font-label">ለፌደራል ነው:</label>
+            <input type="checkbox" @bind="Model!.IsItFroFederal" class="form-check-input large-font-checkbox" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">የደብዳቤ ቀን:</label>
+            <InputText @bind-Value="Model!.CustomAuthorityLetterDate" class="form-control" placeholder="" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">የደብዳቤ ቁጥር:</label>
+            <InputText @bind-Value="Model!.CustomAuthorityLetterNumber" class="form-control" placeholder="" />
+        </div>
+    </div>
+    <br />
+    <br />
+
+    <button @onclick="TogglePaymentForm" class="btn btn-link p-0">
+        @(showPaymentForm ? "Hide Payment Info" : "ቀረጥ ያልከፈለ ነው?")
+    </button>
+
+    @if (showPaymentForm)
+    {
+        <div class="row mt-3">
+            <div class="col-md-3">
+                <label class="form-label">የክፍያ የደብዳቤ ቁጥር:</label>
+                <InputText @bind-Value="Model.PaymentLetterNumber" class="form-control" />
+            </div>
+            <div class="form-group col-md-3">
+                <label class="form-label">የክፍያ ቀን:</label>
+                <InputDate @bind-Value="Model.PaymentDtae" class="form-control" /> <!-- Fixed typo -->
+            </div>
+            <div class="form-group col-md-3">
+                <br /><br />
+                <label class="form-label large-font-label">ክፍያዊ ተረጋገጠ?:</label>
+                <input type="checkbox" @bind="Model.IsTaxiPaid" class="form-check-input large-font-checkbox" />
+            </div>
+        </div>
+    }
+    <br />
+    <br />
+
+    <div class="form-group">
+        <a href="/VMS/vehiclePrice-Estimations" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> @localizer["Cancel"]</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> @localizer["Save"]</button>
+    </div>
+</EditForm>
+
+
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public VehiclePriceEstimation? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    private List<CountryMade> countryMades = new List<CountryMade>();
+    private List<CompanyMade> companyMades = new List<CompanyMade>();
+    private List<InflationAdjustment> inflationAdjustments = new List<InflationAdjustment>();
+    private List<DepreciationAdjustment> depreciationAdjustments = new List<DepreciationAdjustment>();
+    private List<VehiclePriceEstimationReason> vehiclePriceEstimationReasons = new List<VehiclePriceEstimationReason>();
+    private List<ServiceType> serviceTypes = new List<ServiceType>();
+    private List<VehicleOwnershipCertificate> vehicleOwnershipCertificates = new List<VehicleOwnershipCertificate>();
+    private List<VehicleRegistration> VehicleRegistrations = new List<VehicleRegistration>();
+    private List<PlateNumberIssuance> Issuance = new List<PlateNumberIssuance>();
+    private List<VehicleInspection> inspections = new List<VehicleInspection>();
+    private PlateNumberIssuance? issuances = new PlateNumberIssuance();
+    private VehicleInspection? Inspectionss = new VehicleInspection();
+    private List<Country> countries = new List<Country>();
+    private List<Region> regions = new List<Region>();
+    private List<Zone> zones = new List<Zone>();
+    private List<Wereda> weredas = new List<Wereda>();
+    string? userName = string.Empty;
+    AuthenticationState authState = default!;
+    private VehicleRegistration selectedVehicle;
+    private List<DepreciationAdjustment> filteredDepreciationAdjustments = new List<DepreciationAdjustment>();
+    private List<InflationAdjustment> filteredInflationAdjustments = new List<InflationAdjustment>();
+    //private bool showPaymentForm = false;
+    private List<Region> buyerRegions = new List<Region>();
+    private List<Zone> buyerZones = new List<Zone>();
+    private List<Wereda> buyerWeredas = new List<Wereda>();
+    private int? manufacturerYear; // Assume this is set based on your inspections
+    private decimal vehicleAge;
+    private decimal depreciationPoint;
+    private decimal inflationPoint;
+
+    [Parameter]
+    public string? id { get; set; }
+    private bool showPaymentForm = false;
+
+
+    private void TogglePaymentForm()
+    {
+        showPaymentForm = !showPaymentForm;
+    }
+    private async Task OnServiceNumberChange(ChangeEventArgs e)
+    {
+        int.TryParse(e.Value?.ToString(), out int registrationId);
+        var selectedRegistration = VehicleRegistrations.FirstOrDefault(r => r.VehicleRegistrationId == registrationId);
+
+        if (selectedRegistration != null)
+        {
+            Model.VehicleRegistrationId = selectedRegistration.VehicleRegistrationId;
+
+        }
+        if (selectedRegistration != null && (int.TryParse(e.Value.ToString(), out int selectedssId)))
+        {
+            Model.VehicleOwnershipCertificateId = selectedssId;
+
+            var vehOw = vehicleOwnershipCertificates.FirstOrDefault(r => vehicleOwnershipCertificates.Any(i => i.VehicleOwnershipCertificateId == r.VehicleOwnershipCertificateId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+            if (vehOw != null)
+            {
+                Model.VehicleOwnershipCertificateId = vehOw.VehicleOwnershipCertificateId;
+            }
+        }
+        // if (selectedRegistration != null && (int.TryParse(e.Value.ToString(), out int selectedsssId)))
+        // {
+        //     Model.PlateNumberIssuanceId = selectedsssId;
+
+        //     var vehplate = Issuance!
+        //    .FirstOrDefault(r => Issuance.Any(i => i.PlateNumberIssuanceId == r.PlateNumberIssuanceId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+        //     if (vehplate != null)
+        //     {
+        //         Model!.PlateNumberIssuanceId = vehplate.PlateNumberIssuanceId;
+        //     }
+        // }
+        if (selectedRegistration != null && (int.TryParse(e.Value.ToString(), out int selectedId)))
+        {
+            Model.ServiceTypeId = selectedId;
+
+            var vehModel = serviceTypes!
+                .FirstOrDefault(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+            if (vehModel != null)
+            {
+                Model!.ServiceTypeId = vehModel.ServiceTypeId;
+            }
+        }
+        if (selectedRegistration != null && (int.TryParse(e.Value.ToString(), out int seelectedsssId)))
+        {
+            Model.CountryMadeId = seelectedsssId;
+            var vehModels = countryMades!
+                .FirstOrDefault(r => inspections.Any(i => i.CountryMadeId == r.CountryMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+            if (vehModels != null)
+            {
+                Model!.CountryMadeId = vehModels.CountryMadeId;
+            }
+        }
+        if (selectedRegistration != null && (int.TryParse(e.Value.ToString(), out int seeelectedsssId)))
+        {
+            Model.CompanyMadeId = seeelectedsssId;
+            var vehModelss = companyMades!
+               .FirstOrDefault(r => inspections.Any(i => i.CompanyMadeId == r.CompanyMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+            if (vehModelss != null)
+            {
+                Model!.CompanyMadeId = vehModelss.CompanyMadeId;
+            }
+        }
+        StateHasChanged();
+
+    }
+
+   
+
+  
+
+        
+       
+   
+    protected async override Task OnInitializedAsync()
+    {
+        if (int.TryParse(id, out var parsedId)) // Attempt to parse IdString to an integer
+        {
+            await LoadEstimation(parsedId); // Call LoadEstimation with the parsed ID
+        }
+        else
+        {
+            Logger.LogError("Failed to parse ID from string: {IdString}", id);
+            // Handle the case where parsing fails
+        }
+
+     
+        await LoadData();
+        await LoadBuyerRegions(Model.CountryId??0);
+        await LoadBuyerZones(Model.BuyerRegionId??0);
+        await LoadBuyerWeredas(Model.BuyerZoneId??0);
+
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+        var baseUrl = Configuration["BaseApiUrl"];
+        
+       
+
+    }
+    private async Task LoadEstimation(int id) // Ensure you pass the ID to this method
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        // Correct the URL to match the API endpoint
+        var requestUrl = $"{baseUrl}VehiclePrice-Estimation/{id}";
+        Logger.LogInformation("Requesting VehiclePriceEstimation from: {RequestUrl}", requestUrl);
+        var response = await Http.GetAsync(requestUrl);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehiclePriceEstimation>>();
+            Model = detailResponse?.Data;
+
+            if (Model != null)
+            {
+                Logger.LogInformation("VehiclePriceEstimation loaded successfully for ID: {Id}", id);
+            }
+            else
+            {
+                Logger.LogWarning("VehiclePriceEstimation response data is null for ID: {Id}", id);
+            }
+        }
+        else
+        {
+            var errorResponse = await response.Content.ReadAsStringAsync();
+            Logger.LogError("Failed to fetch VehiclePriceEstimation. Status code: {StatusCode}, Response: {ErrorResponse}",
+                (int)response.StatusCode, errorResponse);
+        }
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Country-Made/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                countryMades = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+            }
+        }
+
+        // using (var response = await Http.GetAsync(baseUrl + "Vehicle-Inspection/list"))
+        // {
+        //     if (response.IsSuccessStatusCode && response.Content != null)
+        //     {
+        //         inspections = await response.Content.ReadFromJsonAsync<List<VehicleInspection>>();
+        //     }
+        // }
+      
+       
+        using (var response = await Http.GetAsync(baseUrl + "Company-Made/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                companyMades = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Inflation-Adjustment/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                inflationAdjustments = await response.Content.ReadFromJsonAsync<List<InflationAdjustment>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Depreciation-Adjustment/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                depreciationAdjustments = await response.Content.ReadFromJsonAsync<List<DepreciationAdjustment>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Vehicle-PriceEstimationReason/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                vehiclePriceEstimationReasons = await response.Content.ReadFromJsonAsync<List<VehiclePriceEstimationReason>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                serviceTypes = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+            }
+        }
+        // using (var response = await Http.GetAsync(baseUrl + "VehicleOwnership-Certificate/list"))
+        // {
+        //     if (response.IsSuccessStatusCode && response.Content != null)
+        //     {
+        //         vehicleOwnershipCertificates = await response.Content.ReadFromJsonAsync<List<VehicleOwnershipCertificate>>();
+        //     }
+        // }
+
+    }
+
+    private async Task LoadBuyerRegions(int countryId)
+    {
+        if (countryId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Region/list/{countryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                buyerRegions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadBuyerZones(int regionId)
+    {
+        if (regionId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Zone/list/{regionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                buyerZones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+    private async Task LoadBuyerWeredas(int zoneId)
+    {
+        if (zoneId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Wereda/list/{zoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                buyerWeredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+    }
+    private async Task OnBuyerCountryChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null && int.TryParse(e.Value.ToString(), out int countryId))
+        {
+            Model.CountryId = countryId;
+            await LoadBuyerRegions(countryId);
+            buyerZones.Clear();
+            buyerWeredas.Clear();
+        }
+        else
+        {
+            Model.CountryId = 0;
+        }
+    }
+
+    private async Task OnBuyerRegionChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null && int.TryParse(e.Value.ToString(), out int regionId))
+        {
+            Model.BuyerRegionId = regionId;
+            await LoadBuyerZones(regionId);
+            buyerWeredas.Clear();
+        }
+        else
+        {
+            Model.BuyerRegionId = 0;
+        }
+    }
+
+    private async Task OnBuyerZoneChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null && int.TryParse(e.Value.ToString(), out int zoneId))
+        {
+            Model.BuyerZoneId = zoneId;
+            await LoadBuyerWeredas(zoneId);
+        }
+        else
+        {
+            Model.BuyerZoneId = 0;
+        }
+    }
+    private async Task OnCountryChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        if (e.Value != null)
+        {
+            // Parse and set CountryId from the selected value
+            Model!.CountryId = int.Parse(e.Value.ToString());
+
+            // Fetch the list of regions based on the selected CountryId
+            using var response = await Http.GetAsync(baseUrl + $"Region/list/{Model.CountryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                // Parse the response to get the list of regions
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+
+                // Notify the user about the count of regions
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $"Regions in {Model.CountryId} are {regions.Count}"
+                    });
+
+                // If regions are available, assign the first RegionId (or let the user select)
+                if (regions != null && regions.Any())
+                {
+                    // For example, assigning the first RegionId in the list to BuyerRegionId
+                    Model.ContractorRegionId = regions.FirstOrDefault()?.RegionId ?? 0;
+                }
+            }
+
+            StateHasChanged();
+        }
+        else
+        {
+            // Reset CountryId and BuyerRegionId if no country is selected
+            Model!.CountryId = 0;
+            Model.BuyerRegionId = 0;
+        }
+    }
+
+    private async Task OnRegionChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.RegionId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Zone/list/{Model.RegionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $""
+                    });
+                if (zones != null && zones.Any())
+                {
+                    // For example, assigning the first RegionId in the list to BuyerRegionId
+                    Model.ContractorZoneId = zones.FirstOrDefault()?.ZoneId ?? 0;
+                }
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.RegionId = 0;
+        }
+    }
+    private string VehcleRegistrationIdGenerate(int Id)
+    {
+        return "V" + Id.ToString().PadLeft(5, '0');
+    }
+
+    private async Task OnZoneChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.ZoneId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Wereda/list/{Model.ZoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $"Weredas in {Model.ZoneId} are {weredas.Count}"
+                    });
+                if (weredas != null && weredas.Any())
+                {
+                    // For example, assigning the first RegionId in the list to BuyerRegionId
+                    Model.ContractorWeredaId = weredas.FirstOrDefault()?.WeredaId ?? 0;
+                }
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.ZoneId = 0;
+        }
+    }
+    private async Task OnCountryChangesAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.CountryId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Region/list/{Model.CountryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $"Regions in {Model.CountryId} are {regions.Count}"
+                    });
+                if (regions != null && regions.Any())
+                {
+                    // For example, assigning the first RegionId in the list to BuyerRegionId
+                    Model.BuyerRegionId = regions.FirstOrDefault()?.RegionId ?? 0;
+                }
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.CountryId = 0;
+        }
+    }
+
+    private async Task OnRegionChangesAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.RegionId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Zone/list/{Model.RegionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $""
+                    });
+            }
+            if (zones != null && zones.Any())
+            {
+                // For example, assigning the first RegionId in the list to BuyerRegionId
+                Model.BuyerZoneId = zones.FirstOrDefault()?.ZoneId ?? 0;
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.RegionId = 0;
+        }
+    }
+
+    private async Task OnZoneChangesAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.ZoneId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Wereda/list/{Model.ZoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $"Weredas in {Model.ZoneId} are {weredas.Count}"
+                    });
+                if (weredas != null && weredas.Any())
+                {
+                    // For example, assigning the first RegionId in the list to BuyerRegionId
+                    Model.BuyerWeredaId = weredas.FirstOrDefault()?.WeredaId ?? 0;
+                }
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.ZoneId = 0;
+        }
+    }
+
+    // Event handler for depreciation changes
+    public void OnDepreciationChange(ChangeEventArgs args)
+    {
+        UpdateSellingEstimatedPrice();
+    }
+
+    // Event handler for inflation changes
+    public void OnInflationChange(ChangeEventArgs args)
+    {
+        UpdateSellingEstimatedPrice();
+    }
+
+    // Event handler for country made changes
+    public void OnCountryMadeChange(ChangeEventArgs args)
+    {
+        UpdateSellingEstimatedPrice();
+    }
+
+    // Event handler for service type changes
+    public void OnServiceChange(ChangeEventArgs args)
+    {
+        UpdateSellingEstimatedPrice();
+    }
+
+    // Event handler for company made changes
+    public void OnCompanyMadeChange(ChangeEventArgs args)
+    {
+        UpdateSellingEstimatedPrice();
+    }
+
+
+
+
+
+    // Update the SellingEstimatedPrice based on the selected values
+    private void UpdateSellingEstimatedPrice()
+    {
+        try
+        {
+            // If InitialPrice is nullable, use GetValueOrDefault()
+            var initialPrice = Model!.InitialPrice; // Default to 0 if null
+            var servicePoint = serviceTypes.FirstOrDefault(d => d.ServiceTypeId == Model.ServiceTypeId)?.Point ?? 0;
+
+            var depreciationPoint = depreciationAdjustments.FirstOrDefault(d => d.DepreciationAdjustmentId == Model.DepreciationAdjustmentId)?.DepreciationAdjustmentPoint ?? 0;
+            var inflationPoint = inflationAdjustments.FirstOrDefault(i => i.InflationAdjustmentId == Model.InflationAdjustmentId)?.InflationAdjustmentPoint ?? 0;
+            var countryMadePoint = countryMades.FirstOrDefault(c => c.CountryMadeId == Model.CountryMadeId)?.CountryMadePoint ?? 0;
+            var companyMadePoint = companyMades.FirstOrDefault(c => c.CompanyMadeId == Model.CompanyMadeId)?.CompanyMadePoint ?? 0;
+
+            // Update the SellingEstimatedPrice
+            Model!.SellingEstimatedPrice = Math.Round((initialPrice * ((depreciationPoint + inflationPoint) / 2) * countryMadePoint * companyMadePoint), 3);
+        }
+        catch (Exception ex)
+        {
+            // Notify user of any calculation errors
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Calculation Error",
+                    Message = $"An error occurred during the calculation: {ex.Message}",
+                });
+        }
+        UpdateLastEstimationPrice();
+    }
+
+    // Event handler for changes to the offered price
+    public void OnPriceOfferedChange(ChangeEventArgs args)
+    {
+        // Attempt to parse the offered value; if parsing fails, set it to 0
+        var offeredValue = args.Value != null && decimal.TryParse(args.Value.ToString(), out decimal result) ? result : 0;
+
+        // Set the PriceOffered value
+        Model.PriceOffered = offeredValue;
+
+        // Log the offered value for debugging
+        Console.WriteLine($"PriceOffered updated to: {Model.PriceOffered}");
+
+        // Update the LastEstimationPrice based on new values
+        UpdateLastEstimationPrice();
+    }
+
+    // Update LastEstimationPrice based on SellingEstimatedPrice and PriceOffered
+    public void UpdateLastEstimationPrice()
+    {
+        // Ensure we have valid values for both comparisons
+        decimal sellingEstimated = Model.SellingEstimatedPrice;
+        decimal priceOffered = Model.PriceOffered;
+
+        // Log the values for debugging purposes
+        Console.WriteLine($"SellingEstimatedPrice: {sellingEstimated}, PriceOffered: {priceOffered}");
+
+        // If PriceOffered is 0, we want to compare only with SellingEstimatedPrice
+        if (priceOffered <= 0)
+        {
+            // Take only SellingEstimatedPrice if PriceOffered is 0 or invalid
+            Model.LastEstimationPrice = sellingEstimated;
+        }
+        else
+        {
+            // Use Math.Max to get the maximum of the two values
+            Model.LastEstimationPrice = Math.Max(sellingEstimated, priceOffered);
+        }
+
+        // Log the updated LastEstimationPrice for debugging
+        Console.WriteLine($"LastEstimationPrice updated to: {Model.LastEstimationPrice}");
+
+        // Call method to update CustomDutyPaymentOrderPrice
+        UpdateCustomDutyPaymentOrderPrice();
+    }
+
+    // Update CustomDutyPaymentOrderPrice based on LastEstimationPrice
+    private void UpdateCustomDutyPaymentOrderPrice()
+    {
+        Model.CustomDutyPaymentOrderPrice = Math.Round(Model.LastEstimationPrice * 0.02m, 3);
+    }
+
+    private async Task SelectedVehicleChanged(VehicleRegistration result)
+    {
+        selectedVehicle = result;
+
+        if (result == null)
+        {
+            // Clear the model if the result is null
+            Model!.VehicleRegistrationId = 0;
+            Model!.PlateNumberIssuanceId = 0;
+            // Optionally, clear other fields in the model as needed
+            // Issuance = new List<PlateNumberIssuance>();
+            return;
+        }
+
+        Model!.VehicleRegistrationId = result.VehicleRegistrationId;
+        if (selectedVehicle.InvoicePrice != null)
+        {
+            Model.InitialPrice = selectedVehicle.InvoicePrice ?? 0;
+        }
+        else if (selectedVehicle.IntialPrice != null)
+        {
+            Model.InitialPrice = selectedVehicle.StartingPrice ?? 0;
+        }
+        else
+        {
+            Model.InitialPrice = 0; // Default value if both are null
+        }
+
+
+
+
+
+        if (Model?.VehicleRegistrationId == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = "Vehicle Registration ID is not set."
+                });
+            return;
+        }
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        var inspectionResponse = await Http.GetAsync($"{baseUrl}Vehicle-Inspection/current-vehicle/{Model.VehicleRegistrationId}");
+        Logger.LogInformation($"Inspection API Response Status: {inspectionResponse.StatusCode}");
+
+        if (inspectionResponse.IsSuccessStatusCode && inspectionResponse.Content != null)
+        {
+            var inspectionData = await inspectionResponse.Content.ReadFromJsonAsync<VehicleInspection>();
+            Logger.LogInformation($"InspectionData retrieved: {@inspectionData}");
+
+            if (inspectionData != null)
+            {
+                inspections.Add(inspectionData);
+
+                Model.VehicleInspectionId = inspectionData.VehicleInspectionId;
+                Model.LoadAmount = (int)inspectionData.LoadAmount;
+                Model.LoadSize = (int)inspectionData.LoadSize;
+
+                Logger.LogInformation($"Set VehicleInspectionId to {Model.VehicleInspectionId}, LoadAmount to {Model.LoadAmount}, LoadSize to {Model.LoadSize}");
+
+                // Process vehicle data
+                // Call ProcessVehicleData with DeclarationDate and AuctionDate
+                await ProcessVehicleData(result.DeclarationDate, result.AuctionDate);
+
+
+                // Set Ownership Certificate
+                var vehCertificate = vehicleOwnershipCertificates
+                    .FirstOrDefault(r => r.VehicleRegistrationId == Model.VehicleRegistrationId);
+                if (vehCertificate != null)
+                {
+                    Model.VehicleOwnershipCertificateId = vehCertificate.VehicleOwnershipCertificateId;
+                    Logger.LogInformation($"Set VehicleOwnershipCertificateId to {Model.VehicleOwnershipCertificateId}");
+                }
+                else
+                {
+                    Logger.LogWarning("No VehicleOwnershipCertificate found for VehicleRegistrationId: {Id}", Model.VehicleRegistrationId);
+                }
+
+                // Set ServiceTypeId
+                var vehService = serviceTypes
+                    .FirstOrDefault(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+                if (vehService != null)
+                {
+                    Model.ServiceTypeId = vehService.ServiceTypeId;
+                    Logger.LogInformation($"Set ServiceTypeId to {Model.ServiceTypeId}");
+                }
+                else
+                {
+                    Logger.LogWarning("No ServiceType found for VehicleRegistrationId: {Id}", Model.VehicleRegistrationId);
+                }
+
+                // Set CountryMadeId based on inspection
+                var vehCountryMade = countryMades
+                    .FirstOrDefault(r => inspections.Any(i => i.CountryMadeId == r.CountryMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+                if (vehCountryMade != null)
+                {
+                    Model.CountryMadeId = vehCountryMade.CountryMadeId;
+                    Logger.LogInformation($"Set CountryMadeId to {Model.CountryMadeId}");
+                }
+                else
+                {
+                    Logger.LogWarning("No CountryMade found for VehicleRegistrationId: {Id}", Model.VehicleRegistrationId);
+                }
+
+                // Set CompanyMadeId based on inspection
+                var vehCompanyMade = companyMades
+                    .FirstOrDefault(r => inspections.Any(i => i.CompanyMadeId == r.CompanyMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+                if (vehCompanyMade != null)
+                {
+                    Model.CompanyMadeId = vehCompanyMade.CompanyMadeId;
+                    Logger.LogInformation($"Set CompanyMadeId to {Model.CompanyMadeId}");
+                }
+                else
+                {
+                    Logger.LogWarning("No CompanyMade found for VehicleRegistrationId: {Id}", Model.VehicleRegistrationId);
+                }
+            }
+            else
+            {
+                Logger.LogWarning("Inspection data is null for VehicleRegistrationId: {Id}", Model.VehicleRegistrationId);
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "Warning",
+                        Message = "No inspection data found for the selected vehicle."
+                    });
+            }
+        }
+        else
+        {
+            var errorContent = await inspectionResponse.Content.ReadAsStringAsync();
+            Logger.LogError("Failed to retrieve vehicle inspection. Status Code: {StatusCode}, Content: {Content}", inspectionResponse.StatusCode, errorContent);
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Failed to retrieve vehicle inspection: {errorContent}"
+                });
+        }
+
+        var response = await Http.GetAsync(baseUrl + $"PlateNumber-Issuance/current-Plate/{Model.VehicleRegistrationId}");
+
+        // Log response status
+        //Logger.LogInformation($"Response Status Code: {response.StatusCode}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var responseContent = await response.Content.ReadAsStringAsync();
+            //Logger.LogInformation($"Response Content: {responseContent}");
+
+            // Deserialize the response
+            issuances = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+            if (issuances != null)
+            {
+                Model!.PlateNumberIssuanceId = issuances.PlateNumberIssuanceId;
+                StateHasChanged();
+            }
+        }
+        else
+        {
+            var errorContent = await response.Content.ReadAsStringAsync();
+            //Logger.LogError($"Failed to retrieve PlateNumberIssuance: {response.ReasonPhrase}, Content: {errorContent}");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve Plate Number Issuance. Please try again."
+                });
+        }
+
+        // catch (Exception ex)
+        // {
+        // 	Logger.LogError(ex, $"An error occurred while retrieving PlateNumberIssuance: {ex.Message}");
+        // 	ToastService.Notify(new ToastMessage
+        // 		{
+        // 			Type = ToastType.Danger,
+        // 			Title = "Error",
+        // 			Message = "An unexpected error occurred while retrieving Plate Number Issuance."
+        // 		};
+
+
+
+        // Update model with related data from the collections based on VehicleRegistrationId
+        UpdateModelFromCollections();
+
+        StateHasChanged();
+    }
+
+
+
+    private async Task ProcessVehicleData(DateTime? declarationDate, DateTime? auctionDate)
+    {
+        if (Model == null)
+        {
+            Logger.LogWarning("Model is null in ProcessVehicleData.");
+            return;
+        }
+
+        DateTime? effectiveDate = null;
+
+        // Check for DeclarationDate and AuctionDate
+        if (declarationDate.HasValue && declarationDate != DateTime.MinValue)
+        {
+            effectiveDate = declarationDate;
+            Logger.LogInformation($"Using DeclarationDate: {effectiveDate.Value.ToShortDateString()}");
+        }
+        else if (auctionDate.HasValue && auctionDate != DateTime.MinValue)
+        {
+            effectiveDate = auctionDate;
+            Logger.LogInformation($"Using AuctionDate: {effectiveDate.Value.ToShortDateString()}");
+        }
+
+        // Calculate vehicle age based on the effective date
+        if (effectiveDate.HasValue)
+        {
+            int currentYear = DateTime.Now.Year; // Get the current year
+            vehicleAge = currentYear - effectiveDate.Value.Year; // Calculate vehicle age
+            Logger.LogInformation($"Calculated Vehicle Age: {vehicleAge}");
+        }
+        else
+        {
+            Logger.LogWarning("No effective date available for calculating vehicle age.");
+        }
+
+        // Call FilterAdjustments method here
+        FilterAdjustments();
+
+        // Continue processing with effectiveDate...
+    }
+
+
+    private void FilterAdjustments()
+    {
+        // Ensure vehicleAge is at least 1
+        decimal adjustedVehicleAge = vehicleAge > 0 ? vehicleAge : 1;
+
+        if (vehicleAge > 25)
+        {
+            // Set specific inflation and depreciation points
+            inflationPoint = 2.75m;
+            depreciationPoint = 0.25m;
+            Logger.LogInformation($"Set InflationPoint to {inflationPoint} and DepreciationPoint to {depreciationPoint} for VehicleAge greater than 25.");
+
+            // Manually create and add the inflation and depreciation points to the filtered lists
+            filteredDepreciationAdjustments = new List<DepreciationAdjustment>
+        {
+            new DepreciationAdjustment
+            {
+                DepreciationAdjustmentId = 0, // Assuming 0 is an identifier for manual adjustments
+                ServicePeriod = vehicleAge,   // Use the current vehicle age
+                DepreciationAdjustmentPoint = depreciationPoint
+            }
+        };
+
+            filteredInflationAdjustments = new List<InflationAdjustment>
+        {
+            new InflationAdjustment
+            {
+                InflationAdjustmentId = 0, // Assuming 0 is an identifier for manual adjustments
+                ServicePeriod = vehicleAge, // Use the current vehicle age
+                InflationAdjustmentPoint = inflationPoint
+            }
+        };
+
+            Logger.LogInformation("Added manual Inflation and Depreciation points to the filtered lists for VehicleAge greater than 25.");
+        }
+        else
+        {
+            // Filter depreciation adjustments based on service period
+            filteredDepreciationAdjustments = depreciationAdjustments
+                .Where(d => d.ServicePeriod == adjustedVehicleAge)
+                .ToList();
+            Logger.LogInformation($"Filtered Depreciation Adjustments Count: {filteredDepreciationAdjustments.Count}");
+
+            // Filter inflation adjustments based on service period
+            filteredInflationAdjustments = inflationAdjustments
+                .Where(i => i.ServicePeriod == adjustedVehicleAge)
+                .ToList();
+            Logger.LogInformation($"Filtered Inflation Adjustments Count: {filteredInflationAdjustments.Count}");
+        }
+    }
+
+
+    private void UpdateModelFromCollections()
+    {
+        // Update model with ServiceTypeId
+        var vehModel = serviceTypes!
+            .FirstOrDefault(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+        if (vehModel != null)
+        {
+            Model!.ServiceTypeId = vehModel.ServiceTypeId;
+
+        }
+
+        // Update model with VehicleInspectionId
+        var vehModels = inspections!
+            .FirstOrDefault(r => r.VehicleRegistrationId == Model.VehicleRegistrationId);
+        if (vehModels != null)
+        {
+            Model!.VehicleInspectionId = vehModels.VehicleInspectionId;
+        }
+
+        // Update model with MajorId
+
+
+        // Update model with VehicleTypeId
+
+        // Update model with ServiceTypeId
+        var vehService = serviceTypes!
+            .FirstOrDefault(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId));
+        if (vehService != null)
+        {
+            Model!.ServiceTypeId = vehService.ServiceTypeId;
+        }
+        StateHasChanged();
+        // Update model with VehiclePlateCategoryId
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "VehiclePrice-Estimation", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            });
+        NavManager.NavigateTo("/VMS/vehiclePrice-Estimations");
+    }
+}

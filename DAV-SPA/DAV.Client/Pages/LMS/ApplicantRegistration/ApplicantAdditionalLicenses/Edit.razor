@@ -1,0 +1,133 @@
+﻿@page "/lms/applicant-registration/add-license/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using global::Models.Settings
+@inject ILogger<Edit> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model="Model" Method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>@localizer["License"] @localizer["Type"]</h5>
+    <hr />
+    <div class="row">
+        <div class="col col-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Applicants"]:</label>
+                <InputSelect @bind-Value="Model!.ApplicantId" class="form-select me-2">
+                    <option value="">Select @localizer["Applicants"]</option>
+                    @foreach (var applicant in applicants!)
+                    {
+                        <option value="@applicant!.ApplicantId">@applicant!.FirstName @applicant!.MiddleName @applicant!.LastName</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.ApplicantId)" />
+            </div>
+        </div>
+        <div class="col col-3">
+            <div class="form-group">
+                <label class="form-label">@localizer["License"]@localizer["Type"]:</label>
+                <InputSelect @bind-Value="Model!.LicenseTypeId" class="form-select me-2">
+                    <option value="">Select @localizer["Place"]:</option>
+                    @foreach (var place in licenseTypes!)
+                    {
+                        <option value="@place!.LicenseTypeId">@place!.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.LicenseTypeId)" />
+            </div>
+        </div>
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/lms/applicant-registration/add-license/" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public ApplicantAdditionalLicense? Model { get; set; } = new ApplicantAdditionalLicense();
+
+    List<Applicant>? applicants = new List<Applicant>();
+    List<LicenseType>? licenseTypes = new List<LicenseType>();
+
+    private ResultMessage? resultMessage;
+
+    [Parameter]
+    public string? id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        await LoadApplicant();
+
+        var response = await Http.GetAsync(baseUrl + $"applicant-additional-license/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<ApplicantAdditionalLicense>>();
+        Model = detailResponse?.Data;
+    }
+
+    private async Task LoadApplicant()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "applicant/list");
+        if (response.IsSuccessStatusCode)
+        {
+            applicants = await response.Content.ReadFromJsonAsync<List<Applicant>>();
+        }
+        var examPlaceResponse = await Http.GetAsync($"{baseUrl}license-type/list");
+        if (examPlaceResponse.IsSuccessStatusCode)
+        {
+            licenseTypes = await examPlaceResponse.Content.ReadFromJsonAsync<List<LicenseType>>();
+        }
+
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "applicant-additional-license", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+        }
+        NavManager.NavigateTo("lms/applicant-registration/add-license");
+    }
+}

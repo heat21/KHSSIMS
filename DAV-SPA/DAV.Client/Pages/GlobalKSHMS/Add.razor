@@ -1,0 +1,1075 @@
+﻿@page "/fiscalyears"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject IConfiguration Configuration
+@inject IJSRuntime JSRuntime
+@using System.ComponentModel.DataAnnotations
+
+<style>
+    .fiscal-year-dashboard {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .dashboard-header {
+        background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+        color: white;
+        padding: 1rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .search-filter-bar {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 250px;
+    }
+
+        .search-box i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+
+        .search-box input {
+            padding-left: 35px;
+        }
+
+    .filter-box {
+        min-width: 200px;
+    }
+
+    .status-summary {
+        display: flex;
+        gap: 1rem;
+        margin: 1.5rem 0;
+        flex-wrap: wrap;
+    }
+
+    .status-card {
+        flex: 1;
+        min-width: 150px;
+        padding: 1rem;
+        border-radius: 8px;
+        text-align: center;
+        color: white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .bg-future {
+        background: linear-gradient(135deg, #3498db, #2c3e50);
+    }
+
+    .bg-open {
+        background: linear-gradient(135deg, #2ecc71, #27ae60);
+    }
+
+    .bg-closed {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+    }
+
+    .status-card .count {
+        font-size: 2rem;
+        font-weight: bold;
+    }
+
+    .fiscal-year-grid {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .grid-header {
+        display: flex;
+        background: #f8f9fa;
+        padding: 0.75rem 1rem;
+        font-weight: 600;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .col-name {
+        flex: 3;
+    }
+
+    .col-duration {
+        flex: 2;
+    }
+
+    .col-status {
+        flex: 1;
+    }
+
+    .col-actions {
+        flex: 1;
+        text-align: right;
+    }
+
+    .grid-row {
+        display: flex;
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        transition: background-color 0.2s;
+        align-items: center;
+    }
+
+        .grid-row:hover {
+            background-color: #f8f9fa;
+        }
+
+    .btn-icon {
+        background: none;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        margin-left: 0.5rem;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+    }
+
+        .btn-icon:hover {
+            background-color: #e9ecef;
+        }
+
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+        .status-badge.future {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .status-badge.open {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.closed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+    .fiscal-year-details {
+        padding: 1rem;
+        background-color: #f8f9fa;
+        border-top: 1px solid #eee;
+    }
+
+    .semesters-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+
+    .semester-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .semester-header {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: #3498db;
+    }
+
+    .semester-dates {
+        font-size: 0.9rem;
+        color: #6c757d;
+        margin-bottom: 0.75rem;
+    }
+
+    .semester-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .meta-item {
+        display: flex;
+        justify-content: space-between;
+    }
+
+        .meta-item span:first-child {
+            font-weight: 500;
+        }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        padding: 1rem;
+        gap: 0.5rem;
+    }
+
+    .page-item {
+        list-style: none;
+    }
+
+    .page-link {
+        padding: 0.375rem 0.75rem;
+        border: 1px solid #dee2e6;
+        border-radius: 4px;
+        color: #3498db;
+        cursor: pointer;
+    }
+
+        .page-link:hover {
+            background-color: #e9ecef;
+        }
+
+        .page-link.active {
+            background-color: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+    }
+
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1050;
+        overflow-y: auto;
+    }
+
+    .modal-content {
+        border-radius: 8px;
+        border: none;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .semester-form {
+        background: #f8f9fa;
+        border-radius: 6px;
+    }
+
+    .loading-row {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 200px;
+    }
+
+    .no-results {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 200px;
+        flex-direction: column;
+    }
+
+    .btn-outline-primary {
+        border-color: #3498db;
+        color: #3498db;
+    }
+
+        .btn-outline-primary:hover {
+            background-color: #3498db;
+            color: white;
+        }
+</style>
+
+<div class="fiscal-year-dashboard">
+    <!-- Status Messages -->
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success") alert-dismissible fade show mb-3">
+            @statusMessage
+            <button type="button" class="btn-close" @onclick="() => statusMessage = string.Empty"></button>
+        </div>
+    }
+
+    <!-- Header Section -->
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h3><i class="fas fa-calendar-alt me-2"></i> Academic Calendar Management</h3>
+            <div class="header-buttons">
+                <button class="btn btn-light" @onclick="CreateNew">
+                    <i class="fas fa-plus me-1"></i> New Fiscal Year
+                </button>
+                <button class="btn btn-outline-light" @onclick="UpdateStatuses">
+                    <i class="fas fa-sync me-1"></i> Refresh Statuses
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filter Section -->
+        <div class="search-filter-bar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" class="form-control"
+                       placeholder="Search fiscal years..."
+                       @bind="searchTerm"
+                       @bind:event="oninput" />
+            </div>
+
+            <div class="filter-box">
+                <select class="form-select" @bind="statusFilter">
+                    <option value="">All Statuses</option>
+                    <option value="Future">Future</option>
+                    <option value="Open">Open</option>
+                    <option value="Closed">Closed</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Summary Cards -->
+    <div class="status-summary">
+        <div class="status-card bg-future">
+            <div class="count">@futureCount</div>
+            <div class="label">Future Years</div>
+        </div>
+        <div class="status-card bg-open">
+            <div class="count">@openCount</div>
+            <div class="label">Open Years</div>
+        </div>
+        <div class="status-card bg-closed">
+            <div class="count">@closedCount</div>
+            <div class="label">Closed Years</div>
+        </div>
+    </div>
+
+    <!-- Fiscal Years Grid -->
+    <div class="fiscal-year-grid">
+        <div class="grid-header">
+            <div class="col-name">Fiscal Year</div>
+            <div class="col-duration">Duration</div>
+            <div class="col-status">Status</div>
+            <div class="col-actions">Actions</div>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="grid-row loading-row">
+                <div class="col-12 text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2">Loading academic calendar...</p>
+                </div>
+            </div>
+        }
+        else if (!filteredFiscalYears.Any())
+        {
+            <div class="grid-row no-results">
+                <div class="col-12 text-center py-4">
+                    <i class="fas fa-calendar-times fa-2x mb-2"></i>
+                    <h5>No fiscal years found</h5>
+                    <p>Try adjusting your search or create a new fiscal year</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            foreach (var fy in pagedFiscalYears)
+            {
+                <div class="grid-row">
+                    <div class="col-name">
+                        <div class="year-name">@fy.Name</div>
+                        <div class="semester-count">
+                            @fy.Semesters.Count semester@(fy.Semesters.Count != 1 ? "s" : "")
+                        </div>
+                    </div>
+
+                    <div class="col-duration">
+                        <div class="year-dates">
+                            @fy.StartDate.ToString("dd MMM yyyy") - @fy.EndDate.ToString("dd MMM yyyy")
+                        </div>
+                        <div class="duration">@GetDuration(fy.StartDate, fy.EndDate)</div>
+                    </div>
+
+                    <div class="col-status">
+                        <span class="status-badge @fy.Status.ToString().ToLower()">@fy.Status</span>
+                    </div>
+
+                    <div class="col-actions">
+                        <button class="btn-icon" @onclick="() => Edit(fy)" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-icon" @onclick="() => ToggleDetails(fy)"
+                                title="@(fy.ShowDetails ? "Hide details" : "View details")">
+                            <i class="fas @(fy.ShowDetails ? "fa-chevron-up" : "fa-chevron-down")"></i>
+                        </button>
+                        <button class="btn-icon text-danger" @onclick="() => Delete(fy.Id)" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                @if (fy.ShowDetails)
+                {
+                    <div class="fiscal-year-details">
+                        <div class="semesters-container">
+                            @foreach (var semester in fy.Semesters)
+                            {
+                                <div class="semester-card">
+                                    <div class="semester-header">
+                                        <i class="fas fa-book me-2"></i> @semester.Name
+                                    </div>
+                                    <div class="semester-dates">
+                                        @semester.StartDate.ToString("dd MMM yyyy") - @semester.EndDate.ToString("dd MMM yyyy")
+                                    </div>
+                                    <div class="semester-meta">
+                                        <div class="meta-item">
+                                            <span>Registration:</span>
+                                            @semester.RegistrationOpen.ToString("dd MMM") - @semester.RegistrationClose.ToString("dd MMM")
+                                        </div>
+                                        <div class="meta-item">
+                                            <span>Withdrawal:</span> @semester.WithdrawalDeadline.ToString("dd MMM")
+                                        </div>
+                                        <div class="meta-item">
+                                            <span>Readmission:</span> @semester.ReadmissionDeadline.ToString("dd MMM")
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <div class="pagination">
+                    <button class="page-link @(currentPage == 1 ? "disabled" : "")"
+                            @onclick="() => ChangePage(currentPage - 1)"
+                            disabled="@(currentPage == 1)">
+                        &laquo; Previous
+                    </button>
+
+                    @for (int i = 1; i <= totalPages; i++)
+                    {
+                        <button class="page-link @(currentPage == i ? "active" : "")"
+                                @onclick="() => ChangePage(i)">
+                            @i
+                        </button>
+                    }
+
+                    <button class="page-link @(currentPage == totalPages ? "disabled" : "")"
+                            @onclick="() => ChangePage(currentPage + 1)"
+                            disabled="@(currentPage == totalPages)">
+                        Next &raquo;
+                    </button>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<!-- Fiscal Year Edit Modal -->
+@if (showEditModal)
+{
+    <div class="modal-backdrop show" @onclick="CloseEditModal"></div>
+    <div class="modal show d-block" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-academic text-white">
+                    <h5 class="modal-title">
+                        <i class="fas @(currentFiscalYear.Id > 0 ? "fa-edit" : "fa-plus") me-2"></i>
+                        @(currentFiscalYear.Id > 0 ? "Edit Fiscal Year" : "New Fiscal Year")
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                            @onclick="CloseEditModal"></button>
+                </div>
+
+                <EditForm Model="currentFiscalYear" OnValidSubmit="SaveFiscalYear">
+                    <DataAnnotationsValidator />
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Fiscal Year Name</label>
+                                <InputText @bind-Value="currentFiscalYear.Name" class="form-control" />
+                                <ValidationMessage For="@(() => currentFiscalYear.Name)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" @bind="currentFiscalYear.Status">
+                                    <option value="Future">Future</option>
+                                    <option value="Open">Open</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Start Date</label>
+                                <InputDate @bind-Value="currentFiscalYear.StartDate" class="form-control" />
+                                <ValidationMessage For="@(() => currentFiscalYear.StartDate)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">End Date</label>
+                                <InputDate @bind-Value="currentFiscalYear.EndDate" class="form-control" />
+                                <ValidationMessage For="@(() => currentFiscalYear.EndDate)" />
+                            </div>
+                        </div>
+
+                        @if (dateError)
+                        {
+                            <div class="alert alert-danger">
+                                End date must be after start date
+                            </div>
+                        }
+
+                        <h5 class="mt-4 mb-3">Semesters</h5>
+
+                        @foreach (var semester in currentFiscalYear.Semesters)
+                        {
+                            <div class="semester-form mb-4 p-3 border rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6>Semester @(currentFiscalYear.Semesters.IndexOf(semester) + 1)</h6>
+                                    <button type="button" class="btn btn-sm btn-danger"
+                                            @onclick="() => RemoveSemester(semester)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <div class="col-md-12">
+                                        <label class="form-label">Name</label>
+                                        <InputText @bind-Value="semester.Name" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Start Date</label>
+                                        <InputDate @bind-Value="semester.StartDate" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">End Date</label>
+                                        <InputDate @bind-Value="semester.EndDate" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Registration Open</label>
+                                        <InputDate @bind-Value="semester.RegistrationOpen" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Registration Close</label>
+                                        <InputDate @bind-Value="semester.RegistrationClose" class="form-control" />
+                                    </div>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Withdrawal Deadline</label>
+                                        <InputDate @bind-Value="semester.WithdrawalDeadline" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Readmission Deadline</label>
+                                        <InputDate @bind-Value="semester.ReadmissionDeadline" class="form-control" />
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <button type="button" class="btn btn-outline-primary" @onclick="AddSemester">
+                            <i class="fas fa-plus me-1"></i> Add Semester
+                        </button>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                                @onclick="CloseEditModal">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                                <span> Saving...</span>
+                            }
+                            else
+                            {
+                                <span>Save Fiscal Year</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // State variables
+    private bool isLoading = true;
+    private bool isSaving = false;
+    private string searchTerm = "";
+    private string statusFilter = "";
+    private bool showEditModal = false;
+    private bool dateError = false;
+    private string statusMessage = string.Empty;
+    private bool isError = false;
+    private string baseUrl = string.Empty;
+
+    // Pagination
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalPages = 1;
+    private List<FiscalYearDto> pagedFiscalYears = new List<FiscalYearDto>();
+
+    // Counts for summary cards
+    private int futureCount = 0;
+    private int openCount = 0;
+    private int closedCount = 0;
+
+    // Fiscal year data
+    private List<FiscalYearDto> fiscalYears = new List<FiscalYearDto>();
+    private List<FiscalYearDto> filteredFiscalYears = new List<FiscalYearDto>();
+    private FiscalYearDto currentFiscalYear = new FiscalYearDto();
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await LoadFiscalYears();
+    }
+
+    private async Task LoadFiscalYears()
+    {
+        isLoading = true;
+        statusMessage = string.Empty;
+        StateHasChanged();
+
+        try
+        {
+            // Load all fiscal years for summary counts
+            var allResponse = await Http.GetFromJsonAsync<List<FiscalYearDto>>(baseUrl + $"Academic/all");
+            fiscalYears = allResponse ?? new List<FiscalYearDto>();
+
+            // Apply filtering and pagination
+            ApplyFilters();
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error loading academic calendar: {ex.Message}";
+            isError = true;
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        filteredFiscalYears = fiscalYears
+            .Where(fy => string.IsNullOrEmpty(searchTerm) ||
+                        (fy.Name?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Where(fy => string.IsNullOrEmpty(statusFilter) ||
+                        fy.Status.ToString().Equals(statusFilter, StringComparison.OrdinalIgnoreCase))
+            // Changed from no sorting to descending order by StartDate
+            .OrderByDescending(fy => fy.StartDate)
+            .ToList();
+
+        UpdateStatusCounts();
+        UpdatePagination();
+    }
+    private void UpdateStatusCounts()
+    {
+        futureCount = fiscalYears.Count(fy => fy.Status == FiscalYearStatus.Future);
+        openCount = fiscalYears.Count(fy => fy.Status == FiscalYearStatus.Open);
+        closedCount = fiscalYears.Count(fy => fy.Status == FiscalYearStatus.Closed);
+    }
+
+    private void UpdatePagination()
+    {
+        totalPages = (int)Math.Ceiling(filteredFiscalYears.Count / (double)pageSize);
+        currentPage = Math.Clamp(currentPage, 1, totalPages);
+
+        pagedFiscalYears = filteredFiscalYears
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private void ChangePage(int page)
+    {
+        currentPage = page;
+        UpdatePagination();
+        StateHasChanged();
+    }
+
+    private string GetDuration(DateTime start, DateTime end)
+    {
+        var months = (end.Year - start.Year) * 12 + end.Month - start.Month;
+        return months > 0 ? $"{months} month{(months != 1 ? "s" : "")}" : "Invalid duration";
+    }
+
+    private void ToggleDetails(FiscalYearDto fy)
+    {
+        fy.ShowDetails = !fy.ShowDetails;
+        StateHasChanged();
+    }
+
+    private void CreateNew()
+    {
+        currentFiscalYear = new FiscalYearDto
+            {
+                Id = 0,
+                StartDate = DateTime.Today,
+                EndDate = DateTime.Today.AddYears(1),
+                Status = FiscalYearStatus.Future,
+                Semesters = new List<SemesterDto>()
+            };
+        showEditModal = true;
+    }
+
+    private void Edit(FiscalYearDto fy)
+    {
+        currentFiscalYear = fy.Clone();
+        showEditModal = true;
+    }
+
+    private void AddSemester()
+    {
+        var lastSemester = currentFiscalYear.Semesters.LastOrDefault();
+        DateTime startDate = lastSemester?.EndDate.AddDays(1) ?? currentFiscalYear.StartDate;
+
+        currentFiscalYear.Semesters.Add(new SemesterDto
+            {
+                Id = 0,
+                Name = $"Semester {currentFiscalYear.Semesters.Count + 1}",
+                StartDate = startDate,
+                EndDate = startDate.AddMonths(4),
+                RegistrationOpen = startDate.AddMonths(-1),
+                RegistrationClose = startDate,
+                WithdrawalDeadline = startDate.AddMonths(1),
+                ReadmissionDeadline = startDate.AddMonths(1)
+            });
+    }
+
+    private void RemoveSemester(SemesterDto semester)
+    {
+        currentFiscalYear.Semesters.Remove(semester);
+    }
+
+    private async Task SaveFiscalYear()
+    {
+        // Validate dates
+        if (currentFiscalYear.EndDate < currentFiscalYear.StartDate)
+        {
+            dateError = true;
+            return;
+        }
+
+        // Validate semesters
+        if (!ValidateSemesters())
+        {
+            statusMessage = "Semester dates must be within fiscal year dates";
+            isError = true;
+            return;
+        }
+
+        dateError = false;
+        isSaving = true;
+        statusMessage = string.Empty;
+        StateHasChanged();
+
+        try
+        {
+            HttpResponseMessage response;
+
+            if (currentFiscalYear.Id > 0)
+            {
+                // Update existing fiscal year
+                response = await Http.PutAsJsonAsync(baseUrl + $"Academic", currentFiscalYear);
+                statusMessage = "Fiscal year updated successfully!";
+            }
+            else
+            {
+                // Create new fiscal year
+                response = await Http.PostAsJsonAsync(baseUrl + $"Academic", currentFiscalYear);
+                statusMessage = "Fiscal year created successfully!";
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                isError = false;
+                CloseEditModal();
+                await LoadFiscalYears();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                statusMessage = $"Error saving fiscal year: {response.StatusCode} - {errorContent}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error saving fiscal year: {ex.Message}";
+            isError = true;
+        }
+        finally
+        {
+            isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    // private bool ValidateSemesters()
+    // {
+    //     foreach (var semester in currentFiscalYear.Semesters)
+    //     {
+    //         if (semester.StartDate < currentFiscalYear.StartDate ||
+    //             semester.EndDate > currentFiscalYear.EndDate)
+    //         {
+    //             return false;
+    //         }
+    //     }
+    //     return true;
+    // }
+    private bool ValidateSemesters()
+    {
+        foreach (var semester in currentFiscalYear.Semesters)
+        {
+            // Semester dates must be within fiscal year
+            if (semester.StartDate < currentFiscalYear.StartDate ||
+                semester.EndDate > currentFiscalYear.EndDate)
+            {
+                return false;
+            }
+
+            // Semester end date must be after start date
+            if (semester.EndDate < semester.StartDate)
+            {
+                return false;
+            }
+        }
+
+        // Semesters must be sequential with no overlaps
+        for (int i = 1; i < currentFiscalYear.Semesters.Count; i++)
+        {
+            if (currentFiscalYear.Semesters[i].StartDate <= currentFiscalYear.Semesters[i - 1].EndDate)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+    private async Task Delete(int id)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
+            new object[] { "Are you sure you want to delete this fiscal year?" });
+
+        if (!confirmed) return;
+
+        isLoading = true;
+        statusMessage = string.Empty;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.DeleteAsync(baseUrl + $"Academic/{id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                statusMessage = "Fiscal year deleted successfully!";
+                isError = false;
+                await LoadFiscalYears();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                statusMessage = $"Error deleting fiscal year: {response.StatusCode} - {errorContent}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error deleting fiscal year: {ex.Message}";
+            isError = true;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task UpdateStatuses()
+    {
+        isLoading = true;
+        statusMessage = string.Empty;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PostAsync(baseUrl + $"Academic/update-status", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                statusMessage = "Statuses updated successfully!";
+                isError = false;
+                await LoadFiscalYears();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                statusMessage = $"Error updating statuses: {response.StatusCode} - {errorContent}";
+                isError = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error updating statuses: {ex.Message}";
+            isError = true;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void CloseEditModal()
+    {
+        showEditModal = false;
+        currentFiscalYear = new FiscalYearDto();
+    }
+
+    public class FiscalYearDto
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Name is required")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Start date is required")]
+        public DateTime StartDate { get; set; } = DateTime.Today;
+
+        [Required(ErrorMessage = "End date is required")]
+        public DateTime EndDate { get; set; } = DateTime.Today.AddYears(1);
+
+        public FiscalYearStatus Status { get; set; } = FiscalYearStatus.Future;
+
+        public List<SemesterDto> Semesters { get; set; } = new List<SemesterDto>();
+        public bool ShowDetails { get; set; } = false;
+
+        public FiscalYearDto Clone()
+        {
+            return new FiscalYearDto
+                {
+                    Id = Id,
+                    Name = Name,
+                    StartDate = StartDate,
+                    EndDate = EndDate,
+                    Status = Status,
+                    Semesters = Semesters.Select(s => new SemesterDto
+                    {
+                        Id = s.Id,
+                        Name = s.Name,
+                        StartDate = s.StartDate,
+                        EndDate = s.EndDate,
+                        RegistrationOpen = s.RegistrationOpen,
+                        RegistrationClose = s.RegistrationClose,
+                        WithdrawalDeadline = s.WithdrawalDeadline,
+                        ReadmissionDeadline = s.ReadmissionDeadline
+                    }).ToList()
+                };
+        }
+    }
+
+    public class SemesterDto
+    {
+        [Required(ErrorMessage = "Name is required")]
+        public string Name { get; set; } = "Semester";
+
+        [Required(ErrorMessage = "Start date is required")]
+        public DateTime StartDate { get; set; } = DateTime.Today;
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "End date is required")]
+        public DateTime EndDate { get; set; } = DateTime.Today.AddMonths(4);
+
+        [Required(ErrorMessage = "Registration open date is required")]
+        public DateTime RegistrationOpen { get; set; } = DateTime.Today.AddMonths(-1);
+
+        [Required(ErrorMessage = "Registration close date is required")]
+        public DateTime RegistrationClose { get; set; } = DateTime.Today;
+
+        [Required(ErrorMessage = "Withdrawal deadline is required")]
+        public DateTime WithdrawalDeadline { get; set; } = DateTime.Today.AddMonths(1);
+
+        [Required(ErrorMessage = "Readmission deadline is required")]
+        public DateTime ReadmissionDeadline { get; set; } = DateTime.Today.AddMonths(1);
+    }
+
+    public enum FiscalYearStatus
+    {
+        Future,
+        Open,
+        Closed
+    }
+
+    public class ApiItemResponse<T>
+    {
+        public List<T> Data { get; set; } = new List<T>();
+        public Meta Meta { get; set; } = new Meta();
+    }
+
+    public class ApiDetailResponse<T>
+    {
+        public T? Data { get; set; }
+    }
+
+    public class Meta
+    {
+        public Pagination Pagination { get; set; } = new Pagination();
+    }
+
+    public class Pagination
+    {
+        public int PageNumber { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+        public int TotalCount { get; set; } = 0;
+        public int TotalPages { get; set; } = 1;
+    }
+
+    public class ResultMessageDto
+    {
+        public string Message { get; set; } = string.Empty;
+        public int Id { get; set; }
+    }
+}

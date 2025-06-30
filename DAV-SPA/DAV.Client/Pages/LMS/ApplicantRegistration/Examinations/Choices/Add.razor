@@ -1,0 +1,81 @@
+﻿ @page "/lms/applicant-registration/examinations/choices/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.Examination
+@using global::Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<div class="form-group">
+		<label class="form-label">
+			TextQuestion
+		</label>
+		<InputText @bind-Value="Model!.Text" class="form-control" placeholder="Enter choices text...." />
+		@* <small class="form-text text-muted">Enter a proper type.</small> *@
+	</div>
+	<hr />
+	<div class="form-group">
+		<a href="/lms/applicant-registration/examinations/choices" type="button" class="btn btn-primary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public Choice? Model { get; set; }
+
+	private ResultMessage? resultMessage;
+
+	protected override void OnInitialized()
+	{
+		Model ??= new Choice
+			{
+				Text = string.Empty,
+
+			};
+	}
+	private async void Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + "choice", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			var msg = new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					//HelpText = $"{DateTime.Now}",
+					Message = resultMessage!.Message,
+				};
+			ToastService.Notify(msg);
+		}
+		NavManager.NavigateTo("/lms/applicant-registration/examinations/choices");
+	}
+}

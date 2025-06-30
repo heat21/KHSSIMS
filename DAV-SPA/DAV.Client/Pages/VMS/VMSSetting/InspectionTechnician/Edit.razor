@@ -1,0 +1,142 @@
+﻿@page "/VMS/VMSSetting/inspection-technician/edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label">FullName:</label>
+            <InputText @bind-Value="Model!.FullName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.FullName)" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">FullName Local:</label>
+            <InputText @bind-Value="Model!.FullNameLocal" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.FullNameLocal)" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label"> @localizer["Address"]:</label>
+            <InputText @bind-Value="Model!.Address" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Address)" />
+        </div>
+        <div class="form-group col-md-6">
+            <label class="form-label">@localizer["PhoneNumber"]:</label>
+            <InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.PhoneNumber)" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="form-group col-md-6">
+            <label class="form-label fw-bold fs-6">@localizer["Gender"]:</label>
+            <InputSelect @bind-Value="Model!.Gender" class="form-select me-2">
+                @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                {
+                    <option value="@gender">@gender.ToString()</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => Model.Gender)" />
+        </div>
+        <div class="col col-6">
+            <div class="form-group">
+                <label class="form-label">@localizer["Institutions"]:</label>
+                <InputSelect @bind-Value="Model!.InspectionInstitutionId" class="form-select me-2">
+                    <option value="">Select @localizer["Institution"]</option>
+                    @foreach (var institution in institutions!)
+                    {
+                        <option value="@institution!.InspectionInstitutionId">@institution!.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.InspectionInstitutionId)" />
+            </div>
+        </div>
+    </div>
+    <br />
+    <div class="form-group mt-3">
+        <a href="/VMS/VMSSetting/inspection-technician" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    InspectionTechnician? Model { get; set; }
+    List<InspectionInstitution>? institutions = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new InspectionTechnician
+            {
+                FullName = string.Empty,
+                FullNameLocal = string.Empty,
+                PhoneNumber = string.Empty,
+                Address = string.Empty,
+                Gender = 0
+            };
+
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Fetch institutions data
+        var institutionResponse = await Http.GetAsync($"{baseUrl}inspection-institution/list");
+        if (institutionResponse.IsSuccessStatusCode)
+        {
+            institutions = await institutionResponse.Content.ReadFromJsonAsync<List<InspectionInstitution>>();
+        }
+
+        // Fetch technician data for editing
+        var technicianResponse = await Http.GetAsync($"{baseUrl}inspection-technician/{Id}");
+        if (technicianResponse.IsSuccessStatusCode)
+        {
+            var detailResponse = await technicianResponse.Content.ReadFromJsonAsync<ApiDetailResponse<InspectionTechnician>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = technicianResponse.ReasonPhrase
+                });
+        }
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync($"{baseUrl}inspection-technician", Model);
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "Inspection Technician updated successfully!"
+                });
+
+            NavManager.NavigateTo("/VMS/VMSSetting/inspection-technician");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+}

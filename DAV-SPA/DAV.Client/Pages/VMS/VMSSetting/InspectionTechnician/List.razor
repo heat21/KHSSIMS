@@ -1,0 +1,101 @@
+﻿@page "/VMS/VMSSetting/inspection-technician"
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+
+<PageTitle> @localizer["Inspection"] @localizer["Technician"] </PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Inspection"] @localizer["Technician"] </h5><hr />
+    <a href="/VMS/VMSSetting/inspection-technician/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="FullName">@localizer["FullName"]</option>
+        <option value="Address">@localizer["Adress"]</option>
+     
+    </select>
+    <i class="fa fa-search me-2"></i>
+    <input type="search" class="form-control flex-grow-1" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search..."]" />
+</div>
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => c.FullName)" Sortable="true" Title="@localizer["FullName"]" />
+        <PropertyColumn Property="@(c => c.Gender)" Sortable="true" Title="@localizer["Gender"]" />
+        <PropertyColumn Property="@(c => c.Address)" Sortable="true" Title="@localizer["Address"]" />
+        <TemplateColumn>
+            <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+@*             <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@        </TemplateColumn>
+    </QuickGrid>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<InspectionTechnician> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<InspectionTechnician>? apiItemResponse;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "FullName";
+
+
+    IQueryable<InspectionTechnician>? FilteredItems => apiItemResponse?
+        .Where(x => x.FullName.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase))
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<InspectionTechnician>>(baseUrl + "inspection-technician/list");
+    }
+
+    void Edit(InspectionTechnician item)
+    {
+        NavManager.NavigateTo($"/VMS/VMSSetting/inspection-technician/edit/{item.InspectionTechnicianId}");
+    }
+
+    async Task Delete(InspectionTechnician item)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete the country made with Name {item.FullName}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"inspection-technician?id={item.InspectionTechnicianId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

@@ -1,0 +1,11 @@
+﻿@inject NavigationManager UriHelper
+@code {
+    [Parameter]
+    public string ReturnUrl { get; set; } = string.Empty;
+    protected override void OnInitialized()
+    {
+        //UriHelper.NavigateTo("login");
+        var encodedReturnUrl = Uri.EscapeDataString(ReturnUrl);
+        UriHelper.NavigateTo($"/login?returnUrl={encodedReturnUrl}");
+    }
+}

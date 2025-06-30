@@ -1,0 +1,565 @@
+﻿@page "/lms/applicant-registration/examinations/question-display/{id}"
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using BlazorBootstrap
+@inject NavigationManager NavManager
+@inject ILogger<QuestionDisplay> Logger
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@inject IJSRuntime JsRuntime
+
+<EditForm Model="@Model" OnValidSubmit="NextQuestion">
+    <AntiforgeryToken />
+
+    <!-- Fixed Header -->
+    <div class="fixed-header">
+        <div class="header-content">
+            <div class="form-control w-100">
+                <div class="d-flex flex-wrap">
+                    <img src="@($"{serverUrl}{ProfilePicture}")"
+                         width="150px" height="150px"
+                         class="img-fluid img-thumbnail"
+                         style="border-radius: 15%; margin-right: 20px;" />
+
+                    <div class="flex-grow-1" style="font-size: 0.8em;">
+                        <div class="text-center mb-2" style="font-size: 1.2em; color: forestgreen; font-weight: bold;">
+                            <p>
+                                <span class="@(ExamType == ThoeryExamType.TrialExam ? "trial-exam" : "real-exam")">
+                                    @(ExamType == ThoeryExamType.TrialExam ? @localizer["TrialExam"] : @localizer["RealExam"])
+                                </span>
+                                @localizer["Timeremaining"]: @TimeRemainingString
+                            </p>
+                        </div>
+
+                        @if (TimeRemainingInSeconds <= 0)
+                        {
+                            <div class="blinking-text text-center mb-3" style="color: red; font-size: 1.1em; font-weight: bold;">
+                                <h2>You have finished your time , please submit!</h2>
+                            </div>
+                        }
+                        else if (TimeRemainingInSeconds <= 300)
+                        {
+                            <div class="blinking-text text-center mb-3" style="color: red; font-size: 1.1em; font-weight: bold;">
+                                <p>@localizer["WarningLessthan5minutesremainingpleasesubmit"]!</p>
+                            </div>
+                        }
+
+                        <div>
+                            <p class="mb-1" style="font-size: 0.9em;"><strong>@localizer["RegistrationNumber"]:</strong> @ApplicantIdGenerate(RegistrationNumber)</p>
+                            <p class="mb-1" style="font-size: 0.9em;"><strong>@localizer["FullName"]:</strong> @FullName</p>
+                            <p class="mb-1" style="font-size: 0.9em;"><strong>@localizer["License"] @localizer["Type"]:</strong> @LicenseType</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scrollable Content -->
+    <div class="scrollable-content">
+        <div class="content-wrapper">
+            <!-- Question Section -->
+            <div class="question-section">
+                <p class="question-text">
+                    @(currentQuestionIndex + 1). @Model?.TextQuestion
+                </p>
+                @if (Model?.QuestionImge != null && Model.QuestionImge.Length > 0)
+                {
+                    <img src="data:image/png;base64,@Convert.ToBase64String(Model.QuestionImge)"
+                         class="question-image" />
+                }
+            </div>
+
+            <!-- Choices Section -->
+            <InputRadioGroup @bind-Value="Model.UserAnswer" class="choices-container">
+                @foreach (var choice in Model.Choices)
+                {
+                    <div class="form-check choice-item">
+                        <InputRadio Value="@choice.ChoiceId"
+                                    class="form-check-input"
+                                    id="@($"choice_{choice.ChoiceId}")" />
+                        <label class="form-check-label" for="@($"choice_{choice.ChoiceId}")">
+                            <!-- Choice content -->
+                            @if (choice.IsChoice1Image == true && choice.Choice1Image != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(choice.Choice1Image)"
+                                     class="choice-image" />
+                            }
+                            @if (!string.IsNullOrEmpty(choice.Choice1Text))
+                            {
+                                @choice.Choice1Text
+                            }
+                            @if (choice.IsChoice2Image == true && choice.Choice2Image != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(choice.Choice2Image)" alt="Choice 2 Image" class="choice-image" style="max-width: 100%; height: auto;" />
+                            }
+                            @if (!string.IsNullOrEmpty(choice.Choice2Text))
+                            {
+                                @choice.Choice2Text
+                            }
+                            @if (choice.IsChoice3Image == true && choice.Choice3Image != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(choice.Choice3Image)" alt="Choice 3 Image" class="choice-image" style="max-width: 100%; height: auto;" />
+                            }
+                            @if (!string.IsNullOrEmpty(choice.Choice3Text))
+                            {
+                                @choice.Choice3Text
+                            }
+                            @if (choice.IsChoice4Image == true && choice.Choice4Image != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(choice.Choice4Image)" alt="Choice 4 Image" class="choice-image" style="max-width: 100%; height: auto;" />
+                            }
+                            @if (!string.IsNullOrEmpty(choice.Choice4Text))
+                            {
+                                @choice.Choice4Text
+                            }
+                            @if (choice.IsChoice5Image == true && choice.Choice5Image != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(choice.Choice5Image)" alt="Choice 5 Image" class="choice-image" style="max-width: 100%; height: auto;" />
+                            }
+                            @if (!string.IsNullOrEmpty(choice.Choice5Text))
+                            {
+                                @choice.Choice5Text
+                            }
+                        </label>
+                    </div>
+                }
+            </InputRadioGroup>
+
+
+            <!-- Scrollable Buttons -->
+            <div class="scrollable-buttons">
+                @if (TimeRemainingInSeconds > 0)
+                {
+                    <button class="btn btn-primary" @onclick="PreviousQuestion" disabled="@IsFirstQuestion">
+                        <i class="fa fa-arrow-left"></i>  @localizer["Back"]
+                    </button>
+                    <button class="btn btn-primary" @onclick="NextQuestion" disabled="@(isProcessing)">
+                        <i class="fa fa-arrow-right"></i>
+                        @(IsLastQuestion ? @localizer["Next"] : @localizer["Next"])
+                    </button>
+                }
+                @if (IsLastQuestion || TimeRemainingInSeconds <= 0)
+                {
+                    <button class="btn btn-success" @onclick="SubmitExam" disabled="@(isProcessing)">
+                        <i class="fa fa-check"></i> @localizer["Submit"]
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+<style>
+    /* Fixed Header */
+    .fixed-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        z-index: 1000;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding-left: 30px; /* Match scrollable content's left padding */
+    }
+
+    .header-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 15px 30px 15px 0; /* Adjust right padding to maintain total width */
+    }
+
+    /* Scrollable Content */
+    .scrollable-content {
+        margin-top: 220px; /* Header height */
+        height: calc(100vh - 240px);
+        overflow-y: auto;
+        padding-left: 30px; /* Add matching left padding */
+    }
+
+    .content-wrapper {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 30px 50px 30px; /* Bottom padding for button space */
+    }
+
+    /* Question Styling */
+    .question-section {
+        margin-bottom: 30px;
+    }
+
+    .question-text {
+        font-weight: bold;
+        font-size: 28px;
+        margin-bottom: 20px;
+    }
+
+    .question-image {
+        max-width: 100%;
+        height: auto;
+        margin-bottom: 20px;
+    }
+
+    /* Choices Styling */
+    .choices-container {
+        margin-bottom: 40px;
+    }
+
+    .choice-item {
+        margin-bottom: 25px;
+        padding-left: 35px;
+    }
+
+    .form-check-input {
+        width: 25px;
+        height: 25px;
+        margin-top: 0.3rem;
+        margin-left: -35px;
+    }
+
+    .form-check-label {
+        font-weight: bold;
+        font-size: 25px;
+        display: block;
+        margin-left: 10px;
+    }
+
+    .choice-image {
+        max-width: 100%;
+        height: auto;
+        margin: 10px 0;
+    }
+
+    /* Buttons Styling */
+    .scrollable-buttons {
+        text-align: center;
+        padding: 30px 0;
+        margin-top: 20px;
+        border-top: 1px solid #ddd;
+    }
+
+    .btn {
+        margin: 0 15px;
+        padding: 12px 35px;
+        font-size: 18px;
+        min-width: 150px;
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 768px) {
+        .header-content,
+        .content-wrapper {
+            padding: 15px;
+            max-width: 100%;
+        }
+
+        .scrollable-content {
+            margin-top: 180px;
+            height: calc(100vh - 200px);
+        }
+
+        .question-text {
+            font-size: 22px;
+        }
+
+        .form-check-label {
+            font-size: 20px;
+        }
+
+        .btn {
+            margin: 10px;
+            width: 100%;
+        }
+    }
+</style>
+
+
+
+
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    private ExamQuestionDto Model { get; set; } = new ExamQuestionDto();
+    private int currentQuestionIndex = 0;
+    private ResultMessage? resultMessage;
+    private List<ExamQuestionDto> Questions { get; set; } = new List<ExamQuestionDto>(); // Define your list of questions
+    private List<Question>? questions = new List<Question>(); // Define your list of questions
+    ExamAnswerDto questionAnswers = new ExamAnswerDto();
+    ExamResultDto examResults = new ExamResultDto();
+    private bool showExamResult = false;
+    private BlazorBootstrap.Modal examResultModal;
+    private bool isProcessing = false;
+
+    // Placeholder data
+    private string serverUrl = "";
+    private string ProfilePicture { get; set; } = "https://via.placeholder.com/150"; // Placeholder profile picture URL
+    private int RegistrationNumber { get; set; } = 0;
+    private string FullName { get; set; } = "John Doe";
+    private string LicenseType { get; set; } = "Auto";
+    private string NextButtonText { get; set; } = "Next"; // Example Next button text
+    private int TimeRemainingInSeconds { get; set; } = 300; // 5 minutes timer
+    private string TimeRemainingString => $"{TimeRemainingInSeconds / 60:D2}:{TimeRemainingInSeconds % 60:D2}";
+    private ThoeryExamType ExamType { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Initialize your list of questions here
+        await GetApplicantProfile();
+        await FetchQuestionApi();
+        await LoadQuestion();
+        await StartTimer();
+        var baseUrl = Configuration["BaseApiUrl"];
+        serverUrl = baseUrl.Replace("api/", "");
+
+    }
+
+
+
+    private async Task GetApplicantProfile()
+    {
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            serverUrl = baseUrl.Replace("api/", "");
+            var response = await Http.GetAsync(baseUrl + $"exam-start/applicant-profile-exam/{id}");
+            response.EnsureSuccessStatusCode(); // Throw on error response
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApplicantProfile>();
+            LicenseType = detailResponse.LicenseType;
+            FullName = detailResponse.FullName;
+            ProfilePicture = detailResponse.ApplicantPhoto;
+            RegistrationNumber = detailResponse.ApplicantId;
+            TimeRemainingInSeconds = detailResponse.TimeDurationInMinute * 60;
+            ExamType = detailResponse.ThoeryExamType;
+            if (detailResponse.ThoeryExamType == ThoeryExamType.TrialExam)
+            {
+                TimeRemainingInSeconds = 10 * 60;
+            }
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading data: {ex.Message}");
+            // Handle error loading data, e.g., show error message to the user
+        }
+
+    }
+
+    private async Task FetchQuestionApi()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+
+            var response = await Http.GetAsync(baseUrl + $"exam-question/{id}");
+            response.EnsureSuccessStatusCode(); // Throw on error response
+            var detailResponse = await response.Content.ReadFromJsonAsync<List<ExamQuestionDto>>();
+            Questions = detailResponse;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading data: {ex.Message}");
+            // Handle error loading data, e.g., show error message to the user
+        }
+    }
+
+    private async Task LoadQuestion()
+    {
+        if (currentQuestionIndex >= 0 && currentQuestionIndex < Questions.Count)
+        {
+            Model = Questions[currentQuestionIndex];
+        }
+    }
+
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+
+    // private async Task NextOrSubmitQuestion()
+    // {
+    //     if (IsLastQuestion)
+    //     {
+    //         await SubmitCurrentQuestion();
+    //     }
+    //     else
+    //     {
+    //         await NextQuestion();
+    //     }
+    // }
+    private async Task NextQuestion()
+    {
+        if (isProcessing)
+        {
+            return;
+        }
+
+        try
+        {
+            isProcessing = true;
+
+            await AnswerCurrentQuestion();
+
+            // If it's the last question, loop back to the first one
+            if (currentQuestionIndex < Questions.Count - 1)
+            {
+                currentQuestionIndex++;
+            }
+            else
+            {
+                // Loop back to the first question
+                currentQuestionIndex = 0;
+            }
+
+            await LoadQuestion();
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task SubmitExam()
+    {
+        if (isProcessing)
+        {
+            return;
+        }
+
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", new object[] { "Are you sure you want to submit your exam?" });
+
+
+        if (confirmed)
+        {
+            try
+            {
+                isProcessing = true;
+                await AnswerCurrentQuestion();//added to cover last question
+                await FinishExam();
+            }
+            finally
+            {
+                isProcessing = false;
+            }
+        }
+    }
+
+
+    private async Task AnswerCurrentQuestion()
+    {
+        questionAnswers.ExamDetailId = Model.ExamDetailId;
+        questionAnswers.UserAnswer = Model.UserAnswer;
+        questionAnswers.Minutes = TimeRemainingInSeconds / 60;
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsJsonAsync(baseUrl + "exam-start/answer-question", questionAnswers);
+            if (response.IsSuccessStatusCode)
+            {
+
+                //  ToastService.Notify(new ToastMessage
+                //      {
+                //          Type = ToastType.Success,
+                //          Title = "Answer  Successfuly",
+                //          Message = "",
+
+                // });
+
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase ?? "An error occurred"
+                    });
+                // NavManager.NavigateTo("/lms/applicant-registration/examinations/exam-result/{examId}");
+            }
+        } // Throw on error response
+
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error submitting answer: {ex.Message}");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Error while Submitting Question"
+                });
+            // Handle error submitting answer, e.g., show error message to the user
+        }
+    }
+
+    private async Task FinishExam()
+    {
+        questionAnswers.ExamDetailId = Model.ExamDetailId;
+        questionAnswers.UserAnswer = Model.UserAnswer;
+        questionAnswers.Minutes = TimeRemainingInSeconds / 60;
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsJsonAsync(baseUrl + "exam-start/finish-exam", questionAnswers);
+            if (response.IsSuccessStatusCode)
+            {
+                examResults = await response.Content.ReadFromJsonAsync<ExamResultDto>();
+                NavManager.NavigateTo($"/lms/applicant-registration/examinations/exam-result/{examResults.ExamId}");
+            }
+            else
+            {
+                Console.WriteLine("no result found");
+            }
+        } // Throw on error response
+
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error submitting answer: {ex.Message}");
+            // Handle error submitting answer, e.g., show error message to the user
+        }
+    }
+    private void ShowExamResult(bool isPassed)
+    {
+        examResults.IsPassed = isPassed;
+        showExamResult = true;
+        examResultModal.ShowAsync();
+    }
+
+    private void CloseExamResultPopup()
+    {
+        showExamResult = false;
+    }
+
+    private async Task PreviousQuestion()
+    {
+        if (currentQuestionIndex > 0)
+        {
+            currentQuestionIndex--;
+            await LoadQuestion();
+        }
+        // else
+        // {
+        //     currentQuestionIndex = Questions.Count - 1; // Loop back to the last question
+        // }
+    }
+
+    private bool IsFirstQuestion => currentQuestionIndex == 0;
+    private bool IsLastQuestion => currentQuestionIndex == Questions.Count - 1;
+
+    private async Task StartTimer()
+    {
+        while (TimeRemainingInSeconds > 0)
+        {
+            await Task.Delay(1000); // Wait for 1 second
+            TimeRemainingInSeconds--;
+            StateHasChanged(); // Update the UI
+        }
+
+        //  await FinishExam(); //comment to check better
+
+    }
+}

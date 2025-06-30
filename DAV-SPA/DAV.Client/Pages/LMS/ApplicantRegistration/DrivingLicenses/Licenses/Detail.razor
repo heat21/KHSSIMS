@@ -1,0 +1,1151 @@
+﻿@page "/lms/applicant-registration/driving-licenses/licenses/detail/{id:int}"
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using Microsoft.Extensions.Configuration
+@using Microsoft.AspNetCore.Components.Forms
+@using System.Net
+@inject IConfiguration Configuration
+@inject IJSRuntime JsRuntime
+@inject IJSRuntime JS
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject NavigationManager NavManager
+
+<PageTitle>License Detail</PageTitle>
+
+
+
+
+
+
+@if (Model == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="card mt-4">
+		<div class="card-header">
+			<div style="display: flex; flex-direction:row; justify-content: space-between;">
+				<h5>License Detail</h5>
+				<div>
+					<button class="btn btn-primary" @onclick="Back">
+						<i class="fa fa-arrow-left"></i> Back
+					</button>
+					<a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=License Payment&paymentCategory=2&paymentSubCategory=200&paymentSubCategoryDesc=New License&registrationNumber=@($"D{Model?.LicenseId:D7}")&serviceNumber=@($"D{Model?.LicenseId:D7}")&sourceId=@Model?.LicenseId&subSourceId=@Model?.LicenseId&reference=@($"D{Model?.LicenseId:D7}-{Model?.FirstName} {Model?.MiddleName} {Model?.LastName}")&returnUrl=@($"{NavManager?.Uri}")&applicableDateFrom=@($"{Model?.IssueDate:yyyy-MM-dd}")&applicableDateTo=@($"{Model?.ExpirationDate:yyyy-MM-dd}")"
+					   class="btn btn-primary @(Model.IsInjuncted ? "disabled" : "")"
+					   target="_blank">
+						<i class="fa fa-money-bill"></i>Add Payment
+					</a>
+					<a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+				</div>
+			</div>
+		</div>
+		<EditForm Model="Model" OnValidSubmit="HandlePhotoSubmit">
+
+			<!-- Photo Upload Section -->
+			<div class="row justify-content-center">
+				<div class="col col-12 text-center">
+					<label class="form-label">@localizer["Profile"] @localizer["Photo"]:</label>
+
+					<!-- Display the image or a placeholder -->
+					@if (!string.IsNullOrEmpty(Model.Photo))
+					{
+						<div class="mb-3">
+							<img src="@($"{serverUrl}{Model.Photo}")" width="100" height="150" class="float-left img-fluid img-thumbnail" style="border-radius: 15%;" />
+						</div>
+					}
+					else
+					{
+						<div class="mb-3">
+							<img src="placeholder-image.png" alt="No Profile Picture" class="img-fluid rounded" style="max-width: 150px; height: auto;" />
+						</div>
+					}
+
+					<!-- File input for photo upload -->
+					<div class="mb-3 flex-row">
+						<div class="form-group">
+							<InputFile OnChange="OnInputFileChangeImage" class="file-input" />
+							<button type="submit" class="btn btn-primary">Upload Photo</button>
+						</div>
+					</div>
+
+					<!-- Submit button for uploading the photo -->
+
+				</div>
+			</div>
+
+		</EditForm>
+		<div class="card-body">
+
+
+			<hr />
+			<div class="row">
+				<!-- Applicant Photo -->
+				<div class="col-md-12 text-center mb-3">
+					@if (applicants.FirstOrDefault(w => w.ApplicantId == Model.ApplicantId)?.ApplicantPhoto != null)
+					{
+						@* var photo = applicants.FirstOrDefault(w => w.ApplicantId == Model.ApplicantId)?.ApplicantPhoto;
+                        <img src="@($"{photo}")" alt="Applicant Photo" style="width:150px;height:150px;" /> *@
+					}
+					else
+					{
+						<span>No photo available</span>
+					}
+				</div>
+			</div>
+
+			<div class="row">
+				<!-- First Column -->
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+							<tr>
+								<th>License Id</th>
+								<td>@Model.LicenseId</td>
+							</tr>
+							<tr>
+								<th>Applicant Id</th>
+								<td>@Model.ApplicantId</td>
+							</tr>
+							<tr>
+								<th>@localizer["FirstName"] (Local)</th>
+								<td>@Model.FirstName</td>
+							</tr>
+							<tr>
+								<th> @localizer["FirstName"]  (English)</th>
+								<td>@Model.FirstNameEnglish</td>
+							</tr>
+							<tr>
+								<th>@localizer["MiddleName"]  (Local)</th>
+								<td>@Model.MiddleName</td>
+							</tr>
+							<tr>
+								<th>@localizer["MiddleName"] (English)</th>
+								<td>@Model.MiddleNameEnglish</td>
+							</tr>
+							<tr>
+								<th>@localizer["LastName"] (Local)</th>
+								<td>@Model.LastName</td>
+							</tr>
+							<tr>
+								<th>@localizer["LastName"] (English)</th>
+								<td>@Model.LastNameEnglish</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<!-- Second Column -->
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+							<tr>
+								<th>@localizer["PhoneNumber"]</th>
+								<td>@Model.PhoneNumber</td>
+							</tr>
+							<tr>
+								<th>@localizer["License"] @localizer["Type"]</th>
+								<td>@licenseTypes.FirstOrDefault(z => z.LicenseTypeId == Model.LicenseTypeId)?.Name</td>
+
+							</tr>
+							<tr>
+								<th> @localizer["License"]@localizer["Level"] </th>
+								<td>@licenseLevels.FirstOrDefault(z => z.LicenseLevelId == Model.LicenseLevelId)?.Name</td>
+							</tr>
+							<tr>
+								<th> @localizer["Region"]</th>
+								<td>@regions.FirstOrDefault(r => r.RegionId == Model.RegionId)?.LocalLanguageDescription</td>
+							</tr>
+							<tr>
+								<th>@localizer["Zone"]</th>
+								<td>@zones.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.LocalLanguageDescription</td>
+							</tr>
+							<tr>
+								<th>@localizer["Wereda"]</th>
+								<td>@weredas.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.LocalLanguageDescription</td>
+							</tr>
+							<tr>
+								<th>@localizer["Kebele"]</th>
+								<td>@Model.KebeleName</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<!-- Third Column -->
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+							<tr>
+								<th> @localizer["SupplierPlace"]</th>
+								<td>@Model.SupplierPlace</td>
+							</tr>
+							<tr>
+								<th> @localizer["BirthDate"]</th>
+								<td>@Model.BirthDate.ToString("yyyy-MM-dd")</td>
+							</tr>
+							<tr>
+								<th>@localizer["BirthPlace"]</th>
+								@*    <td>@Model.BirthPlace</td> *@
+							</tr>
+							<tr>
+								<th> @localizer["Gender"]</th>
+								<td>@Model.Gender.ToString()</td>
+							</tr>
+							<tr>
+								<th> @localizer["Issue"]@localizer["Date"]</th>
+								<td>@Model.IssueDay/@Model.IssueMonth/@Model.IssueYear</td>
+							</tr>
+							<tr>
+								<th> @localizer["Expiration"]@localizer["Date"]</th>
+								<td>@Model.ExpirationDay/@Model.ExpirationMonth/@Model.ExpirationYear</td>
+							</tr>
+							<tr>
+								<th>@localizer["Last"] @localizer["Given"] @localizer["Date"]</th>
+								<td>
+									@(Model.LastGivenDay.HasValue && Model.LastGivenMonth.HasValue && Model.LastGivenYear.HasValue
+																? $"{Model.LastGivenDay}/{Model.LastGivenMonth}/{Model.LastGivenYear}"
+																: "-")
+								</td>
+							</tr>
+							<tr>
+								<th>@localizer["Last"] @localizer["Renewal"] @localizer["Date"]</th>
+								<td>
+									@(Model.LastRenewalDay.HasValue && Model.LastRenewalMonth.HasValue && Model.LastRenewalYear.HasValue
+																? $"{Model.LastRenewalDay}/{Model.LastRenewalMonth}/{Model.LastRenewalYear}"
+																: "-")
+								</td>
+							</tr>
+
+						</tbody>
+					</table>
+				</div>
+				<EditForm Model="AddLicenseModel" OnValidSubmit="Submit">
+					<DataAnnotationsValidator />
+					<ValidationSummary />
+					<div class="row">
+					<!-- License Type Selection -->
+					<div class="col col-3">
+						<div class="form-group">
+							<label class="form-label">@localizer["License"] @localizer["Type"]:</label>
+							<InputSelect @bind-Value="AddLicenseModel!.LicenseTypeId" class="form-select me-2">
+								<option value="">Select @localizer["License"]:</option>
+								@if (AddtionallicenseTypes != null)
+								{
+									@foreach (var licensetype in AddtionallicenseTypes)
+									{
+										<option value="@licensetype!.LicenseTypeId">@licensetype!.Name</option>
+									}
+								}
+							</InputSelect>
+							<ValidationMessage For="@(() => AddLicenseModel.LicenseTypeId)" />
+						</div>
+					</div>
+					
+       @*  <div class="form-group col-md-4">
+            <label class="form-label">@localizer["IssueDate"]:</label>
+            <div class="d-flex">
+								<InputNumber @bind-Value="AddLicenseModel!.IssueDay" class="form-control" placeholder="" style="width: 33%;" readonly />
+								<InputNumber @bind-Value="AddLicenseModel!.IssueMonth" class="form-control" placeholder="" style="width: 33%;" readonly />
+								<InputNumber @bind-Value="AddLicenseModel!.IssueYear" class="form-control" placeholder="" style="width: 33%;" readonly />
+            </div>
+        </div>
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["ExpirationDate"]:</label>
+            <div class="d-flex">
+								<InputNumber @bind-Value="AddLicenseModel!.ExpirationDay" class="form-control" placeholder="" style="width: 33%;" readonly />
+								<InputNumber @bind-Value="AddLicenseModel!.ExpirationMonth" class="form-control" placeholder="" style="width: 33%;" readonly />
+								<InputNumber @bind-Value="AddLicenseModel!.ExpirationYear" class="form-control" placeholder="" style="width: 33%;" readonly />
+            </div>
+            </div> *@
+            </div>
+					<!-- Submit Button -->
+					<button type="submit" class="btn btn-primary">Add License Type</button>
+
+					<!-- Display Additional License Information -->
+					<h5>Addtional License</h5>
+					@if (AddtionallicenseTypes != null && AddtionallicenseTypes.Any())
+					{
+						<table class="table table-bordered table-striped table-hover table-responsive">
+							<thead>
+								<tr>
+									<th>Additional License</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td>@AddtionallicenseTypes.FirstOrDefault(z => z.LicenseTypeId == AddLicenseModel.LicenseTypeId)?.Name</td>
+									<td>
+										@* Additional actions, if required *@
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					}
+					else
+					{
+						<p>No License Type found.</p>
+					}
+				</EditForm>
+
+				<!-- License Transfer Form -->
+				<div>
+					<EditForm Model="@Model" OnValidSubmit="TransferSubmit">
+						<AntiforgeryToken />
+						<DataAnnotationsValidator />
+						<ValidationSummary />
+
+						<!-- Transfer Details -->
+						<h5>@localizer["License"]@localizer["Transfer"]</h5>
+
+						<div class="row">
+							<div class="form-group col-md-3">
+								<label class="form-label">@localizer["Country"]:</label>
+								<select @onchange="OnCountryChangeAsync" class="form-control">
+									<option value="">Select Country</option>
+									@foreach (var country in countries!)
+									{
+										<option value="@country.CountryId">@country.CountryLocalLanguageDescription</option>
+									}
+								</select>
+							</div>
+							<div class="col-md-3">
+								<div class="form-group">
+									<label class="form-label">@localizer["Region"]:</label>
+									<select @onchange="OnRegionChangeAsync" class="form-select me-2">
+										<option value="">Select @localizer["Region"]</option>
+										@foreach (var region in regions)
+										{
+											<option value="@region.RegionId">@region.LocalLanguageDescription</option>
+										}
+									</select>
+								</div>
+							</div>
+							<div class="col-md-3">
+								<div class="form-group">
+									<label class="form-label">@localizer["Zone"]:</label>
+									<select @onchange="OnZoneChangeAsync" class="form-select me-2">
+										<option value="">Select @localizer["Zone"]</option>
+										@foreach (var zone in zones)
+										{
+											<option value="@zone.ZoneId">@zone.LocalLanguageDescription</option>
+										}
+									</select>
+								</div>
+							</div>
+
+							<div class="form-group col-md-3">
+
+								<label class="form-label">@localizer["Wereda"]:</label>
+								<select @onchange="OnWeredaChangeAsync" class="form-select me-2">
+									<option value="">Select @localizer["Wereda"]</option>
+									@foreach (var wereda in weredas)
+									{
+										<option value="@wereda.WeredaId">@wereda.LocalLanguageDescription</option>
+									}
+								</select>
+							</div>
+
+
+						</div>
+						<div class="row">
+							<div class="form-group col-md-3">
+								<label class="form-label">@localizer["Kebele"]:</label>
+								<InputText @bind-Value="Model!.KebeleName" class="form-control" placeholder="Enter Kebele" />
+								<ValidationMessage For="@(() => Model.KebeleName)" />
+							</div>
+							<div class="col-md-3">
+								<div class="form-group">
+									<label class="form-label">@localizer["Type"]:</label>
+									<select @bind="Model!.LicenseTypeId" class="form-select me-2">
+										<option value="">Select @localizer["Type"]</option>
+										@foreach (var licenseType in licenseTypes!)
+										{
+											<option value="@licenseType.LicenseTypeId">@licenseType.Name</option>
+										}
+									</select>
+									<ValidationMessage For="@(() => Model.LicenseTypeId)" />
+								</div>
+							</div>
+							<div class="form-group col-md-4">
+								<label class="form-label">@localizer["Transfer"]  @localizer["Date"]</label>
+								<div class="d-flex">
+									<InputNumber @bind-Value="Model.TransferedsDay" class="form-control" placeholder="" style="width: 33%;" />
+									<InputNumber @bind-Value="Model!.TransferedsMonth" class="form-control" placeholder="" style="width: 33%;" />
+									<InputNumber @bind-Value="Model!.TransferedsYear" class="form-control" placeholder="" style="width: 33%;" />
+								</div>
+							</div>
+							<div class="col-md-3 mb-4">
+								<label class="form-label">@localizer["TransferReason"]:</label>
+								<InputText @bind-Value="Model!.TransferedReason" class="form-control" disabled="@IsSubmitted" />
+							</div>
+						</div>
+
+						<!-- Transfer Approval -->
+						<div class="form-group col-md-3">
+							<label class="form-label">@localizer["IsApproved"]</label>
+							<input type="checkbox" @bind="Model!.IsTransfered" class="form-check-input" disabled="@IsSubmitted" />
+						</div>
+
+						<!-- Action Buttons -->
+						<div class="form-group">
+							<a href="/VMS/vehicle-Registration" class="btn btn-secondary">
+								<i class="fa fa-cancel"></i> Cancel
+							</a>
+							<button type="submit" class="btn btn-primary" disabled="@IsSubmitted">
+								<i class="fa fa-check"></i> Save
+							</button>
+						</div>
+					</EditForm>
+				</div>
+
+			</div>
+		</div>
+
+	</div>
+	<EditForm Model="@licenseDocumentAttachmentDto" OnValidSubmit="@HandleValidSubmit">
+		<DataAnnotationsValidator />
+		<ValidationSummary />
+		<div class="row">
+			<div class="form-group col-md-3">
+				<label for="documentType">Document Type:</label>
+				<select id="documentType" class="form-control" @bind="licenseDocumentAttachmentDto.LicenseDocumentType">
+					@foreach (var docType in Enum.GetValues(typeof(LicenseDocumentAttachmentDto.LicenseDocumentTypes)).Cast<LicenseDocumentAttachmentDto.LicenseDocumentTypes>())
+					{
+						<option value="@docType">@docType</option>
+					}
+				</select>
+
+			</div>
+			<div class="form-group col-md-3">
+				<InputText @bind-Value="licenseDocumentAttachmentDto.FileName" placeholder="File Name" hidden />
+				<br />
+				<label class="file-label">
+					<InputFile class="file-input" OnChange="@OnInputFileChange" />
+				</label>
+			</div>
+			<div class="form-group col-md-3">
+				<br />
+				<button type="submit" class="btn btn-primary" @* @onclick="HandleValidSubmit" *@>Upload</button>
+			</div>
+		</div>
+
+		<hr />
+
+		<h5>Attachments</h5>
+		@if (Documents != null && Documents.Any())
+		{
+			<table class="table table-bordered table-striped table-hover table-responsive">
+				<thead>
+					<tr>
+						<th>File Name</th>
+						<th>File Size (bytes)</th>
+						<th>Document Type</th>
+						@* <th>Actions</th> *@
+					</tr>
+				</thead>
+				<tbody>
+					@foreach (var file in Documents)
+					{
+						<tr>
+							<td>@file.FileName</td>
+							<td>@(file.FileSize / (1024 * 1024)) MB</td>
+							<td>@file.LicenseDocumentType</td>
+							@*  <td>@file.ApplicantId</td> *@
+							<td>
+								<button class="btn btn-primary" @onclick="() => DownloadFile(file.FilePath, file.FileName)"><i class="fa fa-cloud-download"></i>Download</button>
+								<button class="btn btn-primary" @onclick="() => OpenFile(file.LicenseDocumentAttachmentId)"><i class="fa fa-file"></i>@localizer["Open"]</button>
+								<button class="btn btn-danger" @onclick="() => DeleteFile(file.LicenseDocumentAttachmentId)"><i class="fa fa-remove"></i>Remove</button>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		}
+		else
+		{
+			<p>No attachments found.</p>
+		}
+	</EditForm>
+
+}
+<Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large">
+
+</Offcanvas>
+@code {
+	[Parameter]
+	public int id { get; set; }
+
+	List<LicenseType>? licenseTypes = new List<LicenseType>();
+	private License? Model { get; set; }
+	public AdditionalLicense AddLicenseModel { get; set; } = new AdditionalLicense();
+	private LicensePhotoDto LicensePhotoDto { get; set; } = new LicensePhotoDto();
+	private List<Country> countries = new();
+	private List<Region> regions = new();
+	private List<Zone> zones = new();
+	private List<Wereda> weredas = new();
+	private List<Kebele> kebeles = new();
+	private List<LicenseLevel> licenseLevels = new();
+	private List<Applicant> applicants = new();
+	List<LicenseType>? AddtionallicenseTypes = new List<LicenseType>();
+	private string serverUrl = "";
+	private Offcanvas PaymentDetailOffCanvas = default!;
+	private ResultMessage? resultMessage;
+	private LicenseType? selectedLicenseType;
+	private bool IsSubmitted = false;
+	private List<AdditionalLicense>? AddlicenseTypes { get; set; } = new List<AdditionalLicense>();
+	private List<LicenseDocumentAttachmentDto> Documents { get; set; } = new List<LicenseDocumentAttachmentDto>();
+	private string selectedFileUrl;
+	private string selectedFileName;
+	//private string serverUrl = "";
+	private LicenseDocumentAttachmentDto licenseDocumentAttachmentDto = new LicenseDocumentAttachmentDto
+		{
+			FileName = string.Empty, // Initialize required properties
+			FilePath = string.Empty,
+			FileSize = 0,
+			ContentType = string.Empty
+		};
+	protected override async Task OnInitializedAsync()
+	{
+		
+		var currentDate = DateTime.Now;
+
+		// Convert to Ethiopic date components for current date
+		var ethiopicYear = XAPI.EthiopicDateTime.GetEthiopicYear(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicDay = XAPI.EthiopicDateTime.GetEthiopicDay(currentDate.Day, currentDate.Month, currentDate.Year);
+
+		// Determine expiration based on registration type
+
+		var expirationDate = currentDate.AddYears(2);
+
+		// Convert to Ethiopic date components for expiration date
+		var ethiopicExpirationYear = XAPI.EthiopicDateTime.GetEthiopicYear(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+		var ethiopicExpirationMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+		var ethiopicExpirationDay = XAPI.EthiopicDateTime.GetEthiopicDay(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+		await LoadData();
+		await LoadLicenseDetails();
+		await LoadAddtionalLicenses();
+		await LoadLicenseTypes();
+	}
+
+	private async Task LoadData()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		serverUrl = baseUrl.Replace("api/", "");
+
+		var tasks = new List<Task>
+		{
+			LoadListDataAsync<List<LicenseType>>($"{baseUrl}license-type/list", data => licenseTypes = data),
+			LoadListDataAsync<List<LicenseLevel>>($"{baseUrl}license-level/list", data => licenseLevels = data),
+			LoadListDataAsync<List<Region>>($"{baseUrl}region/list", data => regions = data),
+			LoadListDataAsync<List<Zone>>($"{baseUrl}zone/list", data => zones = data),
+			 LoadListDataAsync<List<Wereda>>($"{baseUrl}wereda/list", data => weredas = data),
+	@*LoadListDataAsync<List<Applicant>>($"{baseUrl}applicant/list", data => applicants = data), *@
+	@*  LoadListDataAsync<List<LicenseType>>($"{baseUrl}license-type/list", data => AddlicenseTypes = data) *@
+        };
+
+		await Task.WhenAll(tasks);
+	}
+
+	private async Task LoadListDataAsync<T>(string url, Action<T> assignData)
+	{
+		try
+		{
+			var response = await Http.GetAsync(url);
+			if (response.IsSuccessStatusCode)
+			{
+				var data = await response.Content.ReadFromJsonAsync<T>();
+				assignData(data);
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Warning,
+						Title = "Warning",
+						Message = $"Failed to load data from {url}"
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"An error occurred while loading data from {url}: {ex.Message}"
+				});
+		}
+	}
+	@*     private void OnInputFileChangeImage(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        LicensePhotoDto.File = file;
+        LicensePhotoDto.FileName = file.Name;
+        LicensePhotoDto.FileSize = file.Size;
+
+    } *@
+	private async Task LoadLicenseDetails()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		try
+		{
+			var response = await Http.GetAsync($"{baseUrl}license/{id}");
+			if (response.IsSuccessStatusCode)
+			{
+				var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<License>>();
+				Model = detailResponse?.Data;
+				AddLicenseModel.LicenseId = Model.LicenseId;
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Failed to load license details."
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"An error occurred while loading license details: {ex.Message}"
+				});
+		}
+	}
+
+	private async Task LoadLicenseTypes()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "license-type/list");
+		if (response.IsSuccessStatusCode)
+		{
+			AddtionallicenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+		}
+	}
+	@*     private async Task LoadAddtionalLicenses()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"additional-license/list/{Model.LicenseId}");
+            response.EnsureSuccessStatusCode(); // Throw on error response
+            AddlicenseTypes = await response.Content?.ReadFromJsonAsync<List<AdditionalLicense>>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading file attachments: {ex.Message}");
+            // Handle error loading file attachments, e.g., show error message to the user
+        }
+    } *@
+
+	@*     private async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+
+        if (file != null)
+        {
+            if (file.ContentType.StartsWith("image/"))
+            {
+                LicensePhotoDto.File = file;
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "Invalid File",
+                        Message = "Please select a valid image file."
+                    });
+            }
+        }
+    } *@
+	@*     private async Task<bool> IsLicenseTypeAlreadyScheduled(int licensetyId, int examScheduleId)
+    {
+        var existingSchedule = licenseTypes;
+        ?.FirstOrDefault(aes => aes.LicenseTypeId == applicantId && aes.ExamScheduleId == examScheduleId);
+
+        return existingSchedule != null;
+    } *@
+
+	private async Task OnCountryChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.CountryId = int.Parse(e.Value.ToString());
+
+			using var response = await Http.GetAsync(baseUrl + $"Region/list/{Model.CountryId}");
+			if (response.IsSuccessStatusCode)
+			{
+				regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Info,
+						Title = "Data Count",
+						Message = $"Regions in {Model.CountryId} are {regions.Count}"
+					});
+			}
+			StateHasChanged();
+		}
+		else
+		{
+			Model!.CountryId = 0;
+		}
+	}
+
+
+	private async Task OnRegionChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.RegionId = int.Parse(e.Value.ToString());
+			using var response = await Http.GetAsync(baseUrl + $"zone/list/{Model.RegionId}");
+			if (response.IsSuccessStatusCode)
+			{
+				zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+				weredas = new List<Wereda>();
+				kebeles = new List<Kebele>();
+			}
+		}
+	}
+
+	private async Task OnZoneChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.ZoneId = int.Parse(e.Value.ToString());
+			using var response = await Http.GetAsync(baseUrl + $"wereda/list/{Model.ZoneId}");
+			if (response.IsSuccessStatusCode)
+			{
+				weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+				kebeles = new List<Kebele>();
+			}
+		}
+	}
+
+	private async Task OnWeredaChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.WeredaId = int.Parse(e.Value.ToString());
+			using var response = await Http.GetAsync(baseUrl + $"kebele/list/{Model.WeredaId}");
+			if (response.IsSuccessStatusCode)
+			{
+				kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+			}
+		}
+	}
+
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		try
+		{
+			// Check if LicenseTypeId is valid
+			if (AddLicenseModel.LicenseTypeId <= 0) // Assuming LicenseTypeId is an integer
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Please select a valid license type before submitting."
+					});
+				return; // Exit the method to prevent submission
+			}
+
+			// Perform the HTTP POST request to submit the form data
+			using var response = await Http.PostAsJsonAsync(baseUrl + "additional-license", AddLicenseModel);
+
+			if (response.IsSuccessStatusCode)
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage?.Message ?? "Operation completed successfully."
+					});
+
+				// Reload the license data to display it
+				await LoadLicenseDetails(); // Make sure this method reloads the latest data
+				await LoadAddtionalLicenses(); // Make sure this method reloads the latest data
+				await LoadAttachments(); // Make sure this method reloads the latest data
+														// await LoadAddtionalTransferLicenses(); // Make sure this method reloads the latest data
+
+				// Optionally, you can reload the entire page if required:
+				// NavigationManager.NavigateTo(NavigationManager.Uri, forceLoad: true);
+			}
+			else
+			{
+				var errorContent = await response.Content.ReadAsStringAsync();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = response.ReasonPhrase,
+						Message = errorContent
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Exception",
+					Message = ex.Message
+				});
+		}
+	}
+
+
+	// Method to reload the license types from the API
+	private async Task LoadAttachments()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.GetAsync(baseUrl + $"license-document/list/{Model.LicenseId}");
+			response.EnsureSuccessStatusCode(); // Throw on error response
+			Documents = await response.Content.ReadFromJsonAsync<List<LicenseDocumentAttachmentDto>>();
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error loading file attachments: {ex.Message}");
+			// Handle error loading file attachments, e.g., show error message to the user
+		}
+	}
+	private async Task LoadAddtionalLicenses()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var refreshResponse = await Http.GetAsync($"{baseUrl}additional-license/list");
+
+		if (refreshResponse.IsSuccessStatusCode && refreshResponse.Content != null)
+		{
+			AddlicenseTypes = await refreshResponse.Content.ReadFromJsonAsync<List<AdditionalLicense>>();
+		}
+	}
+	private async Task TransferSubmit()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.PutAsJsonAsync(baseUrl + "license", Model);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+
+				// Set IsSubmitted to true after a successful submission
+				IsSubmitted = true;
+
+				// Optionally, you can still navigate
+				NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses");
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Exception during submit: {ex.Message}");
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Exception",
+					Message = ex.Message,
+				});
+		}
+	}
+
+
+	private async Task HandlePhotoSubmit()
+	{
+		if (LicensePhotoDto.File == null || LicensePhotoDto.File.Size == 0)
+		{
+			// Display toast notification if no file is selected or the file is empty
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Warning,
+					Title = "No File Selected",
+					Message = "Please select a valid photo to upload."
+				});
+			return;
+		}
+
+		var baseUrl = Configuration["BaseApiUrl"];
+		var content = new MultipartFormDataContent
+	{
+		{ new StreamContent(LicensePhotoDto.File.OpenReadStream(1024 * 1024 * 5)), "File", LicensePhotoDto.File.Name },
+		{ new StringContent(LicensePhotoDto.LicenseId.ToString()), "LicenseId" }
+	};
+
+		try
+		{
+			var response = await Http.PostAsync($"{baseUrl}license/photo", content);
+
+			if (response.IsSuccessStatusCode)
+			{
+				// Optionally, update the Model.PhotoUrl with the new image URL returned from the API
+				// var updatedLicense = await response.Content.ReadFromJsonAsync<License>();
+				// Model.PhotoUrl = updatedLicense.PhotoUrl;
+
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Success",
+						Message = "Photo uploaded successfully."
+					});
+
+				// Refresh the license details to reflect the updated photo
+				await LoadLicenseDetails();
+			}
+			else
+			{
+				var errorMessage = await response.Content.ReadAsStringAsync();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Upload Failed",
+						Message = $"Failed to upload photo: {errorMessage}"
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"An error occurred during photo upload: {ex.Message}"
+				});
+		}
+	}
+
+
+	private void OnInputFileChangeImage(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+
+		// Set a maximum file size limit (e.g., 5MB = 5242880 bytes)
+		long maxFileSize = 1024 * 1024 * 5; // 5MB
+
+		if (file.Size > maxFileSize)
+		{
+			// Display an error message if file is too large
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Warning,
+					Title = "File Too Large",
+					Message = $"The selected file exceeds the maximum allowed size of {maxFileSize / (1024 * 1024)}MB."
+				});
+
+			return;
+		}
+
+		// Ensure LicenseId is set
+		if (Model != null && Model.LicenseId > 0)
+		{
+			LicensePhotoDto.LicenseId = Model.LicenseId;
+		}
+		else
+		{
+			Console.WriteLine("LicenseId is not set. Please make sure the license exists.");
+			return;
+		}
+
+		// Assign file details
+		LicensePhotoDto.File = file;
+		LicensePhotoDto.FileName = file.Name;
+		LicensePhotoDto.FileSize = file.Size;
+	}
+
+
+	private void Back()
+	{
+		NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses");
+	}
+
+	private async Task ShowPayments()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("PaymentCategory", PaymentCategory.License);
+		parameters.Add("SourceId", id.ToString());
+		await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "License Payment History", parameters: parameters);
+	}
+	private async Task DownloadFile(string filePath, string fileName)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var downloadUrl = $"{baseUrl}license-document/download?filePath={Uri.EscapeDataString(filePath)}";
+		var response = await Http.GetAsync(downloadUrl);
+		response.EnsureSuccessStatusCode();
+		var content = await response.Content.ReadAsByteArrayAsync();
+		await JS.InvokeVoidAsync("downloadFileFromBytes", fileName, content);
+	}
+	private async Task OpenFile(int garageFileAttachmentId)
+	{
+		var baseUrl = Configuration["BaseApiUrl"]; // Get base URL from configuration
+		var fileUrl = $"{baseUrl}license-document/open/{garageFileAttachmentId}"; // Construct the file URL
+
+
+		await JS.InvokeVoidAsync("open", fileUrl, "_blank");
+	}
+	private async Task DeleteFile(int applicantDocumentId)
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.DeleteAsync($"{baseUrl}license-document/{applicantDocumentId}");
+
+			if (!response.IsSuccessStatusCode)
+			{
+				Console.WriteLine($"Failed to delete file: {response.StatusCode}");
+				// Handle specific error cases, e.g., 404 Not Found
+				if (response.StatusCode == HttpStatusCode.NotFound)
+				{
+					Console.WriteLine($"File with ID {applicantDocumentId} not found.");
+				}
+				else
+				{
+					// Handle other HTTP error codes
+				}
+			}
+			else
+			{
+				Console.WriteLine($"File with ID {applicantDocumentId} deleted successfully");
+				// Reload file attachments after successful deletion
+				await LoadAttachments();
+
+				// Refresh the component immediately
+				StateHasChanged();
+				await LoadAttachments();
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error deleting file: {ex.Message}");
+			// Handle general exceptions, e.g., network issues, server errors
+		}
+	}
+	private async void OnInputFileChange(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+
+		// Optional: Validate file size
+		if (file.Size > 1024 * 1024 * 1024) // 1 GB
+		{
+			Console.WriteLine("File size exceeds the 1GB limit.");
+			return;
+		}
+
+		// Read file into a byte array
+		var buffer = new byte[file.Size];
+		using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024); // Limit to 1GB
+		await stream.ReadAsync(buffer);
+
+		// Update DTO
+		licenseDocumentAttachmentDto.File = file;
+		licenseDocumentAttachmentDto.FileName = file.Name;
+		licenseDocumentAttachmentDto.FileSize = file.Size;
+		licenseDocumentAttachmentDto.ContentType = file.ContentType;
+		// applicantDocumentDto.File = file;
+		// applicantDocumentDto.FileName = file.Name;
+		// applicantDocumentDto.FileSize = file.Size;
+		// applicantDocumentDto.ContentType = file.ContentType;
+	}
+	private async Task HandleValidSubmit()
+	{
+		try
+		{
+			// Check if the file already exists in the list of attachments
+			if (Documents.Any(f => f.FileName == licenseDocumentAttachmentDto.FileName))
+			{
+				Console.WriteLine("File already exists in the list. Please choose a different file.");
+				return;
+			}
+			var baseUrl = Configuration["BaseApiUrl"];
+			var content = new MultipartFormDataContent();
+			content.Add(new StreamContent(licenseDocumentAttachmentDto.File.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024)), "file", licenseDocumentAttachmentDto.FileName);
+			content.Add(new StringContent(Model.LicenseId.ToString()), "LicenseId");
+			content.Add(new StringContent(((int)licenseDocumentAttachmentDto.LicenseDocumentType).ToString()), "LicenseDocumentType");
+
+			var response = await Http.PostAsync(baseUrl + "license-document", content);
+			response.EnsureSuccessStatusCode(); // Throw on error response
+
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Success",
+					Message = "File uploaded successfully",
+				});
+			Console.WriteLine($"File uploaded successfully");
+			// Clear the form after successful upload
+			// Clear the form after successful upload
+			licenseDocumentAttachmentDto = new LicenseDocumentAttachmentDto
+				{
+					FileName = string.Empty, // Initialize required properties
+					FilePath = string.Empty,
+					FileSize = 0,
+					ContentType = string.Empty,
+					LicenseDocumentType = LicenseDocumentAttachmentDto.LicenseDocumentTypes.OtherDocuments,
+					File = null,
+					LicenseId = 0
+				};
+
+			var result = await response.Content.ReadFromJsonAsync<dynamic>();
+			await LoadAttachments(); // Reload file attachments after successful upload
+
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Exception during file upload: {ex.Message}");
+			// Handle exception, maybe show a message to the user
+		}
+
+	}
+	public class LicenseDocumentAttachmentDto
+	{
+		public int LicenseDocumentAttachmentId { get; set; }
+		public LicenseDocumentTypes LicenseDocumentType { get; set; }
+		public required string FilePath { get; set; } = string.Empty;
+		public required string FileName { get; set; } = string.Empty;
+		public long FileSize { get; set; } = 0;
+		public string ContentType { get; set; } = string.Empty;
+		public IBrowserFile File { get; set; }
+		public int LicenseId { get; set; }
+
+		public enum LicenseDocumentTypes
+		{
+			Id,
+			EducationalDocuments,
+			OtherDocuments,
+		}
+
+	}
+}

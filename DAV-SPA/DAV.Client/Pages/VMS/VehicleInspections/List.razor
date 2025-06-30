@@ -1,0 +1,456 @@
+﻿@page "/VMS/vehicle-Inspections"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["VehicleInspection"]</h5>
+    <AuthorizeView Roles="@VehicleManagementRoles.VehicleInspection">
+        <a href="/VMS/vehicle-Inspections/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+    </AuthorizeView>
+</div>
+<br />
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+        <option value="VehicleInspectionReason">@localizer["VehicleInspectionReason"]</option>
+        <option value="VehicleInspectionId">@localizer["InspectionNumber"]</option>
+        <option value="ChassisNumber">@localizer["ChassisNumber"]</option>
+        <option value="InspectionDate">@localizer["Date"]</option>
+        <option value="EngineNumber">@localizer["EngineNumber"]</option>
+        <option value="CreatedBy">@localizer["CreatedBy"]</option>
+    </select>
+
+    <i class="fa fa-search"></i>
+
+    @if (selectedSearchAttribute == "InspectionDate")
+    {
+        <InputDate @bind-Value="inspectionDateFilter" placeholder="Select Date..." />
+    }
+    else
+    {
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["SearchVehicle"]..." />
+
+    }
+
+    <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+</div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (showNotFoundMessage)
+{
+    <p class="text-danger fw-bold"><em>Record not found/ሪከርዱ ኣልተገኘም.</em></p>
+}
+else
+{
+    <div class="card" style="overflow:scroll">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            @*             <PropertyColumn Property="@(c => c.VehicleInspectionId)" Sortable="true" Title="@localizer["InspectionNumber"]" />
+ *@            <PropertyColumn Property="@(c => c.CreatedBy)" Sortable="true" Title="@localizer["CreatedBy"]" />
+
+            <PropertyColumn Property="@(c => GetInspectionReason(c.VehicleInspectionReasonId))" Sortable="true" Title="@localizer["InspectionReason"]" />
+            <PropertyColumn Property="@(c => VehcleRegistrationIdGenerate(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" />
+            <PropertyColumn Property="@(c => c.ChassisNumber)" Sortable="true" Title="@localizer["ChassisNumber"]"  />
+            <PropertyColumn Property="@(c => c.EngineNumber)" Sortable="true" Title="@localizer["EngineNumber"]"/>
+            @* <PropertyColumn Property="@(c => c.OrderNumber)" Sortable="true" Title="@localizer["OrderNumber"]"/> *@
+            <PropertyColumn Property="@(c => c.InspectionDate.ToString("MM/dd/yyyy"))" Sortable="true" Title="@localizer["Date"]" />
+
+            <TemplateColumn>
+                @if (!context.IsActive)
+                {
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info-circle"></i></button>
+                }
+                @if (context.IsApproved && context.IsActive)
+                {
+                    <div class="bg-success-subtle">
+                        <button @onclick="@(() => ShowDetail(context))" title="Detail" class="btn btn-link"><i class="fa fa-bars"></i></button>
+                    </div>
+                }
+                else if(!context.IsApproved && context.IsChecked)
+                {
+                    <div class="bg-info-subtle">
+                        <button @onclick="@(() => ShowDetail(context))" title="Detail" class="btn btn-link"><i class="fa fa-bars"></i></button>
+                    </div>
+                }
+                else if(context.IsActive)
+                {
+                    <AuthorizeView Roles="@VehicleManagementRoles.VehicleInspection" Context="VehicleInspectionAuthContext">
+                        <AuthorizeView Roles="@VehicleManagementRoles.InspectionEdit" Context="editContext">
+                            @if (context.IsPrintApproved ==false)
+                            {
+                                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                            }
+                        </AuthorizeView>
+                        <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+                    </AuthorizeView>
+                    
+                    <button @onclick="@(() => ShowDetail(context))" title="Detail" class="btn btn-link"><i class="fa fa-bars"></i></button>
+                }
+
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+
+    <Offcanvas @ref="DetailOffCanvas" Title="Actions" OnHidden="OnDetailHidden" Size="OffcanvasSize.Regular">
+       
+    </Offcanvas>
+
+}
+
+@code {
+    private QuickGrid<VehicleInspection> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private List<VehicleInspection>? apiItemResponse;
+    private List<InspectorRegistration> technicians = new();
+    private List<VehicleInspectionReason> reasons = new();
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+    private string nameFilter = string.Empty;
+    private string selectedSearchAttribute = "VehicleRegistrationId";
+    private Offcanvas DetailOffCanvas = default!;
+    private VehicleInspection? currentInspection;
+    private string? loggedInUserName;
+    private DateTime? inspectionDateFilter;
+    private List<VehicleInspectionReason> Reasons = new List<VehicleInspectionReason>();
+    private bool showNotFoundMessage = false;
+
+
+private IQueryable<VehicleInspection>? FilteredItems =>
+     apiItemResponse?.Where(x =>
+         string.IsNullOrWhiteSpace(nameFilter) // Apply default filter if no search input
+             ? x.CreatedBy == loggedInUserName
+             : selectedSearchAttribute == "InspectionDate" // Check if the search is for InspectionDate
+                 ? x.InspectionDate.Date == inspectionDateFilter?.Date // Compare the date without checking for HasValue
+                 : GetPropertyValue(x, selectedSearchAttribute)?
+                     .ToString().Contains(nameFilter, StringComparison.OrdinalIgnoreCase) ?? false
+     )
+     .AsQueryable();
+    
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            loggedInUserName = user.Identity.Name;
+        }
+        else
+        {
+            loggedInUserName = null;
+            NavManager.NavigateTo("/login");
+        }
+
+        // Always call LoadDefaultData on initialization
+        await LoadDefaultData();
+    }
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<VehicleInspection>>(baseUrl + "Vehicle-Inspection/defaultList");
+        //StateHasChanged();
+
+        using (var response = await Http.GetAsync(baseUrl + "Vehicle-InspectionReason/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                Reasons = await response.Content.ReadFromJsonAsync<List<VehicleInspectionReason>>();
+            }
+        }
+
+    }
+
+    private async Task Search()
+    {
+        // Create the search DTO to include all possible filter values
+        var searchDto = new VehicleRegistrationSearchDto();
+
+        if (!string.IsNullOrEmpty(selectedSearchAttribute))
+        {
+            int regId = 0;
+
+            // Handle validation for VehicleRegistrationId before the switch
+            if (selectedSearchAttribute == "VehicleRegistrationId")
+            {
+                var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+                // Allow "V" at the beginning and digits after
+                if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+                {
+                    nameFilter = trimmed.Substring(1); // Remove the 'V'
+                }
+                else if (!trimmed.All(char.IsDigit))
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Format",
+                            Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+                        });
+                    return;
+                }
+
+                int.TryParse(nameFilter, out regId);
+            }
+
+            // Handling different search attributes
+            switch (selectedSearchAttribute)
+            {
+                case "VehicleRegistrationId":
+                    searchDto.VehicleRegistrationId = regId;
+                    break;
+                case "ChassisNumber":
+                    searchDto.ChassisNumber = nameFilter;
+                    break;
+                case "EngineNumber":
+                    searchDto.EngineNumber = nameFilter;
+                    break;
+                case "CreatedBy":
+                    searchDto.CreatedBy = nameFilter;
+                    break;
+                case "InspectionDate":
+                    if (inspectionDateFilter.HasValue)
+                    {
+                        searchDto.InspectionDate = inspectionDateFilter.Value;
+                    }
+                    break;
+            }
+        }
+
+        // Execute search or default load
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData(); // Perform the search with filters
+        }
+        else
+        {
+            await LoadDefaultData(); // Load default data if no filters are applied
+        }
+    }
+
+
+
+    private async Task LoadData()
+    {
+        showNotFoundMessage = false;
+
+        int regId = 0;
+        if (selectedSearchAttribute == "VehicleRegistrationId")
+        {
+            var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+            if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+            {
+                nameFilter = trimmed.Substring(1); // Remove the 'V'
+            }
+            else if (!trimmed.All(char.IsDigit))
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "Invalid Format",
+                        Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+                    });
+                showNotFoundMessage = true;
+                return;
+            }
+
+            int.TryParse(nameFilter, out regId);
+        }
+
+        var searchDto = new VehicleRegistrationSearchDto
+            {
+                ChassisNumber = selectedSearchAttribute == "ChassisNumber" ? nameFilter : null,
+                EngineNumber = selectedSearchAttribute == "EngineNumber" ? nameFilter : null,
+                CreatedBy = selectedSearchAttribute == "CreatedBy" ? nameFilter : null,
+                VehicleRegistrationId = selectedSearchAttribute == "VehicleRegistrationId" ? regId : (int?)null,
+                InspectionDate = selectedSearchAttribute == "InspectionDate" && inspectionDateFilter.HasValue ? inspectionDateFilter : null
+            };
+
+        var queryString = new QueryStringBuilder(searchDto).ToString();
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Optionally load inspection reasons (can be moved to OnInitialized if not tied to every search)
+        using (var response = await Http.GetAsync(baseUrl + "Vehicle-InspectionReason/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                Reasons = await response.Content.ReadFromJsonAsync<List<VehicleInspectionReason>>();
+            }
+        }
+
+        var fullUrl = $"{baseUrl}Vehicle-Inspection/search{queryString}";
+
+        try
+        {
+            Console.WriteLine("Request URL: " + fullUrl);
+            apiItemResponse = await Http.GetFromJsonAsync<List<VehicleInspection>>(fullUrl);
+
+            if (apiItemResponse == null || !apiItemResponse.Any())
+            {
+                showNotFoundMessage = true;
+            }
+        }
+        catch
+        {
+            showNotFoundMessage = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+    private object? GetPropertyValue(VehicleInspection inspection, string propertyName)
+    {
+        var property = typeof(VehicleInspection).GetProperty(propertyName);
+        return property?.GetValue(inspection);
+    }
+
+    public class QueryStringBuilder
+    {
+        private readonly VehicleRegistrationSearchDto _searchDto;
+        public QueryStringBuilder(VehicleRegistrationSearchDto searchDto) => _searchDto = searchDto;
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+            if (_searchDto.VehicleRegistrationId.HasValue) queryParams.Add($"VehicleRegistrationId={_searchDto.VehicleRegistrationId.Value}");
+            if (!string.IsNullOrEmpty(_searchDto.ChassisNumber)) queryParams.Add($"ChassisNumber={Uri.EscapeDataString(_searchDto.ChassisNumber)}");
+            if (!string.IsNullOrEmpty(_searchDto.EngineNumber)) queryParams.Add($"EngineNumber={Uri.EscapeDataString(_searchDto.EngineNumber)}");
+            if (!string.IsNullOrEmpty(_searchDto.CreatedBy)) queryParams.Add($"CreatedBy={Uri.EscapeDataString(_searchDto.CreatedBy)}");
+
+            if (_searchDto.InspectionDate.HasValue)
+            {
+                queryParams.Add($"InspectionDate={_searchDto.InspectionDate.Value:MM-dd-yyyy}");
+            }
+
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+
+
+
+
+    private void Edit(VehicleInspection p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-Inspections/edit/{p.VehicleInspectionId}");
+    }
+
+    private void print(VehicleInspection p)
+    {
+        if (p != null)
+        {
+            NavManager.NavigateTo($"/VMS/vehicle-Inspections/print/{p.VehicleInspectionId}");
+        }
+    }
+
+    private void Detail(VehicleInspection p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-Inspections/detail/{p.VehicleInspectionId}");
+    }
+
+    private async Task ShowDetail(VehicleInspection inspection)
+    {
+        currentInspection = inspection;
+        var parameters = new Dictionary<string, object>();
+        parameters.Add("Inspection", inspection);
+        await DetailOffCanvas.ShowAsync<InspectionDetailComponent>(title: "Inspection", parameters: parameters);
+    }
+
+
+    private void OnDetailHidden()
+    {
+        // Optional: Reset currentInspection or handle the event when the offcanvas is hidden.
+        currentInspection = null;
+    }
+    string VehcleRegistrationIdGenerate(int Id)
+    {
+        return 'V' + Id.ToString().PadLeft(5, '0');
+    }
+
+    private async Task Delete(VehicleInspection p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.InspectionNumber}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Vehicle-Inspection?id={p.VehicleInspectionId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+
+                apiItemResponse = await Http.GetFromJsonAsync<List<VehicleInspection>>(baseUrl + "Vehicle-Inspection/list");
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+   
+   
+
+    private string GetUserName(int institutionId)
+    {
+        var institution = technicians.FirstOrDefault(i => i.InspectorRegistrationId == institutionId);
+        return institution?.UserName ?? "Unknown";
+    }
+
+    // Updated GetServiceNumber method
+    private object? GetServiceNumber(VehicleInspection inspect, string propertyName)
+    {
+        if (propertyName == "VehicleRegistrationId")
+        {
+            return VehcleRegistrationIdGenerate(inspect.VehicleRegistrationId);
+        }
+        var property = typeof(VehicleInspection).GetProperty(propertyName);
+        return property?.GetValue(inspect);
+    }
+
+    private string GetTechnicianFirstName(int technicianId)
+    {
+        var technician = technicians.FirstOrDefault(t => t.InspectorRegistrationId == technicianId);
+        return technician?.FristName ?? "Unknown";
+    }
+
+    private string GetInspectionReason(int IspectionReasonId)
+    {
+        Console.WriteLine($"Looking for Reason with ID: {IspectionReasonId}");
+        var reason = Reasons.FirstOrDefault(r => r.VehicleInspectionReasonId == IspectionReasonId);
+        Console.WriteLine($"Found Reason: {reason?.LocalLanguageDescription}");
+        return reason?.LocalLanguageDescription ?? "Unknown";
+    }
+
+
+}

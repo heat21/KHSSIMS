@@ -1,0 +1,204 @@
+﻿@page "/Settings/LetterTemplates/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+        
+            Letter Templates Registration
+      
+    </h5>
+    <hr />
+    <br />
+
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article One:</label>
+            <InputText @bind-Value="Model!.ArticleOne" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleOne)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Two:</label>
+            <InputText @bind-Value="Model!.ArticleTwo" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleTwo)" />
+        </div>
+    </div>
+    <br />
+       <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Three:</label>
+            <InputText @bind-Value="Model!.ArticleThree" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleThree)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Four:</label>
+            <InputText @bind-Value="Model!.ArticleFour" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleFour)" />
+        </div>
+    </div>
+        <br />
+        <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Five:</label>
+            <InputText @bind-Value="Model!.ArticleFive" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleFive)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Six:</label>
+            <InputText @bind-Value="Model!.ArticleSix" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleSix)" />
+        </div>
+        -
+    </div>
+    <br>
+
+        <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Seven:</label>
+            <InputText @bind-Value="Model!.ArticleSeven" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleSeven)" />
+        </div>
+    </div>
+    <br />
+         <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Letter Type:</label>
+            <select @bind="Model!.LetterTypeId" class="form-select me-2">
+
+                <option value="">Select Letter Type</option>
+                @foreach (var letterType in letterTypeies!)
+                {
+                    <option value="@letterType!.LetterTypeId">@letterType!.Description</option>
+                }
+                @* Fetch and display letter types dynamically *@
+                @* Example: <option value="1">LetterType1</option> *@
+            </select>
+            <ValidationMessage For="@(() => Model.LetterTypeId)" />
+        </div>
+        
+       
+    
+        <div class="col-md-6">
+
+            <label class="form-label">Letter Receiver Body Registration</label>
+            <select @bind="Model!.LetterRequestingRegistrationId" class="form-select me-2">
+                <option value="">Select Reciever Body</option>
+
+            @foreach (var LetterReques in LetterRequesting!)
+            {
+                <option value="@LetterReques!.LetterRequestingRegistrationId">@LetterReques!.Description</option>
+            }
+            @* Fetch and display letter types dynamically *@
+            @* Example: <option value="1">LetterType1</option> *@
+        </select>
+                @* Fetch and display letter receiver body registrations dynamically *@
+                @* Example: <option value="1">LetterReceiver1</option> *@
+           
+        <ValidationMessage For="@(() => Model.LetterRequestingRegistrationId)" />
+
+        </div>
+    </div>
+    <br />
+     <div class="row">
+        <div class="col-md-6">
+        <label class="form-label">Is Enjoined Not Issue</label>
+        <InputCheckbox @bind-Value="Model!.IsEnjoinedNotIssue" class="form-check-input" />
+        <ValidationMessage For="@(() => Model.IsEnjoinedNotIssue)" />
+    </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Is Duty Free Not Issue</label>
+        <InputCheckbox @bind-Value="Model!.IsDutyFreeNotIssue" class="form-check-input" />
+        <ValidationMessage For="@(() => Model.IsDutyFreeNotIssue)" />
+    </div>
+    </div>
+    <br />
+   
+    <div class="form-group">
+        <a href="/Settings/LetterTemplates" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public LetterTemplates? Model { get; set; }
+    private List<LetterType>? letterTypeies = new List<LetterType>();
+    private List<LetterRequestingRegistration>? LetterRequesting = new List<LetterRequestingRegistration>();
+
+    private ResultMessage? resultMessage;
+
+    protected async override Task OnInitializedAsync()
+    {
+        Model ??= new LetterTemplates();
+        var baseUrl = Configuration["BaseApiUrl"];
+        using (var response = await Http.GetAsync(baseUrl + "Letter-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                letterTypeies = await response.Content.ReadFromJsonAsync<List<LetterType>>();
+            }
+        }
+        using (var response = await Http.GetAsync(baseUrl + "LetterRequesting-Registration/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                LetterRequesting = await response.Content.ReadFromJsonAsync<List<LetterRequestingRegistration>>();
+            }
+        }
+        // Load the necessary data for dropdowns (LetterTypes, LetterReceiverBodyRegistrations) here if needed
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + $"Letter-Templates", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+            
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        if (resultMessage == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve the result message"
+                });
+            return;
+        }
+
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage.Message
+            });
+        NavManager.NavigateTo("/Settings/LetterTemplates");
+    }
+}

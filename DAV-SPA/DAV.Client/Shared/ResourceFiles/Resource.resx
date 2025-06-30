@@ -1,0 +1,1750 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="ActiveOwner" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="ActualPlateNumberReturnDate" xml:space="preserve">
+    <value>Actual Plate NumberReturn Date</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Age" xml:space="preserve">
+    <value>Age</value>
+  </data>
+  <data name="And" xml:space="preserve">
+    <value>And</value>
+  </data>
+  <data name="AnnualInspection" xml:space="preserve">
+    <value>Annual Inspection</value>
+  </data>
+  <data name="AnnualInspectionDetail" xml:space="preserve">
+    <value>Annual Inspection Detail</value>
+  </data>
+  <data name="AnnualInspectionRegistration" xml:space="preserve">
+    <value>Annual Inspection Registration</value>
+  </data>
+  <data name="Applicant" xml:space="preserve">
+    <value>Applicants</value>
+  </data>
+  <data name="Applicants" xml:space="preserve">
+    <value>Applicants</value>
+  </data>
+  <data name="Approval" xml:space="preserve">
+    <value>Approval</value>
+  </data>
+  <data name="ApprovedBy" xml:space="preserve">
+    <value>Approved By</value>
+  </data>
+  <data name="ApprovedDate" xml:space="preserve">
+    <value>Approved Date</value>
+  </data>
+  <data name="Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Auction" xml:space="preserve">
+    <value>Auction</value>
+  </data>
+  <data name="AuctionDate" xml:space="preserve">
+    <value>Auction Price</value>
+  </data>
+  <data name="AuctionPrice" xml:space="preserve">
+    <value>Auction Price</value>
+  </data>
+  <data name="AxelLength" xml:space="preserve">
+    <value>Axel Length</value>
+  </data>
+  <data name="AxleFrontQuantity" xml:space="preserve">
+    <value>Axel Front Quantity</value>
+  </data>
+  <data name="AxleRearQuantity" xml:space="preserve">
+    <value>Axel Rear Quantity</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="BackBoardSize" xml:space="preserve">
+    <value>BackBoard Size</value>
+  </data>
+  <data name="BillOfLadingNumber" xml:space="preserve">
+    <value>BillOf Lading Number</value>
+  </data>
+  <data name="Birth Place" xml:space="preserve">
+    <value>Birth Place</value>
+  </data>
+  <data name="BirthDate" xml:space="preserve">
+    <value>Birth Date</value>
+  </data>
+  <data name="Blood" xml:space="preserve">
+    <value>Blood</value>
+  </data>
+  <data name="BodyColor" xml:space="preserve">
+    <value>Body Color</value>
+  </data>
+  <data name="BodyManufacturer" xml:space="preserve">
+    <value>Body Manufacturer</value>
+  </data>
+  <data name="BodyType" xml:space="preserve">
+    <value>Body Type</value>
+  </data>
+  <data name="BrandName" xml:space="preserve">
+    <value>Brand Name</value>
+  </data>
+  <data name="BuyerCountry" xml:space="preserve">
+    <value>country</value>
+  </data>
+  <data name="BuyerFullName" xml:space="preserve">
+    <value>Buyer Full Name</value>
+  </data>
+  <data name="BuyerKebele" xml:space="preserve">
+    <value>kebele</value>
+  </data>
+  <data name="BuyerRegion" xml:space="preserve">
+    <value>region</value>
+  </data>
+  <data name="BuyerWereda" xml:space="preserve">
+    <value>buyer</value>
+  </data>
+  <data name="BuyerZone" xml:space="preserve">
+    <value>zone</value>
+  </data>
+  <data name="By" xml:space="preserve">
+    <value>By</value>
+  </data>
+  <data name="CardSerialNumber" xml:space="preserve">
+    <value>Card Serial Number</value>
+  </data>
+  <data name="Cause" xml:space="preserve">
+    <value>Cause</value>
+  </data>
+  <data name="ChasisManufacturer" xml:space="preserve">
+    <value>Chasis Manufacturer</value>
+  </data>
+  <data name="ChassisNumber" xml:space="preserve">
+    <value>Chassis Number</value>
+  </data>
+  <data name="CheckedBy" xml:space="preserve">
+    <value>Checked By</value>
+  </data>
+  <data name="CheckedDate" xml:space="preserve">
+    <value>Checked Date</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="CompanyLocalName" xml:space="preserve">
+    <value>Company Local Name</value>
+  </data>
+  <data name="CompanyMade" xml:space="preserve">
+    <value>Company Made</value>
+  </data>
+  <data name="CompanyName" xml:space="preserve">
+    <value>CompanyName</value>
+  </data>
+  <data name="Congratulations!YouSuccessfullypassedtheexam!" xml:space="preserve">
+    <value>Congratulations! You Successfully passed the exam</value>
+  </data>
+  <data name="ContactPerson" xml:space="preserve">
+    <value>Contact Person</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ContractorCountry" xml:space="preserve">
+    <value>country</value>
+  </data>
+  <data name="ContractorFullName" xml:space="preserve">
+    <value>Contractor Full Name</value>
+  </data>
+  <data name="ContractorKebele" xml:space="preserve">
+    <value>kebele</value>
+  </data>
+  <data name="ContractorRegion" xml:space="preserve">
+    <value>region</value>
+  </data>
+  <data name="ContractorWereda" xml:space="preserve">
+    <value>wereda</value>
+  </data>
+  <data name="ContractorZone" xml:space="preserve">
+    <value>zone</value>
+  </data>
+  <data name="CorrectAnswer" xml:space="preserve">
+    <value>Correct Answer</value>
+  </data>
+  <data name="CountryMade" xml:space="preserve">
+    <value>Country Made</value>
+  </data>
+  <data name="CreatedBy" xml:space="preserve">
+    <value>Created By</value>
+  </data>
+  <data name="CreatedDate" xml:space="preserve">
+    <value>Created Date</value>
+  </data>
+  <data name="CustomDutyPaymentOrderPrice" xml:space="preserve">
+    <value>Custom Duty Payment Order Price</value>
+  </data>
+  <data name="CustomDutyPeriod" xml:space="preserve">
+    <value>Custom Duty Period </value>
+  </data>
+  <data name="CustomDutyPrice" xml:space="preserve">
+    <value>Custom Duty Price</value>
+  </data>
+  <data name="CustomDutyWorkerNumber" xml:space="preserve">
+    <value>Custom Duty Worker Number</value>
+  </data>
+  <data name="CylinderQuantity" xml:space="preserve">
+    <value>Cylinder Quantity</value>
+  </data>
+  <data name="DamageAmount" xml:space="preserve">
+    <value>Damage Amount</value>
+  </data>
+  <data name="Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Declaration" xml:space="preserve">
+    <value>Declaration</value>
+  </data>
+  <data name="DeclarationDate" xml:space="preserve">
+    <value>Declaration Date</value>
+  </data>
+  <data name="DeclarationNumber" xml:space="preserve">
+    <value>Declaration Number</value>
+  </data>
+  <data name="DeclarationRemovalNumber" xml:space="preserve">
+    <value>Declaration Removal Number</value>
+  </data>
+  <data name="DeclarationValueAddedTax" xml:space="preserve">
+    <value>Declaration Value Added Tax</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Department" xml:space="preserve">
+    <value>Department</value>
+  </data>
+  <data name="DepreciationAdjustment" xml:space="preserve">
+    <value>Depreciation Adjustment</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Detail" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="DocumentType" xml:space="preserve">
+    <value>Document Type</value>
+  </data>
+  <data name="Driver'sLicenseDataandPrintingCoordinatingGroup" xml:space="preserve">
+    <value>Driver's License Information and Printing Coordinating Group</value>
+  </data>
+  <data name="Driver'sLicenseDataCompilationEmployee" xml:space="preserve">
+    <value>Driver's License Information Compilation Employee</value>
+  </data>
+  <data name="DriverAndVehicleManagement" xml:space="preserve">
+    <value>Driver &amp; Vehicle Management</value>
+  </data>
+  <data name="DrivingType" xml:space="preserve">
+    <value>Driving Type</value>
+  </data>
+  <data name="Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="duty" xml:space="preserve">
+    <value>tax paid</value>
+  </data>
+  <data name="DutyFree" xml:space="preserve">
+    <value>Duty Free</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EducationLevel" xml:space="preserve">
+    <value>Education Level</value>
+  </data>
+  <data name="Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="EndingTime" xml:space="preserve">
+    <value>Ending Time</value>
+  </data>
+  <data name="EngineCapacity" xml:space="preserve">
+    <value>Engine Capacity</value>
+  </data>
+  <data name="EngineNumber" xml:space="preserve">
+    <value>Engine Number</value>
+  </data>
+  <data name="EnjoinedBy" xml:space="preserve">
+    <value>Enjoined By</value>
+  </data>
+  <data name="Enteryourregistrationnumber" xml:space="preserve">
+    <value>Enter your Registration Number</value>
+  </data>
+  <data name="EntryDate" xml:space="preserve">
+    <value>Entry Date</value>
+  </data>
+  <data name="EstimationDate" xml:space="preserve">
+    <value>Estimation Date</value>
+  </data>
+  <data name="Exam" xml:space="preserve">
+    <value>Exam</value>
+  </data>
+  <data name="Examination" xml:space="preserve">
+    <value>Examination</value>
+  </data>
+  <data name="Examiner" xml:space="preserve">
+    <value>Examiner</value>
+  </data>
+  <data name="ExamSettings" xml:space="preserve">
+    <value>Exam Settings</value>
+  </data>
+  <data name="ExamStart" xml:space="preserve">
+    <value>Exam Start</value>
+  </data>
+  <data name="ExpirationDate" xml:space="preserve">
+    <value>Expiration Date</value>
+  </data>
+  <data name="Fail" xml:space="preserve">
+    <value>Fail</value>
+  </data>
+  <data name="Fax" xml:space="preserve">
+    <value>Fax</value>
+  </data>
+  <data name="FifthChoice" xml:space="preserve">
+    <value>Fifth Choice </value>
+  </data>
+  <data name="FifthChoiceImage" xml:space="preserve">
+    <value>Fifth Choice Image</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>File Name</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>File Size</value>
+  </data>
+  <data name="FinancialAmount" xml:space="preserve">
+    <value>Financial Amount</value>
+  </data>
+  <data name="Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="FirstChoice" xml:space="preserve">
+    <value>First Choice</value>
+  </data>
+  <data name="FirstChoiceImage" xml:space="preserve">
+    <value>First Choice Image</value>
+  </data>
+  <data name="FirstName" xml:space="preserve">
+    <value>First Name</value>
+  </data>
+  <data name="followup" xml:space="preserve">
+    <value>follow up</value>
+  </data>
+  <data name="FourthChoice" xml:space="preserve">
+    <value>Fourth Choice</value>
+  </data>
+  <data name="FourthChoiceImage" xml:space="preserve">
+    <value>Fourth Choice Image</value>
+  </data>
+  <data name="From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="FrontAxelMaximumLoad" xml:space="preserve">
+    <value>Front Axel Maximum Load</value>
+  </data>
+  <data name="FrontBoardSize" xml:space="preserve">
+    <value>Front Board Size</value>
+  </data>
+  <data name="FuelType" xml:space="preserve">
+    <value>Fuel Type</value>
+  </data>
+  <data name="FullName" xml:space="preserve">
+    <value>Full Name</value>
+  </data>
+  <data name="FullPlateNumber" xml:space="preserve">
+    <value>Full Plate Number</value>
+  </data>
+  <data name="GarageManagement" xml:space="preserve">
+    <value>Garage Management</value>
+  </data>
+  <data name="Gender" xml:space="preserve">
+    <value>Gender</value>
+  </data>
+  <data name="Gender_Female" xml:space="preserve">
+    <value>Female</value>
+  </data>
+  <data name="Gender_Male" xml:space="preserve">
+    <value>Male</value>
+  </data>
+  <data name="Given" xml:space="preserve">
+    <value>Given</value>
+  </data>
+  <data name="Giver" xml:space="preserve">
+    <value>Giver</value>
+  </data>
+  <data name="GlobalSetting" xml:space="preserve">
+    <value>Global Setting</value>
+  </data>
+  <data name="GovernmentLocalName" xml:space="preserve">
+    <value>Government Local Name</value>
+  </data>
+  <data name="GovernmentName" xml:space="preserve">
+    <value>Government Name</value>
+  </data>
+  <data name="GroupLocalName" xml:space="preserve">
+    <value>Group Local Name</value>
+  </data>
+  <data name="GroupName" xml:space="preserve">
+    <value>Group Name</value>
+  </data>
+  <data name="Healthcheckup" xml:space="preserve">
+    <value>Health check up Hospital</value>
+  </data>
+  <data name="HorsePower" xml:space="preserve">
+    <value>Horse Power</value>
+  </data>
+  <data name="HouseNumber" xml:space="preserve">
+    <value>House Number</value>
+  </data>
+  <data name="ImpactDamage" xml:space="preserve">
+    <value>Impact Damage</value>
+  </data>
+  <data name="InactiveOwner" xml:space="preserve">
+    <value>InActive</value>
+  </data>
+  <data name="IncidentAddPage" xml:space="preserve">
+    <value>Incident Add Page</value>
+  </data>
+  <data name="IncidentDate" xml:space="preserve">
+    <value>Incident Date</value>
+  </data>
+  <data name="Incidents" xml:space="preserve">
+    <value>Incidents</value>
+  </data>
+  <data name="IncidentTime" xml:space="preserve">
+    <value>Incident Time</value>
+  </data>
+  <data name="IncidentType" xml:space="preserve">
+    <value>Incident Type</value>
+  </data>
+  <data name="Index" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="InflationAdjustment" xml:space="preserve">
+    <value>Inflation Adjustment</value>
+  </data>
+  <data name="information" xml:space="preserve">
+    <value>information</value>
+  </data>
+  <data name="InitialPrice" xml:space="preserve">
+    <value>Initial Price</value>
+  </data>
+  <data name="Injunction" xml:space="preserve">
+    <value>Injunction</value>
+  </data>
+  <data name="InjunctionAmount" xml:space="preserve">
+    <value>Injunction Amount</value>
+  </data>
+  <data name="InjunctionApprovedBy" xml:space="preserve">
+    <value>Injunction Approved By</value>
+  </data>
+  <data name="cc" xml:space="preserve">
+    <value>Injunction Date</value>
+  </data>
+  <data name="InjunctionDuration" xml:space="preserve">
+    <value>Injunction Duration</value>
+  </data>
+  <data name="InjunctionLetterNumber" xml:space="preserve">
+    <value>Injunction Letter Number</value>
+  </data>
+  <data name="InjunctionLetterReceptionDate" xml:space="preserve">
+    <value>Injunction Letter Reception Date</value>
+  </data>
+  <data name="InjunctionLiftedAmount" xml:space="preserve">
+    <value>Injunction Lifted Amount</value>
+  </data>
+  <data name="InjunctionLiftedApprovedBy" xml:space="preserve">
+    <value>Injunction Lifted Approved By</value>
+  </data>
+  <data name="InjunctionLiftedDate" xml:space="preserve">
+    <value>Injunction Lifted Date</value>
+  </data>
+  <data name="InjunctionLiftedReceivedBy" xml:space="preserve">
+    <value>Injunction Lifted Received By</value>
+  </data>
+  <data name="InjunctionLiftedReceivedDate" xml:space="preserve">
+    <value>Injunction Lifted Received Date</value>
+  </data>
+  <data name="InjunctionLiftedReferenceNumber" xml:space="preserve">
+    <value>Injunction Lifted Reference Number</value>
+  </data>
+  <data name="InjunctionLiftingRemark" xml:space="preserve">
+    <value>Injunction Lifting Remark</value>
+  </data>
+  <data name="InjunctionReason" xml:space="preserve">
+    <value>Injunction Reason</value>
+  </data>
+  <data name="InjunctionReferenceNumber" xml:space="preserve">
+    <value>Injunction Reference Number</value>
+  </data>
+  <data name="InjunctionRegisteredBys" xml:space="preserve">
+    <value>Injunction lifting Registered By</value>
+  </data>
+  <data name="InjunctionRemark" xml:space="preserve">
+    <value>Injunction Remark</value>
+  </data>
+  <data name="InjunctionStatus" xml:space="preserve">
+    <value>Injunction Status</value>
+  </data>
+  <data name="InjunctionStatus_Injuction" xml:space="preserve">
+    <value>Injunction</value>
+  </data>
+  <data name="InjunctionStatus_InjuctionLifted" xml:space="preserve">
+    <value>InjunctionLifted</value>
+  </data>
+  <data name="Inspection" xml:space="preserve">
+    <value>Inspection</value>
+  </data>
+  <data name="InspectionCheckList" xml:space="preserve">
+    <value>Inspection Check List</value>
+  </data>
+  <data name="InspectionList" xml:space="preserve">
+    <value>Inspection List</value>
+  </data>
+  <data name="InspectionMachineNumber" xml:space="preserve">
+    <value>Inspection Machine Number</value>
+  </data>
+  <data name="InspectionNumber" xml:space="preserve">
+    <value>Reference Number</value>
+  </data>
+  <data name="InspectionResultDescription" xml:space="preserve">
+    <value>Inspection Result Description</value>
+  </data>
+  <data name="InspectionTableNumber" xml:space="preserve">
+    <value>Inspection Table Number</value>
+  </data>
+  <data name="Inspector" xml:space="preserve">
+    <value>Inspector</value>
+  </data>
+  <data name="InspectorCode" xml:space="preserve">
+    <value>Inspector Code</value>
+  </data>
+  <data name="InspectorDetail" xml:space="preserve">
+    <value>Inspector Detail</value>
+  </data>
+  <data name="Inspectoredit" xml:space="preserve">
+    <value>Inspector Editting</value>
+  </data>
+  <data name="InspectorName" xml:space="preserve">
+    <value>Inspector Name</value>
+  </data>
+  <data name="InspectorRegistration" xml:space="preserve">
+    <value>Inspector Registration</value>
+  </data>
+  <data name="Institution" xml:space="preserve">
+    <value>Institution</value>
+  </data>
+  <data name="Institution1" xml:space="preserve">
+    <value>Institution</value>
+  </data>
+  <data name="InVoice" xml:space="preserve">
+    <value>InVoice</value>
+  </data>
+  <data name="InvoiceDate" xml:space="preserve">
+    <value>Invoice Date</value>
+  </data>
+  <data name="InvoiceNumber" xml:space="preserve">
+    <value>Invoice Number</value>
+  </data>
+  <data name="InvoicePrice" xml:space="preserve">
+    <value>Invoice Price</value>
+  </data>
+  <data name="InvoiceVat" xml:space="preserve">
+    <value>Invoice Vat</value>
+  </data>
+  <data name="IsActive" xml:space="preserve">
+    <value>Is Active</value>
+  </data>
+  <data name="IsApproved" xml:space="preserve">
+    <value>Is Approved</value>
+  </data>
+  <data name="IsChecked" xml:space="preserve">
+    <value>Is Checked</value>
+  </data>
+  <data name="IsInjunctionApproved" xml:space="preserve">
+    <value>Is Injunction Approved</value>
+  </data>
+  <data name="IsInjunctionLiftedApproved" xml:space="preserve">
+    <value>Is Injunction Lifted Approved</value>
+  </data>
+  <data name="IsItTrailer" xml:space="preserve">
+    <value>Is It Trailer</value>
+  </data>
+  <data name="IsOwnerChange" xml:space="preserve">
+    <value>Is Owner Change</value>
+  </data>
+  <data name="IsResultIGiven" xml:space="preserve">
+    <value>Is ResultI Given</value>
+  </data>
+  <data name="IsReturned" xml:space="preserve">
+    <value>Is Returned</value>
+  </data>
+  <data name="IssuDate" xml:space="preserve">
+    <value>Issu Date</value>
+  </data>
+  <data name="IssueDate" xml:space="preserve">
+    <value>Issued Date</value>
+  </data>
+  <data name="IssuedBy" xml:space="preserve">
+    <value>Issued By</value>
+  </data>
+  <data name="IssuedDate" xml:space="preserve">
+    <value>Issued Date</value>
+  </data>
+  <data name="IsTemporary" xml:space="preserve">
+    <value>Is Temporary</value>
+  </data>
+  <data name="IsTransferApproved" xml:space="preserve">
+    <value>Is Transfer Approved</value>
+  </data>
+  <data name="Kebele" xml:space="preserve">
+    <value>Kebele</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Last" xml:space="preserve">
+    <value>Last</value>
+  </data>
+  <data name="LastEstimationPrice" xml:space="preserve">
+    <value>Last Estimation Price</value>
+  </data>
+  <data name="LastName" xml:space="preserve">
+    <value>Last Name</value>
+  </data>
+  <data name="Letter" xml:space="preserve">
+    <value>Letter</value>
+  </data>
+  <data name="LetterContent" xml:space="preserve">
+    <value>Letter Content</value>
+  </data>
+  <data name="LetterDay" xml:space="preserve">
+    <value>Letter Day</value>
+  </data>
+  <data name="LetterHeader" xml:space="preserve">
+    <value>Letter Header</value>
+  </data>
+  <data name="LetterNumber" xml:space="preserve">
+    <value>Letter Number</value>
+  </data>
+  <data name="LetterRequestDate" xml:space="preserve">
+    <value>Letter Request Date</value>
+  </data>
+  <data name="LetterRequester" xml:space="preserve">
+    <value>Letter Requester</value>
+  </data>
+  <data name="LetterRequestingRegistration" xml:space="preserve">
+    <value>Letter Requesting Registration</value>
+  </data>
+  <data name="LetterRequestNumber" xml:space="preserve">
+    <value>Letter Request Number</value>
+  </data>
+  <data name="LetterResponseDate" xml:space="preserve">
+    <value>Letter Response Date</value>
+  </data>
+  <data name="LetterResponseNumber" xml:space="preserve">
+    <value>Letter Response Number</value>
+  </data>
+  <data name="LetterService" xml:space="preserve">
+    <value>Letter Service</value>
+  </data>
+  <data name="LetterServiceNote" xml:space="preserve">
+    <value>Letter Service Note</value>
+  </data>
+  <data name="LetterTemplate" xml:space="preserve">
+    <value>Letter Template</value>
+  </data>
+  <data name="LetterType" xml:space="preserve">
+    <value>Letter Type</value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Libre" xml:space="preserve">
+    <value>Vehicle Ownership Certificate (Libre Issuance)</value>
+  </data>
+  <data name="LibreDetail" xml:space="preserve">
+    <value>Vehicle Ownership Certificate Detail</value>
+  </data>
+  <data name="License" xml:space="preserve">
+    <value>License</value>
+  </data>
+  <data name="LicenseNumber" xml:space="preserve">
+    <value>License Number</value>
+  </data>
+  <data name="LicenseSetting" xml:space="preserve">
+    <value>License Setting</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="LoadAmount" xml:space="preserve">
+    <value>Load Amount</value>
+  </data>
+  <data name="Loading..." xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="LoadSize" xml:space="preserve">
+    <value>Load Size</value>
+  </data>
+  <data name="LoadUnit" xml:space="preserve">
+    <value>Load Unit</value>
+  </data>
+  <data name="LocalCode" xml:space="preserve">
+    <value>LocalCode</value>
+  </data>
+  <data name="LocalFirstName" xml:space="preserve">
+    <value>Local First Name</value>
+  </data>
+  <data name="LocalLastName" xml:space="preserve">
+    <value>Local Last Name</value>
+  </data>
+  <data name="LocalMiddleName" xml:space="preserve">
+    <value>Local Middle Name</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="Logout" xml:space="preserve">
+    <value>Logout</value>
+  </data>
+  <data name="Major" xml:space="preserve">
+    <value>Major</value>
+  </data>
+  <data name="ManufacturerFactory" xml:space="preserve">
+    <value>Manufaturer Factory</value>
+  </data>
+  <data name="ManufactureYear" xml:space="preserve">
+    <value>Manufacture Year</value>
+  </data>
+  <data name="MarshType" xml:space="preserve">
+    <value>Marsh Type</value>
+  </data>
+  <data name="MiddleName" xml:space="preserve">
+    <value>Middle Name</value>
+  </data>
+  <data name="ModifiedBy" xml:space="preserve">
+    <value>Modified By</value>
+  </data>
+  <data name="ModifiedDate" xml:space="preserve">
+    <value>Modified Date</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Nationality" xml:space="preserve">
+    <value>Nationality</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="noduty" xml:space="preserve">
+    <value>tax not Paid</value>
+  </data>
+  <data name="NotFinish" xml:space="preserve">
+    <value>Not Finish</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="NotTake" xml:space="preserve">
+    <value>Not Taken Exam</value>
+  </data>
+  <data name="NotTakeExam" xml:space="preserve">
+    <value>Not Take Exam</value>
+  </data>
+  <data name="NumberOfFails" xml:space="preserve">
+    <value>No.of Fails</value>
+  </data>
+  <data name="OldPlateNumber" xml:space="preserve">
+    <value>Old Plate Number</value>
+  </data>
+  <data name="OrderNumber" xml:space="preserve">
+    <value>Order Number</value>
+  </data>
+  <data name="Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="OwnerName" xml:space="preserve">
+    <value>Owner Name</value>
+  </data>
+  <data name="OwnerRegistration" xml:space="preserve">
+    <value>Owner Registration</value>
+  </data>
+  <data name="OwnershipCertificate" xml:space="preserve">
+    <value>Ownership Certificate</value>
+  </data>
+  <data name="OwnershipNumber" xml:space="preserve">
+    <value>Ownership Number</value>
+  </data>
+  <data name="OwnershipTransfer" xml:space="preserve">
+    <value>Ownership Transfer</value>
+  </data>
+  <data name="OwnerType" xml:space="preserve">
+    <value>Owner Type</value>
+  </data>
+  <data name="OwnerType_Company" xml:space="preserve">
+    <value>Company</value>
+  </data>
+  <data name="OwnerType_Government" xml:space="preserve">
+    <value>Government</value>
+  </data>
+  <data name="OwnerType_Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="OwnerType_Individual" xml:space="preserve">
+    <value>Individual</value>
+  </data>
+  <data name="Pass" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+  <data name="Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+  <data name="PassMark" xml:space="preserve">
+    <value>Pass Mark</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Payment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="paymentOrderType" xml:space="preserve">
+    <value>payment OrderType</value>
+  </data>
+  <data name="Penalities" xml:space="preserve">
+    <value>Penalities</value>
+  </data>
+  <data name="Penaltys" xml:space="preserve">
+    <value>Penaltys</value>
+  </data>
+  <data name="PerivousInspection" xml:space="preserve">
+    <value>Perevious Inspection</value>
+  </data>
+  <data name="Permission" xml:space="preserve">
+    <value>Permission</value>
+  </data>
+  <data name="PermissionGiver" xml:space="preserve">
+    <value>Permission Giver</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="PhoneNumber" xml:space="preserve">
+    <value>Phone No.</value>
+  </data>
+  <data name="Place" xml:space="preserve">
+    <value>Place</value>
+  </data>
+  <data name="PlateNumber" xml:space="preserve">
+    <value>Plate Number</value>
+  </data>
+  <data name="PlateNumberIssuance" xml:space="preserve">
+    <value>Plate Number Issuance</value>
+  </data>
+  <data name="PlateNumberIssuanceDate" xml:space="preserve">
+    <value>Plate Number IssuanceDate</value>
+  </data>
+  <data name="PlateNumberReturnDate" xml:space="preserve">
+    <value>Plate Number Return Date</value>
+  </data>
+  <data name="PlateSize" xml:space="preserve">
+    <value>Plate Size</value>
+  </data>
+  <data name="PlateState" xml:space="preserve">
+    <value>Plate State</value>
+  </data>
+  <data name="PlateState_PlateIssuance" xml:space="preserve">
+    <value>Plate Issuance</value>
+  </data>
+  <data name="PlateState_PlateReturn" xml:space="preserve">
+    <value>Plate Return</value>
+  </data>
+  <data name="POBox" xml:space="preserve">
+    <value>POBox</value>
+  </data>
+  <data name="PracticalExam" xml:space="preserve">
+    <value>Practical Exam</value>
+  </data>
+  <data name="prerequisite" xml:space="preserve">
+    <value>prerequisite</value>
+  </data>
+  <data name="PriceEstimation" xml:space="preserve">
+    <value>Price Estimation</value>
+  </data>
+  <data name="PriceEstimationReason" xml:space="preserve">
+    <value>Price Estimation Reason</value>
+  </data>
+  <data name="PriceOffered" xml:space="preserve">
+    <value>Price Offered</value>
+  </data>
+  <data name="Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Profession" xml:space="preserve">
+    <value>Profession</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="QuestionCategory" xml:space="preserve">
+    <value>Question Category</value>
+  </data>
+  <data name="QuestionCategry" xml:space="preserve">
+    <value>Question Categry</value>
+  </data>
+  <data name="QuestionImage" xml:space="preserve">
+    <value>Question Image</value>
+  </data>
+  <data name="Questions" xml:space="preserve">
+    <value>Questions</value>
+  </data>
+  <data name="RealExam" xml:space="preserve">
+    <value>Real Exam</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ReceiptNumber" xml:space="preserve">
+    <value>Receipt Number</value>
+  </data>
+  <data name="ReceivedBy" xml:space="preserve">
+    <value>Received By</value>
+  </data>
+  <data name="Reference" xml:space="preserve">
+    <value>Reference</value>
+  </data>
+  <data name="Region" xml:space="preserve">
+    <value>Region</value>
+  </data>
+  <data name="RegistaredBy" xml:space="preserve">
+    <value>RegistaredBy</value>
+  </data>
+  <data name="RegisterdBy" xml:space="preserve">
+    <value>RegisterdBy</value>
+  </data>
+  <data name="RegisteredVehicle" xml:space="preserve">
+    <value>Registered Vehicle</value>
+  </data>
+  <data name="Registration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="RegistrationDate" xml:space="preserve">
+    <value>Registration Date</value>
+  </data>
+  <data name="RegistrationNumber" xml:space="preserve">
+    <value>Reg. No.</value>
+  </data>
+  <data name="Registrationnumberconnotbeempty" xml:space="preserve">
+    <value>Registration number connot be empty</value>
+  </data>
+  <data name="Remark" xml:space="preserve">
+    <value>Remark</value>
+  </data>
+  <data name="Renewal" xml:space="preserve">
+    <value>Renewal</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportedBy" xml:space="preserve">
+    <value>Reported By</value>
+  </data>
+  <data name="ReportType" xml:space="preserve">
+    <value>Report Type</value>
+  </data>
+  <data name="RequestingBody" xml:space="preserve">
+    <value>Requesting Body</value>
+  </data>
+  <data name="Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="ReturnedBy" xml:space="preserve">
+    <value>Returned By</value>
+  </data>
+  <data name="RollNumber" xml:space="preserve">
+    <value>Roll Number</value>
+  </data>
+  <data name="Schedules" xml:space="preserve">
+    <value>Schedules</value>
+  </data>
+  <data name="Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="SearchOwner" xml:space="preserve">
+    <value>Search Owner</value>
+  </data>
+  <data name="SearchVehicle" xml:space="preserve">
+    <value>Search Vehicle</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="SelectCorrectAnswer" xml:space="preserve">
+    <value>Select Correct Answer</value>
+  </data>
+  <data name="Selected" xml:space="preserve">
+    <value>Selected</value>
+  </data>
+  <data name="SelectGender" xml:space="preserve">
+    <value>Select Gender</value>
+  </data>
+  <data name="SelectInjunctionStatus" xml:space="preserve">
+    <value>Select Injunction Status</value>
+  </data>
+  <data name="SelectOwnerType" xml:space="preserve">
+    <value>Select Owner Type</value>
+  </data>
+  <data name="SelectPlateState" xml:space="preserve">
+    <value>Select Plate State</value>
+  </data>
+  <data name="SelectRegistrationNumber" xml:space="preserve">
+    <value>Select Registration Number</value>
+  </data>
+  <data name="SelectVehicleSourceType" xml:space="preserve">
+    <value>Select Vehicle Source Type</value>
+  </data>
+  <data name="SellingEstimatedPrice" xml:space="preserve">
+    <value>Selling Estimated Price</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="ServiceCode" xml:space="preserve">
+    <value>Service Code</value>
+  </data>
+  <data name="ServiceNumber" xml:space="preserve">
+    <value>Service Number</value>
+  </data>
+  <data name="ServiceType" xml:space="preserve">
+    <value>Service Type</value>
+  </data>
+  <data name="SettingCategry" xml:space="preserve">
+    <value>Setting Categry</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Severity" xml:space="preserve">
+    <value>Severity</value>
+  </data>
+  <data name="SGS" xml:space="preserve">
+    <value>SGS</value>
+  </data>
+  <data name="Shift" xml:space="preserve">
+    <value>Shift</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="Single" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="Sorryoufailedtheexam." xml:space="preserve">
+    <value>Sorry !You Failed The Exam.</value>
+  </data>
+  <data name="StampDuty" xml:space="preserve">
+    <value>Stamp Duty</value>
+  </data>
+  <data name="StampDutyPrice" xml:space="preserve">
+    <value>Stamp Duty Price</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="StartingPrice" xml:space="preserve">
+    <value>StartingPrice</value>
+  </data>
+  <data name="StartingTime" xml:space="preserve">
+    <value>Starting Time</value>
+  </data>
+  <data name="Strngthen" xml:space="preserve">
+    <value>Strngthen</value>
+  </data>
+  <data name="Submit" xml:space="preserve">
+    <value>Submit</value>
+  </data>
+  <data name="Sum" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="SupplierPlace" xml:space="preserve">
+    <value>Supplier Place</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="SurTax" xml:space="preserve">
+    <value>Sur Tax</value>
+  </data>
+  <data name="Takers" xml:space="preserve">
+    <value>Takers</value>
+  </data>
+  <data name="TaxPaymentOrderPrice" xml:space="preserve">
+    <value>Tax Payment Order Price</value>
+  </data>
+  <data name="Technician" xml:space="preserve">
+    <value>Technician</value>
+  </data>
+  <data name="Technitian" xml:space="preserve">
+    <value>Technician</value>
+  </data>
+  <data name="TheoreticalExam" xml:space="preserve">
+    <value>TheoreticalExam</value>
+  </data>
+  <data name="ThirdChoice" xml:space="preserve">
+    <value>Third Choice</value>
+  </data>
+  <data name="ThirdChoiceImage" xml:space="preserve">
+    <value>Third Choice Image</value>
+  </data>
+  <data name="ThirdPartyCategory" xml:space="preserve">
+    <value>Third Party Category</value>
+  </data>
+  <data name="ThirdPartyRegistration" xml:space="preserve">
+    <value>Third Party Registration</value>
+  </data>
+  <data name="Timeremaining" xml:space="preserve">
+    <value>Time Remaining</value>
+  </data>
+  <data name="TinNo" xml:space="preserve">
+    <value>Tin No</value>
+  </data>
+  <data name="TinNumber" xml:space="preserve">
+    <value>Tin Number</value>
+  </data>
+  <data name="Totalweight" xml:space="preserve">
+    <value>Total Weight</value>
+  </data>
+  <data name="TownRegionWorkerNumber" xml:space="preserve">
+    <value>Town Region Worker Number</value>
+  </data>
+  <data name="TradeName" xml:space="preserve">
+    <value>Trade Name</value>
+  </data>
+  <data name="TraficManagment" xml:space="preserve">
+    <value>TraficManagment</value>
+  </data>
+  <data name="TrainingCenter" xml:space="preserve">
+    <value>Training Center</value>
+  </data>
+  <data name="TrainingTime" xml:space="preserve">
+    <value>Training Time</value>
+  </data>
+  <data name="TransferDate" xml:space="preserve">
+    <value>Transfer Date</value>
+  </data>
+  <data name="TransferedTo" xml:space="preserve">
+    <value>Transfered To</value>
+  </data>
+  <data name="TransferReason" xml:space="preserve">
+    <value>Transfer Reason</value>
+  </data>
+  <data name="TransferTo" xml:space="preserve">
+    <value>Transfer To</value>
+  </data>
+  <data name="TrialExam" xml:space="preserve">
+    <value>Trial Exam</value>
+  </data>
+  <data name="TyerFrontQuantity" xml:space="preserve">
+    <value>Tyer Front Quantity</value>
+  </data>
+  <data name="TyerFrontType" xml:space="preserve">
+    <value>Tyer Front Type</value>
+  </data>
+  <data name="TyerRearQuantity" xml:space="preserve">
+    <value>Tyer Rear Quantity</value>
+  </data>
+  <data name="TyerRearType" xml:space="preserve">
+    <value>Tyer Rear Type</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="UnitOfMeasurement" xml:space="preserve">
+    <value>Unit Of Measurement</value>
+  </data>
+  <data name="UnitWeight" xml:space="preserve">
+    <value>Unit Weight</value>
+  </data>
+  <data name="Upload" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="UploadOwnerPhoto" xml:space="preserve">
+    <value>Upload Owner Photo</value>
+  </data>
+  <data name="Upto" xml:space="preserve">
+    <value>Up to</value>
+  </data>
+  <data name="UserManagment" xml:space="preserve">
+    <value>User Managment</value>
+  </data>
+  <data name="UserName" xml:space="preserve">
+    <value>User Name</value>
+  </data>
+  <data name="Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Vehicle" xml:space="preserve">
+    <value>Veicle</value>
+  </data>
+  <data name="VehicleCategory" xml:space="preserve">
+    <value>Vehicle Category</value>
+  </data>
+  <data name="VehicleColor" xml:space="preserve">
+    <value>Vehicle Color</value>
+  </data>
+  <data name="VehicleDescription" xml:space="preserve">
+    <value>Vehicle Description</value>
+  </data>
+  <data name="VehicleHeight" xml:space="preserve">
+    <value>Vehicle Height</value>
+  </data>
+  <data name="VehicleInjunctionInjunctionLifting" xml:space="preserve">
+    <value>Vehicle Injunction and Injunction Lifting</value>
+  </data>
+  <data name="VehicleInjunctionReason" xml:space="preserve">
+    <value>Injunction Reason</value>
+  </data>
+  <data name="VehicleInspection" xml:space="preserve">
+    <value>Vehicle Inspection</value>
+  </data>
+  <data name="VehicleInspectionDetail" xml:space="preserve">
+    <value>Vehicle Inspection Detail</value>
+  </data>
+  <data name="VehicleInspectionReason" xml:space="preserve">
+    <value>Inspection Reason</value>
+  </data>
+  <data name="VehicleInspectionRegistration" xml:space="preserve">
+    <value>Vehicle Inspection Registration</value>
+  </data>
+  <data name="VehicleLength" xml:space="preserve">
+    <value>Vehicle Length</value>
+  </data>
+  <data name="VehicleManagement" xml:space="preserve">
+    <value>Vehicle Management</value>
+  </data>
+  <data name="VehicleModel" xml:space="preserve">
+    <value>Vehicle Model</value>
+  </data>
+  <data name="VehicleOwnershipTransfer" xml:space="preserve">
+    <value>Vehicle Ownership Transfer</value>
+  </data>
+  <data name="VehiclePlateCategory" xml:space="preserve">
+    <value>Vehicle Plate Category</value>
+  </data>
+  <data name="VehiclePlateNumberDetail" xml:space="preserve">
+    <value>Vehicle Plate Number Detail</value>
+  </data>
+  <data name="VehiclePriceEstimationReason" xml:space="preserve">
+    <value>Price Estimation Reason</value>
+  </data>
+  <data name="VehicleRegistration" xml:space="preserve">
+    <value>Vehicle Registration</value>
+  </data>
+  <data name="VehicleRegistrationEditing" xml:space="preserve">
+    <value>Vehicle Registration Editing</value>
+  </data>
+  <data name="VehicleSourceType" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="VehicleSourceType_Auction" xml:space="preserve">
+    <value>Auction</value>
+  </data>
+  <data name="VehicleSourceType_Declaration" xml:space="preserve">
+    <value>Declaration</value>
+  </data>
+  <data name="VehicleSourceType_Invoice" xml:space="preserve">
+    <value>Invoice</value>
+  </data>
+  <data name="VehicleSourceType_Transfer" xml:space="preserve">
+    <value>Transfer</value>
+  </data>
+  <data name="VehicleType" xml:space="preserve">
+    <value>Vehicle Type </value>
+  </data>
+  <data name="VehicleWidth" xml:space="preserve">
+    <value>Vehicle Width</value>
+  </data>
+  <data name="Verification" xml:space="preserve">
+    <value>Verification</value>
+  </data>
+  <data name="VerifiedBy" xml:space="preserve">
+    <value>Verified By</value>
+  </data>
+  <data name="VerifiedLoadSize" xml:space="preserve">
+    <value>Verified Load Size</value>
+  </data>
+  <data name="VerifiedService" xml:space="preserve">
+    <value>Verified Service</value>
+  </data>
+  <data name="Violation" xml:space="preserve">
+    <value>Violation</value>
+  </data>
+  <data name="VMSSetting" xml:space="preserve">
+    <value>VMS Setting</value>
+  </data>
+  <data name="WantedDriver" xml:space="preserve">
+    <value>Wanted Driver</value>
+  </data>
+  <data name="WantedDriverAddPage" xml:space="preserve">
+    <value>Wanted Driver Add Page</value>
+  </data>
+  <data name="WantedDrivers" xml:space="preserve">
+    <value>Wanted Drivers</value>
+  </data>
+  <data name="WantedReason" xml:space="preserve">
+    <value>Wanted Reason</value>
+  </data>
+  <data name="WantedVehicle" xml:space="preserve">
+    <value>Wanted Vehicle</value>
+  </data>
+  <data name="WantedVehicleAddPage" xml:space="preserve">
+    <value>Wanted Vehicle Add Page</value>
+  </data>
+  <data name="WarningLessthan5minutesremainingpleasesubmit" xml:space="preserve">
+    <value>Warning ! Time Less than 5 minutes remaining please submit</value>
+  </data>
+  <data name="WbeSite" xml:space="preserve">
+    <value>WebSite</value>
+  </data>
+  <data name="Website" xml:space="preserve">
+    <value>Website</value>
+  </data>
+  <data name="Wereda" xml:space="preserve">
+    <value>Wereda</value>
+  </data>
+  <data name="Year" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="Years" xml:space="preserve">
+    <value>length of years</value>
+  </data>
+  <data name="You" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Zone" xml:space="preserve">
+    <value>Zone</value>
+  </data>
+  <data name="OwnerChange" xml:space="preserve">
+    <value>Owner Change</value>
+    <comment>Owner Change</comment>
+  </data>
+  <data name="LicensedService" xml:space="preserve">
+    <value>Licensed Load Size/amount</value>
+  </data>
+  <data name="DetailInformation" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="VehcileInfo" xml:space="preserve">
+    <value>Vehicle Information</value>
+  </data>
+  <data name="OwnerInformation" xml:space="preserve">
+    <value>Owner Information</value>
+    <comment>Owner Information</comment>
+  </data>
+  <data name="GlobalOperation" xml:space="preserve">
+    <value>Global Operation</value>
+    <comment>Global Operation</comment>
+  </data>
+  <data name="SpecialCase" xml:space="preserve">
+    <value>Special Case</value>
+    <comment>Special Case </comment>
+  </data>
+  <data name="InspectionReport" xml:space="preserve">
+    <value>Inspection  Report</value>
+    <comment>Inspection Report</comment>
+  </data>
+  <data name="VehicleReport" xml:space="preserve">
+    <value>Vehicle Report</value>
+    <comment>Vehicle Report</comment>
+  </data>
+  <data name="LetterReport" xml:space="preserve">
+    <value>Letter Report</value>
+    <comment>Letter Report</comment>
+  </data>
+  <data name="LibreLostReport" xml:space="preserve">
+    <value>Libre Lost </value>
+    <comment>Libre Lost </comment>
+  </data>
+  <data name="PlateLost" xml:space="preserve">
+    <value>Plate Lost</value>
+    <comment>Plate Lost</comment>
+  </data>
+  <data name="ServiceReport" xml:space="preserve">
+    <value>Service Based Report</value>
+    <comment>Service Based Report</comment>
+  </data>
+  <data name="TotalService" xml:space="preserve">
+    <value>Total Service</value>
+    <comment>TotalService</comment>
+  </data>
+  <data name="usingdifferentattribute" xml:space="preserve">
+    <value>Using d/t choice</value>
+    <comment>Using d/t choice</comment>
+  </data>
+  <data name="NewVehicleReport" xml:space="preserve">
+    <value>New Vehicle Report</value>
+    <comment>New Vehicle Report</comment>
+  </data>
+  <data name="TransferedVehicleReport" xml:space="preserve">
+    <value>Transfered Report</value>
+    <comment>Transfered Vehicle Report</comment>
+  </data>
+  <data name="Percentage" xml:space="preserve">
+    <value>Percentage</value>
+  </data>
+  <data name="NewPlateNumberReport" xml:space="preserve">
+    <value>New PlateNumber Report</value>
+    <comment>New PlateNumber Report</comment>
+  </data>
+  <data name="PlateChangeReport" xml:space="preserve">
+    <value>Plate Changed Report</value>
+    <comment>Plate Changed Report</comment>
+  </data>
+  <data name="NewOwnerReport" xml:space="preserve">
+    <value>New Owner Report</value>
+    <comment>New Owner Report</comment>
+  </data>
+  <data name="OwnerChangeReport" xml:space="preserve">
+    <value>Owner Change Report</value>
+    <comment>Owner Change Report</comment>
+  </data>
+  <data name="OwnerTransferReport" xml:space="preserve">
+    <value>Owner Transfer Report</value>
+    <comment>Owner Transfer Report</comment>
+  </data>
+  <data name="OwnnershipReport" xml:space="preserve">
+    <value>Ownnership Report</value>
+    <comment>Ownnership Report</comment>
+  </data>
+  <data name="InjunctionReport" xml:space="preserve">
+    <value>Injunction Report</value>
+    <comment>Injunction Report</comment>
+  </data>
+  <data name="AnnualInspectionReport" xml:space="preserve">
+    <value>Annual Inspection Report</value>
+    <comment>Annual Inspection Report</comment>
+  </data>
+  <data name="EstimationReport" xml:space="preserve">
+    <value>Estimation Report</value>
+    <comment>Estimation Report</comment>
+  </data>
+  <data name="QualityAssurance" xml:space="preserve">
+    <value>Quality Assurance</value>
+    <comment>Quality Assurance</comment>
+  </data>
+  <data name="TCRegistration" xml:space="preserve">
+    <value>Training Center</value>
+    <comment>Training Center</comment>
+  </data>
+  <data name="VhicleOperations" xml:space="preserve">
+    <value>Vhicle Operations</value>
+    <comment>Vhicle Operations</comment>
+  </data>
+  <data name="DriverOperations" xml:space="preserve">
+    <value>Driver Operations</value>
+    <comment>Driver Operations</comment>
+  </data>
+  <data name="ExamOperations" xml:space="preserve">
+    <value>Exam Operations</value>
+    <comment>Exam Operations</comment>
+  </data>
+  <data name="IsInjucted" xml:space="preserve">
+    <value>Is Injucted</value>
+    <comment>Is Injucted</comment>
+  </data>
+  <data name="RollNumbers" xml:space="preserve">
+    <value>Roll Number</value>
+    <comment>Roll Number</comment>
+  </data>
+  <data name="ListofVehicles" xml:space="preserve">
+    <value>List of Vehicles</value>
+    <comment>List of Vehicles</comment>
+  </data>
+  <data name="Plates" xml:space="preserve">
+    <value>Plates</value>
+    <comment>Plates</comment>
+  </data>
+  <data name="OwnerAdrees" xml:space="preserve">
+    <value>Owner Adrees</value>
+    <comment>Owner Adrees</comment>
+  </data>
+  <data name="OwnerID" xml:space="preserve">
+    <value>Owner ID</value>
+    <comment>Owner ID</comment>
+  </data>
+  <data name="Reciver_Notice" xml:space="preserve">
+    <value>Notice</value>
+    <comment>Notice</comment>
+  </data>
+  <data name="Reciver_PressCompany" xml:space="preserve">
+    <value>Press Company</value>
+    <comment>Press Company</comment>
+  </data>
+  <data name="Reciver_publicServiceproduction" xml:space="preserve">
+    <value>Public Service Production</value>
+    <comment>Public Service Production</comment>
+  </data>
+  <data name="Receiver" xml:space="preserve">
+    <value>Receiver</value>
+    <comment>Receiver</comment>
+  </data>
+  <data name="LibreLost" xml:space="preserve">
+    <value>Libre  Lost</value>
+    <comment>Libre  Lost</comment>
+  </data>
+  <data name="LostPart_Front" xml:space="preserve">
+    <value>Front</value>
+    <comment>Front</comment>
+  </data>
+  <data name="LostPart_Rare" xml:space="preserve">
+    <value>Rare</value>
+    <comment>Rare</comment>
+  </data>
+  <data name="LostPart_Both" xml:space="preserve">
+    <value>Both</value>
+    <comment>Both</comment>
+  </data>
+  <data name="SelectReciever" xml:space="preserve">
+    <value>Select Reciever</value>
+    <comment>Select Reciever</comment>
+  </data>
+  <data name="SelectLostPart" xml:space="preserve">
+    <value>Selec tLost Part</value>
+    <comment>Select Lost Part</comment>
+  </data>
+  <data name="LibrePrint" xml:space="preserve">
+    <value>Libre Print</value>
+    <comment>Libre Print</comment>
+  </data>
+  <data name="InstitutionName" xml:space="preserve">
+    <value>Institution Name</value>
+    <comment>Institution Name</comment>
+  </data>
+  <data name="LocalName" xml:space="preserve">
+    <value>LocalName</value>
+    <comment>LocalName</comment>
+  </data>
+  <data name="ManPower" xml:space="preserve">
+    <value>Man Power</value>
+    <comment>Man Power</comment>
+  </data>
+  <data name="Material" xml:space="preserve">
+    <value>Material</value>
+    <comment>Material</comment>
+  </data>
+  <data name="AreaofWork" xml:space="preserve">
+    <value>Area of work</value>
+    <comment>Area of work</comment>
+  </data>
+  <data name="TypeofGarage" xml:space="preserve">
+    <value>Type of Garage</value>
+    <comment>Type of Garage</comment>
+  </data>
+  <data name="Document_ManPowerDocument" xml:space="preserve">
+    <value>Man Power Document</value>
+    <comment>Man Power Document</comment>
+  </data>
+  <data name="Document_AreaOfWorkDocument" xml:space="preserve">
+    <value>Area Work Document</value>
+    <comment>Area Work Document</comment>
+  </data>
+  <data name="Document_MaterialDocument" xml:space="preserve">
+    <value>Material Document</value>
+    <comment>Material Document</comment>
+  </data>
+  <data name="Document_OtherDocumentDocument" xml:space="preserve">
+    <value>Other Document Document</value>
+    <comment>Other Document</comment>
+  </data>
+  <data name="DocumentType_DeclarationDocument" xml:space="preserve">
+    <value>Declaration Document</value>
+    <comment>Declaration Document</comment>
+  </data>
+  <data name="DocumentType_InvoiceDocument" xml:space="preserve">
+    <value>Invoice Document</value>
+    <comment>Invoice Document</comment>
+  </data>
+  <data name="DocumentType_AuctionDocument" xml:space="preserve">
+    <value>Auction Document</value>
+    <comment>Auction Document</comment>
+  </data>
+  <data name="TransferWorkedBy" xml:space="preserve">
+    <value>Transfer Worked By</value>
+    <comment>Transfer Worked By</comment>
+  </data>
+  <data name="VehcileTransfer" xml:space="preserve">
+    <value>Vehcile Transfer</value>
+    <comment>Vehcile Transfer</comment>
+  </data>
+  <data name="VehicleDeActivate" xml:space="preserve">
+    <value>Vehicle DeActivate</value>
+    <comment>Vehicle DeActivate</comment>
+  </data>
+  <data name="TemporaryOrPermanent" xml:space="preserve">
+    <value>Temporary or Permanent</value>
+    <comment>Temporary or Permanent</comment>
+  </data>
+  <data name="TemporaryOrPermanent_Temporary" xml:space="preserve">
+    <value>Temporary</value>
+    <comment>Temporary</comment>
+  </data>
+  <data name="TemporaryOrPermanent_Permanent" xml:space="preserve">
+    <value>Permanent</value>
+    <comment>Permanent</comment>
+  </data>
+</root>

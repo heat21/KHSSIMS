@@ -1,0 +1,56 @@
+﻿@page "/"
+@using global::Models.VMS
+@inject HttpClient Http
+@inject IConfiguration Configuration
+
+@* @attribute [Authorize] *@
+<PageTitle>Home</PageTitle>
+
+@* <BlazoredTypeahead SearchMethod="SearchVehicle"
+				   TValue="VehicleRegistration"
+				   TItem="VehicleRegistration"
+				   Value="selectedVehicle"
+				   ValueChanged="SelectedVehicleChanged"
+				   ValueExpression="@(() => selectedVehicle)"
+				   placeholder="Search Vehicle...">
+
+	<SelectedTemplate Context="selectedPerson">
+		@{
+			if (selectedPerson != null)
+			{
+				<text>@($"V{selectedPerson?.VehicleRegistrationId.ToString("D5")}")</text>
+			}
+		}
+	</SelectedTemplate>
+	<ResultTemplate Context="person">
+		@($"V{person.VehicleRegistrationId.ToString("D5")}")
+	</ResultTemplate>
+</BlazoredTypeahead>
+
+@code {
+	string? baseUrl = string.Empty;
+	private VehicleRegistration selectedVehicle;
+	protected override Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"];
+		return base.OnInitializedAsync();
+	}
+	private async Task<IEnumerable<VehicleRegistration>> SearchVehicle(string searchText)
+	{
+		int.TryParse(searchText, out int id);
+		var registrations = new List<VehicleRegistration>();
+		using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Registration/list-by-id/{id}"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				registrations =  (await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>()) ?? new List<VehicleRegistration>();
+			}
+		}
+		return registrations;
+	}
+
+	private async Task SelectedVehicleChanged(VehicleRegistration result)
+	{
+		selectedVehicle = result;
+	}
+} *@

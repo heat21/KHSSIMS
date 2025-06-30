@@ -1,0 +1,178 @@
+﻿@attribute [Authorize]
+@page "/setting/users/edit/{UserName}";
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<div class="row">
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					User Name
+				</label>
+				<InputText disabled="disabled" @bind-Value="Model!.UserName" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					First Name
+				</label>
+				<InputText @bind-Value="Model!.FirstName" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					Middle Name
+				</label>
+				<InputText @bind-Value="Model!.MiddleName" class="form-control" placeholder="" />
+			</div>
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					Last Name
+				</label>
+				<InputText @bind-Value="Model!.LastName" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					Email
+				</label>
+				<InputText @bind-Value="Model!.Email" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="form-group">
+				<label class="form-label">
+					Phone No.
+				</label>
+				<InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="+251xx 0xx " />
+			</div>
+		</div>
+	</div>
+	<hr />
+	<div class="row">
+		@* <strong> Role Assignment </strong> *@
+		@foreach (var category in Model!.RoleAssignments!.GroupBy(r => r.Category).OrderBy(r => r.Key))
+		{
+			<div class="col-md-4">
+				<strong>@category.Key</strong>
+				@{
+					var roles = category
+					.OrderBy(r => r.Name)
+					.ToList();
+					foreach (var role in roles)
+					{
+						<div class="form-group">
+							<label>
+								<InputCheckbox @bind-Value="role.IsAssigned"></InputCheckbox>
+								@role!.Name
+							</label>
+						</div>
+					}
+				}
+			</div>
+		}
+	</div>
+	<hr />
+	<div class="form-group">
+		<a href="/setting/users" type="button" class="btn btn-secondary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[SupplyParameterFromForm]
+	public UserBase? Model { get; set; }
+
+	[Parameter]
+	public string? UserName { get; set; }
+
+	private ResultMessage? resultMessage;
+	//int SelectedCauseId{ get; set; }
+
+	protected async override Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		Model ??= new UserBase();
+
+		var response = await Http.GetAsync(baseUrl + $"users/{UserName}");
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+			Model = await response.Content.ReadFromJsonAsync<UserBase>();
+			using (var roleResponse = await Http.GetAsync(baseUrl + "roles"))
+			{
+				if (roleResponse.IsSuccessStatusCode && roleResponse.Content != null)
+				{
+					var allRoles = await roleResponse.Content.ReadFromJsonAsync<List<RoleRead>>();
+
+					foreach (var role in allRoles!)
+					{
+						var isAssigned = Model!.Permissions!.Contains(role.Name);
+						Model!.RoleAssignments!.Add(new UserRoleEdit
+							{
+								RoleId = role.RoleId,
+								Name = role.Name,
+								Category = role.Category,
+								IsAssigned = isAssigned
+							});
+					}
+				}
+			}
+		}
+	}
+	private async void Submit()
+	{
+		var url = Configuration["BaseApiUrl"] + "users";
+		using var response = await Http.PatchAsJsonAsync(url, Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			var msg = new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					//HelpText = $"{DateTime.Now}",
+					Message = resultMessage!.Message,
+				};
+			ToastService.Notify(msg);
+			NavManager.NavigateTo("/setting/users");
+		}
+	}
+}

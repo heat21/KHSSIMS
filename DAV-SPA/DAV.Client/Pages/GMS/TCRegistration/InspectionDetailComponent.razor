@@ -1,0 +1,110 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using global::Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+@using DAV.Client.Models.GMS
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Inspection No :</div>
+	<div class="col-7 col-md-8">@Inspection?.TrainingCenterRegistrationId.ToString("D7")</div>
+</div>
+
+
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">created by :</div>
+	<div class="col-7 col-md-8">@Inspection?.CreatedBy</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Approved on :</div>
+	<div class="col-7 col-md-8">@($"{Inspection?.InspectionDate:dd/MM/yyyy}")</div>
+</div>
+
+
+<hr />
+
+
+
+ <br />
+	
+
+
+		<text>&nbsp;&nbsp;</text>
+		<AuthorizeView Roles="@VehicleManagementRoles.VehicleInspectionApprover">
+			<Button Color="ButtonColor.Success" @onclick="ApproveInspection"> <i class="fa fa-check"></i> Approve</Button>
+		</AuthorizeView>
+	
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[Parameter] public TrainingCenterRegistration Inspection { get; set; } = default!;
+
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	List<PaymentOrderDetail>? PaymentOrderDetails { get; set; } = new List<PaymentOrderDetail>();
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	protected override async Task OnParametersSetAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	
+	async Task ApproveInspection()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"ዓመታዊ ሕዳሳት እዚ ትካል ይፈፀም ዶ?");
+		if (confirmed)
+		{
+			PreloadService.Show();
+			Inspection.TrainingCenterRegistrationId = 0;
+			
+			Inspection.CreatedBy = userName;
+			Inspection.CreatedDate = DateTime.Now;
+			Inspection.IsApproved = true;
+			Inspection.InspectionDate = DateTime.Now;
+			Inspection.IsApproved = true;
+
+			using var response = await Http.PostAsJsonAsync(baseUrl + "Training_center_Registration", Inspection);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+				PreloadService.Hide();
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				
+				await InvokeAsync(StateHasChanged);
+				PreloadService.Hide();
+				NavManager.NavigateTo($"/gms/tc_registration");
+			}
+		}
+	}
+	
+}

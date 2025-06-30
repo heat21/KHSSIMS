@@ -1,0 +1,556 @@
+﻿@page "/VehicleReport/vehicle-report"
+@using DAV.Application.Dtos.LMS.ReportDtos
+@using DAV.Application.Dtos.ReportDtos.VehicleReports.VehicleGeneralReport
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@using BlazorBootstrap
+@using global::Models.VMS
+@inject ILogger<OneVehicleReportDto> Logger
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IJSRuntime JsRuntime
+
+<PageTitle> vehicle Report</PageTitle>
+
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+
+    <div class="container">
+        <h5>  @localizer["One"] @localizer["Vehicle"]  @localizer["Report"]</h5>
+    </div>
+
+    <!-- Edit Form Section -->
+    <EditForm Model="ModelParam" OnValidSubmit="OnValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="card">
+            <div class="card-body">
+                <!-- License Type Input -->
+                <div class="row">
+@*                     <div class="form-group col-4 ps-4">
+                        <label class="form-label">@localizer["VehicleType"]:</label>
+                        <select @bind="ModelParam.VehicleRegistrationId" class="form-select">
+                            <option value="">@localizer["VehicleType"]</option>
+                            @foreach (var licenseType in registrations)
+                            {
+                                <option value="@licenseType.VehicleRegistrationId">
+                                    @licenseType.RegistrationNumber
+                                </option>
+                            }
+                        </select>
+                    </div> *@
+                </div>
+
+                <!-- Vehicle Typeahead -->
+            <div class="form-group col-4 ps-4">
+                <BlazoredTypeahead SearchMethod="SearchVehicle"
+                                   TValue="VehicleRegistration"
+                                   TItem="VehicleRegistration"
+                                   Value="selectedVehicle"
+                                   ValueChanged="SelectedVehicleChanged"
+                                   ValueExpression="@(() => selectedVehicle)"
+                                   placeholder="Search Vehicle...">
+                    <SelectedTemplate Context="vehicleContext">
+                        @{
+                            if (vehicleContext != null)
+                            {
+                                <text>@($"V{vehicleContext?.VehicleRegistrationId.ToString("D5")}")</text>
+                            }
+                        }
+                    </SelectedTemplate>
+                    <ResultTemplate Context="vehicle">
+                        @($"V{vehicle.VehicleRegistrationId.ToString("D5")}")
+                    </ResultTemplate>
+                </BlazoredTypeahead>
+            </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="text-end ps-4 pb-3 pt-3 pe-4">
+                <button type="submit" class="btn btn-success">Generate Report</button>
+            </div>
+        </div>
+    </EditForm>
+
+    <br />
+
+
+    <!-- Display the Table after the Report is Generated -->
+    @if (Model != null && Model.Count > 0)
+    {
+    if (HeaderModel != null)
+    {
+        <table width="100%" style="text-align:center;margin:15px">
+            <thead>
+                <tr style="font-size:large">
+                    <th width="40%">@HeaderModel.LocalLanguageTitle</th>
+                    <th width="20%">
+                        <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50">
+                    </th>
+                    <th width="40%">@HeaderModel.Title</th>
+                </tr>
+            </thead>
+        </table>
+    }
+        <div id="printableDiv" class="card-body">
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>@localizer["Region"]</th>
+                        <th>@localizer["Code"]</th>
+                        <th>@localizer["LibrayNumber"]</th>
+                        <th>@localizer["MotorNumber"]</th>
+                        <th>@localizer["ModelNumber"]</th>
+                        <th>@localizer["PlateNumber"]</th>
+                        <th>@localizer["ChassisNumber"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td>@m.Region</td>
+                            <td>@m.Code</td>
+                            <td>@m.LibrayNumber</td>
+                            <td>@m.MotorNumber</td>
+                            <td>@m.ModelNumber</td>
+                            <td>@m.PlateNumber</td>
+                            <td>@m.ChasisNumber</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+        @if (Model == null)
+        {
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+         
+
+            <h5 style="text-align: center;">
+                @localizer["Owner"]  @localizer["Detail"]
+            </h5>
+
+            <div class="card-body">
+                <div style="margin-top: 10px;">
+                    <table style="width: 100%; text-align: left; border-collapse: collapse; border: 1px solid black;">
+                        <thead>
+                            <tr style="border: 1px solid black;">
+                                <th style="border: 1px solid black;">@localizer["Name"]:</th>
+                                <th style="border: 1px solid black;">@localizer["Region"]:</th>
+                                <th style="border: 1px solid black;">@localizer["Zone"]:</th>
+                                <th style="border: 1px solid black;">@localizer["Wereda"]:</th>
+                                <th style="border: 1px solid black;">@localizer["Kebele"]:</th>
+                                <th style="border: 1px solid black;">@localizer["HouseNumber"]:</th>
+                                <th style="border: 1px solid black;">@localizer["PhoneNumber"]:</th>
+                                <th style="border: 1px solid black;">@localizer["Status"]:</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border: 1px solid black;">
+                                <td style="border: 1px solid black;">@Owner.Name</td>
+                                <td style="border: 1px solid black;">@Owner.Region</td>
+                                <td style="border: 1px solid black;">@Owner.Zone</td>
+                                <td style="border: 1px solid black;">@Owner.Wereda</td>
+                                <td style="border: 1px solid black;">@Owner.Kebele</td>
+                                <td style="border: 1px solid black;">@Owner.HouseNumber</td>
+                                <td style="border: 1px solid black;">@Owner.Phone</td>
+                                <td style="border: 1px solid black;">@Owner.OwnerStatus</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        }
+   
+            @if (Gumruk == null)
+{
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+         
+
+            <h5 style="text-align: center;">
+                @localizer["Gumruk"]  @localizer["Detail"]
+            </h5>
+
+            <div class="card-body">
+                <div style="margin-top: 10px;">
+                    <table style="width: 100%; text-align: left; border-collapse: collapse; border: 1px solid black;">
+                        <thead>
+                            <tr style="border: 1px solid black;">
+                        
+                                <th style="border: 1px solid black;">@localizer["Declartion"] @localizer["Date"]:</th>
+                            <th style="border: 1px solid black;">@localizer["TaxiPayment"]:</th>
+                            <th style="border: 1px solid black;">@localizer["TembirNumber"]:</th>
+                            <th style="border: 1px solid black;">@localizer["BillOfLoading"]:</th>
+                            <th style="border: 1px solid black;">@localizer["Intering"]@localizer["Date"]:</th>
+                            <th style="border: 1px solid black;">@localizer["Taxi"]:</th>
+                          
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border: 1px solid black;">
+                            <td style="border: 1px solid black;">@Gumruk.DeclartionNumber</td>
+                            <td style="border: 1px solid black;">@Gumruk.DeclaDay/@Gumruk.DeclaMonth/@Gumruk.DeclaYear</td>
+                            <td style="border: 1px solid black;">@Gumruk.TaxiPayment</td>
+                            <td style="border: 1px solid black;">@Gumruk.TaxiValue</td>
+                            <td style="border: 1px solid black;">@Gumruk.TembirNumber</td>
+                            <td style="border: 1px solid black;">@Gumruk.BillOfLoading</td>
+                            <td style="border: 1px solid black;">@Gumruk.InteringDay/@Gumruk.InteringMonth/@Gumruk.InteringYear</td>
+                            <td style="border: 1px solid black;">@Gumruk.Taxi</td>
+                           
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        }      
+    @if (Estimation == null)
+        {
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+         
+
+            <h5 style="text-align: center;">
+                @localizer["Inspection"]  @localizer["Detail"]
+            </h5>
+
+            <div class="card-body">
+                <div style="margin-top: 10px;">
+                    <table style="width: 100%; text-align: left; border-collapse: collapse; border: 1px solid black;">
+                        <thead>
+                            <tr style="border: 1px solid black;">
+                            <th style="border: 1px solid black;">@localizer["Estimation"] @localizer["Date"]:</th>
+                            <th style="border: 1px solid black;">@localizer["LastEstimationPrice"]:</th>
+                            <th style="border: 1px solid black;">@localizer["OfferedPrice"]:</th>
+                            <th style="border: 1px solid black;">@localizer["InintialPrice"]:</th>
+                            <th style="border: 1px solid black;">@localizer["EstimationPrice"]:</th>
+                            <th style="border: 1px solid black;">@localizer["Buyer"]:</th>
+                            <th style="border: 1px solid black;">@localizer["InspectedBody"]:</th>
+                          
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border: 1px solid black;">
+                            <td style="border: 1px solid black;">@Estimation.EstimationDay/@Estimation.EstimationMonth/@Estimation.EstimationYear</td>
+                            <td style="border: 1px solid black;">@Estimation.LastEstimationPrice</td>
+                            <td style="border: 1px solid black;">@Estimation.OfferedPrice</td>
+                            <td style="border: 1px solid black;">@Estimation.InintialPrice </td>
+                            <td style="border: 1px solid black;">@Estimation.EstimationPrice</td>
+                            <td style="border: 1px solid black;">@Estimation.Buyer</td>
+                            <td style="border: 1px solid black;">@Estimation.InspectedBody</td>
+
+                           
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        }    
+        @if (Gumruk == null)
+        {
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+         
+
+            <h5 style="text-align: center;">
+                @localizer["Estimation"] @localizer["Detail"]
+            </h5>
+
+            <div class="card-body">
+                <div style="margin-top: 10px;">
+                    <table style="width: 100%; text-align: left; border-collapse: collapse; border: 1px solid black;">
+                        <thead>
+                            <tr style="border: 1px solid black;">
+                            <th style="border: 1px solid black;">@localizer["Inspection"] @localizer["Date"]:</th>
+                            <th style="border: 1px solid black;">@localizer["CauseOfInspection"]:</th>
+                            <th style="border: 1px solid black;">@localizer["TaxiYear"]:</th>
+                            <th style="border: 1px solid black;">@localizer["InspectionCompany"]:</th>
+                            <th style="border: 1px solid black;">@localizer["DecisionMotorNumber"]:</th>
+                            <th style="border: 1px solid black;">@localizer["BoardIconeNUmber"]:</th>
+                            <th style="border: 1px solid black;">@localizer["SishinStatus"]:</th>
+                          
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border: 1px solid black;">
+                           <td style="border: 1px solid black;">@Inspection.InspectionDay/@Inspection.InspectionMonth/@Inspection.InspectionYear</td>
+                            <td style="border: 1px solid black;">@Inspection.CauseOfInspection</td>
+                            <td style="border: 1px solid black;">@Inspection.TaxiYear</td>
+                            <td style="border: 1px solid black;">@Inspection.InspectionCompany</td>
+                            <td style="border: 1px solid black;">@Inspection.TechnicianFullName</td>
+                            <td style="border: 1px solid black;">@Inspection.BoardIconeNUmber</td>
+                            <td style="border: 1px solid black;">@Inspection.DecisionMotorNumber</td>
+                            <td style="border: 1px solid black;">@Inspection.SishinStatus</td>
+                           
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        }
+    </div>
+        <!-- Print Button -->
+        <div class="text-center">
+            <button class="btn btn-primary no-print" style="margin-top: 20px;" @onclick="printSelectedDoc">
+                <i class="fa fa-print"></i> Print
+            </button>
+        </div>
+   
+
+@code {
+    public string id { get; set; } = null!;
+    private List<OneVehicleReportDto>? Model { get; set; }
+    private LetterHeader? HeaderModel { get; set; }
+    private OneVehicleParamDto ModelParam { get; set; } = new OneVehicleParamDto();
+        private OwnerReportDto Owner { get; set; } = new OwnerReportDto();
+        private GumrukInfoDto Gumruk { get; set; } = new GumrukInfoDto();
+        private InspectionInfoDto Inspection { get; set; } = new InspectionInfoDto();
+        private EstimationInfoDto Estimation { get; set; } = new EstimationInfoDto();
+    private VehicleRegistration selectedVehicle;
+    private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInitialData();
+    }
+
+    private async Task LoadInitialData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using (var response = await Http.GetAsync(baseUrl + "vehicle-registration/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                registrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+            }
+        }
+         var responseOwner = await Http.GetAsync($"{baseUrl}owner-report/{id}");
+        if (responseOwner.IsSuccessStatusCode)
+        {
+            var detailResponse = await responseOwner.Content.ReadFromJsonAsync<OwnerReportDto>();
+            Owner = detailResponse;
+        }
+        else
+        {
+            // Handle error response
+        }
+        var responseGumruk = await Http.GetAsync($"{baseUrl}vehicle-registration/list/{id}");
+        if (responseGumruk.IsSuccessStatusCode)
+        {
+            var detailResponse = await responseGumruk.Content.ReadFromJsonAsync<GumrukInfoDto>();
+            Gumruk = detailResponse;
+        }
+        else
+        {
+            // Handle error response
+        }
+        var responseInspection = await Http.GetAsync($"{baseUrl}vehicle-registration/list/{id}");
+        if (responseInspection.IsSuccessStatusCode)
+        {
+            var detailResponse = await responseInspection.Content.ReadFromJsonAsync<InspectionInfoDto>();
+            Inspection = detailResponse;
+        }
+        else
+        {
+            // Handle error response
+        } 
+        var responseEstimation = await Http.GetAsync($"{baseUrl}vehicle-registration/list/{id}");
+        if (responseEstimation.IsSuccessStatusCode)
+        {
+            var detailResponse = await responseEstimation.Content.ReadFromJsonAsync<EstimationInfoDto>();
+            Estimation = detailResponse;
+        }
+        else
+        {
+            // Handle error response
+        }
+       
+    }
+    private async Task<IEnumerable<VehicleRegistration>> SearchVehicle(string searchText)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        if (!int.TryParse(searchText, out int id))
+        {
+            Logger.LogWarning($"Invalid search text: {searchText}");
+            return new List<VehicleRegistration>();
+        }
+
+        var registrations = new List<VehicleRegistration>();
+        registrations.AddRange(registrations);
+
+        try
+        {
+            using (var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list-by-id/{id}"))
+            {
+                if (response.IsSuccessStatusCode && response.Content != null)
+                {
+                    var content = await response.Content.ReadAsStringAsync();
+                    Logger.LogInformation($"Response content: {content}");
+
+                    registrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>() ?? new List<VehicleRegistration>();
+                    Logger.LogInformation($"Found {registrations.Count} vehicle registrations for ID {id}.");
+                }
+                else
+                {
+                    Logger.LogWarning($"Error fetching vehicle registrations: {response.StatusCode} - {response.ReasonPhrase}");
+                }
+            }
+
+
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Logger.LogError(httpEx, "HTTP Request Error while searching for vehicles.");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "An error occurred while searching for vehicles."
+                });
+        }
+
+        return registrations;
+    }
+        private async Task SelectedVehicleChanged(VehicleRegistration result)
+        {
+            selectedVehicle = result;
+
+            if (result == null)
+            {
+            ModelParam!.VehicleRegistrationId = 0;
+                // Model!.PlateNumberIssuanceId = 0;
+                return;
+            }
+            else
+            {
+            ModelParam!.VehicleRegistrationId = result.VehicleRegistrationId;
+
+                // try
+                // {
+                //     var requestUrl = $"{baseUrl}PlateNumber-Issuance/current-Plate/{Model.VehicleRegistrationId}";
+                //     var responsess = await Http.GetAsync(requestUrl);
+
+                //     // Log the request URL and status code
+                //     Logger.LogInformation($"Requesting URL: {requestUrl}");
+                //     Logger.LogInformation($"Response Status Code: {responsess.StatusCode}");
+
+                //     if (responsess.IsSuccessStatusCode)
+                //     {
+                //         var responseContent = await responsess.Content.ReadAsStringAsync();
+                //         Logger.LogInformation($"Response Content: {responseContent}");
+
+                //         issuances = await responsess.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+                //         if (issuances != null)
+                //         {
+                //             Model!.PlateNumberIssuanceId = issuances.PlateNumberIssuanceId;
+                //             StateHasChanged();
+                //         }
+                //     }
+                //     else
+                //     {
+                //         var errorContent = await responsess.Content.ReadAsStringAsync();
+                //         Logger.LogError($"Failed to retrieve PlateNumberIssuance: {responsess.ReasonPhrase}, Content: {errorContent}");
+                //         ToastService.Notify(new ToastMessage
+                //             {
+                //                 Type = ToastType.Danger,
+                //                 Title = "Error",
+                //                 Message = "Failed to retrieve Plate Number Issuance. Please try again."
+                //             });
+                //     }
+                // }
+                // catch (Exception ex)
+                // {
+                //     Logger.LogError($"An exception occurred: {ex.Message}");
+                //     // ToastService.Notify(new ToastMessage
+                //     //     {
+                //     //         Type = ToastType.Danger,
+                //     //         Title = "Error",
+                //     //         Message = "An unexpected error occurred. Please try again."
+                //     //     });
+                // }
+
+                StateHasChanged();
+            }
+
+            if (ModelParam?.VehicleRegistrationId == null)
+            {
+                ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = "Vehicle Registration ID is not set."
+                });
+                return;
+            }
+
+            // Additional code...
+        }
+
+
+    private async Task OnValidSubmit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var reportUrl = $"{baseUrl}report/exam/not-finish";
+
+        var response = await Http.PostAsJsonAsync(reportUrl, ModelParam);
+        if (response.IsSuccessStatusCode)
+        {
+            Model = await response.Content.ReadFromJsonAsync<List<OneVehicleReportDto>>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Report Generated",
+                    Message = "Report successfully generated."
+                });
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to generate report."
+                });
+        }
+    }
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/{0}");
+            response.EnsureSuccessStatusCode();
+            HeaderModel = await response.Content.ReadFromJsonAsync<LetterHeader>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}
+}

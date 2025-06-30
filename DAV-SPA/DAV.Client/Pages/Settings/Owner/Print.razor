@@ -1,0 +1,224 @@
+﻿@page "/Settings/Owner/print/{id}"
+@using DAV.Client.Models.Settings
+@using global::Models.VMS
+@inject ILogger<Print> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using BlazorBootstrap
+@using QuestPDF.Previewer
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@using System.IO;
+@using QuestPDF.Drawing;
+@using QuestPDF.Fluent;
+@using QuestPDF.Infrastructure;
+
+<PageTitle>Owner Detail Print</PageTitle>
+
+<div class="container">
+    <h5>
+        Owner Detail
+        <div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+            <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+            <button class="btn btn-primary no-print" @onclick="GeneratePdf"><i class="fa fa-print"></i> Print</button>
+        </div>
+    </h5>
+    <hr />
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <table class="table table-bordered table-striped table-hover table-responsive">
+            <tbody>
+                <tr>
+                    <th>Registration Number</th>
+                    <td>@registrations?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.ServiceNumber</td>
+                </tr>
+                <tr>
+                    <th>Owner Type</th>
+                    <td>@Model.OwnerType</td>
+                </tr>
+                @if (Model.OwnerType == OwnerType.Individual)
+                {
+                    <tr>
+                        <th>First Name</th>
+                        <td>@Model.FristName</td>
+                        <th>Middle Name</th>
+                        <td>@Model.MiddleName</td>
+                        <th>Last Name</th>
+                        <td>@Model.LastName</td>
+                    </tr>
+                    <tr>
+                        <th>Local First Name</th>
+                        <td>@Model.LocalLanguageFristName</td>
+                        <th>Local Middle Name</th>
+                        <td>@Model.LocalLanguageMiddleName</td>
+                        <th>Local Last Name</th>
+                        <td>@Model.LocalLanguageLastName</td>
+                    </tr>
+                    <tr>
+                        <th>Gender</th>
+                        <td>@Model.Gender</td>
+                        <th>Profession</th>
+                        <td>@Model.Profession</td>
+                    </tr>
+                }
+                else if (Model.OwnerType == OwnerType.Government)
+                {
+                    <tr>
+                        <th>Government Body Name</th>
+                        <td>@Model.GovernmentBodyOwnerName</td>
+                        <th>Government Body Local Name</th>
+                        <td>@Model.GovernmentBodyOwnerLocalName</td>
+                    </tr>
+                }
+                else if (Model.OwnerType == OwnerType.Company)
+                {
+                    <tr>
+                        <th>Organization Name</th>
+                        <td>@Model.OrganizationName</td>
+                        <th>Organization Local Name</th>
+                        <td>@Model.OrganizationLocalName</td>
+                    </tr>
+                }
+                <tr>
+                    <th>Website</th>
+                    <td>@Model.Website</td>
+                    <th>POBox</th>
+                    <td>@Model.POBox</td>
+                    <th>Fax</th>
+                    <td>@Model.Fax</td>
+                    <th>Tin Number</th>
+                    <td>@Model.TinNo</td>
+                </tr>
+                <tr>
+                    <th>House Number</th>
+                    <td>@Model.HouseNumber</td>
+                    <th>Phone Number</th>
+                    <td>@Model.PhoneNumber</td>
+                    <th>Secondary Phone Number</th>
+                    <td>@Model.SecondaryPhoneNumber</td>
+                    <th>Email Address</th>
+                    <td>@Model.EmailAddress</td>
+                </tr>
+                <tr>
+                    <th>Country</th>
+                    <td>@countries?.FirstOrDefault(c => c.CountryId == Model.CountryId)?.CountryDescription</td>
+                    <th>Region</th>
+                    <td>@regions?.FirstOrDefault(r => r.RegionId == Model.RegionId)?.Description</td>
+                    <th>Zone</th>
+                    <td>@zones?.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.Description</td>
+                    <th>Wereda</th>
+                    <td>@weredas?.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.Description</td>
+                </tr>
+                <tr>
+                    <th>Kebele</th>
+                    <td>@kebeles?.FirstOrDefault(k => k.KebeleId == Model.KebeleId)?.Description</td>
+                    <th>Remark</th>
+                    <td>@Model.Remark</td>
+                </tr>
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private Owner Model { get; set; } = new Owner
+        {
+            PhoneNumber = string.Empty,
+            EmailAddress = string.Empty
+        };
+    private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+    private List<Country>? countries = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOwnerDetail();
+        await LoadRelatedData();
+    }
+
+    private async Task LoadOwnerDetail()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Owner/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            Model = await response.Content.ReadFromJsonAsync<Owner>();
+        }
+        else
+        {
+            Logger.LogError("Failed to fetch owner details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                (int)response.StatusCode, response.ReasonPhrase);
+        }
+    }
+
+    private async Task LoadRelatedData()
+    {
+        await LoadVehicleRegistrations();
+        await LoadCountries();
+        // Load other related data if needed
+    }
+
+    private async Task LoadVehicleRegistrations()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            registrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+        }
+    }
+
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+    private async Task GeneratePdf()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"].TrimEnd('/');
+            var apiUrl = $"{baseUrl}/api/Owner/GeneratePdf/{id}";
+            var response = await Http.GetAsync(apiUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var pdfUrl = await response.Content.ReadAsStringAsync();
+                await JSRuntime.InvokeVoidAsync("window.open", pdfUrl);
+            }
+            else
+            {
+                Logger.LogError("Failed to generate PDF. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                    (int)response.StatusCode, response.ReasonPhrase);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error while generating the PDF.");
+        }
+    }
+
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/Settings/Owner");
+    }
+}

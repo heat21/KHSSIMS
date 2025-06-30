@@ -1,0 +1,241 @@
+﻿@page "/lms/applicant-registration/examinations/practical-exam"
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.Examination
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Exam Settings</PageTitle>
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+    <h5>@localizer["PracticalExam"]</h5>
+    <a href="/lms/applicant-registration/examinations/practical-exam/add" class="btn btn-primary">
+        <i class="fa fa-add"></i>@localizer["Add"]
+    </a>
+</div>
+<br />
+<br />
+<div class="search-box d-flex align-items-center flex-wrap" style="width: 100%; max-width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="ApplicantId">@localizer["RegistrationNumber"]</option>
+        <option value="ExamPlaceId">@localizer["Place"]</option>
+        <option value="ExamDate">@localizer["Date"]</option>
+    </select>
+    <div class="d-flex align-items-center" style="flex-grow: 1;">
+        <input type="search" class="form-control me-2" style="flex-grow: 1;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+        <button class="btn btn-primary" @onclick="Search">Search</button>
+    </div>
+</div>
+
+<br />
+
+
+@if (apiItemResponse == null)
+{
+    <p><em>@localizer["Loading..."]</em></p>
+}
+else
+{
+    <div class="card">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => ApplicantIdGenerate(c.ApplicantId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetApplicantName(c.ApplicantId))" Sortable="true" Title="@localizer["FullName"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetExamPlaceName(c.ExamPlaceId))" Sortable="true" Title="@localizer["Place"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetLicenseTypeName(c.LicenseTypeId))" Title="@localizer["Type"]" Class="main-info-col" />
+
+            <PropertyColumn Property="@(c => $"{c.ExamDay}/{c.ExamMonth}/{c.ExamYear}")" Sortable="true" Title="@localizer["Date"]" Class="main-info-col"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.Score)" Sortable="true" Title="@localizer["Score"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamStatus.ToString())" Sortable="true" Title="@localizer["Status"]" Class="main-info-col" />
+
+            <TemplateColumn>
+                <div class="d-flex">
+                    <AuthorizeView Roles="@LicenseManagementRoles.PracticalExamEdit" Context="editContext">
+                        <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                    </AuthorizeView>
+                    <button @onclick="@(() => Print(context))" class="btn btn-link">
+                        <i class="fa fa-print"></i>
+                    </button>
+                    <button @onclick="@(() => Transfer(context))" class="btn btn-link">
+                        <i class="fa fa-exchange-alt"></i>
+                    </button>
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<PracticalExam> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<PracticalExam>? apiItemResponse;
+    private List<Applicant>? applicants = new();
+    private List<ExamPLace>? examPlaces = new();
+    private List<LicenseType>? licenseTypes = new();
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "ApplicantId";
+
+    private IQueryable<PracticalExam>? FilteredItems =>
+        apiItemResponse?.Where(x =>
+        {
+            var propertyValue = GetPropertyValue(x, selectedSearchAttribute)?.ToString();
+            return !string.IsNullOrEmpty(propertyValue) && propertyValue.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase);
+        }).AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<PracticalExam>>(baseUrl + "practical-exam/list");
+       // applicants = await Http.GetFromJsonAsync<List<Applicant>>(baseUrl + "applicant/list");
+        examPlaces = await Http.GetFromJsonAsync<List<ExamPLace>>(baseUrl + "exam-place/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+        // Ensure that the applicant data is correctly associated in PracticalExam items
+        foreach (var exam in apiItemResponse)
+        {
+            exam.Applicant = applicants.FirstOrDefault(a => a.ApplicantId == exam.ApplicantId);
+        }
+     await LoadDefaultData();
+    }
+
+    void Edit(PracticalExam p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/examinations/practical-exam/edit/{p.PracticalExamId}");
+    }
+
+    void Print(PracticalExam p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/applicants/exam-result/print/{p.ApplicantId}");
+    }
+
+    void Transfer(PracticalExam p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/applicants/transfer-license/{p.PracticalExamId}");
+    }
+
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+
+    async Task Delete(PracticalExam p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.VerifiedBy}?");
+
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"practical-exam?id={p.PracticalExamId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+    private string GetApplicantName(int applicantId)
+    {
+        var applicant = applicants?.FirstOrDefault(a => a.ApplicantId == applicantId);
+        return applicant != null ? $"{applicant.FirstName} {applicant.MiddleName} {applicant.LastName}" : " ";
+    }
+
+    private string GetExamPlaceName(int examplaceId)
+    {
+        var examPlace = examPlaces?.FirstOrDefault(i => i.ExamPlaceId == examplaceId);
+        return examPlace?.Place ?? "Unknown";
+    }
+    private string GetLicenseTypeName(int licenseTypeId)
+    {
+        var licenseType = licenseTypes?.FirstOrDefault(i => i.LicenseTypeId == licenseTypeId);
+        return licenseType?.Name ?? "Unknown";
+    }
+    public class QueryStringBuilder
+    {
+        private readonly PracticalSearchDto _searchDto;
+
+        public QueryStringBuilder(PracticalSearchDto searchDto)
+        {
+            _searchDto = searchDto;
+        }
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            if (_searchDto.ApplicantId.HasValue)
+                queryParams.Add($"ApplicantId={_searchDto.ApplicantId.Value}");
+
+            if (!string.IsNullOrEmpty(_searchDto.FullNames))
+                queryParams.Add($"LocalLanguageFristName={Uri.EscapeDataString(_searchDto.FullNames)}");
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var queryString = new QueryStringBuilder(new PracticalSearchDto
+            {
+                ApplicantId = selectedSearchAttribute == "ApplicantId" && int.TryParse(nameFilter, out var id) ? id : (int?)null,
+            }).ToString();
+
+        var response = await Http.GetAsync(baseUrl + "practical-exam/searchApplicant" + queryString);
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<List<PracticalExam>>();
+            StateHasChanged();
+        }
+    }
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<PracticalExam>>(baseUrl + "practical-exam/Recentlist");
+        await InvokeAsync(StateHasChanged); // Ensure UI updates
+    }
+    // private async Task LoadDefaultData()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     applicants = await Http.GetFromJsonAsync<List<Applicant>>(baseUrl + "applicant/Recentlist");
+    //     await InvokeAsync(StateHasChanged); // Ensure UI updates
+    // }
+    async Task Search()
+    {
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData();
+        }
+    }
+
+    private object? GetPropertyValue(PracticalExam exam, string propertyName)
+    {
+        if (propertyName == "ApplicantId")
+        {
+            return ApplicantIdGenerate(exam.ApplicantId);
+        }
+        var property = typeof(PracticalExam).GetProperty(propertyName);
+        return property?.GetValue(exam);
+    }
+}

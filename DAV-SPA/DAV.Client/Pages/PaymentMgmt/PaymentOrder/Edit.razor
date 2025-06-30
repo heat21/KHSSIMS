@@ -1,0 +1,169 @@
+﻿@page "/payment-mgmt/payment-order/edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<EditForm Model=Model OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<h5>Payment Order</h5><hr />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Date</label>
+			<InputDate @bind-Value="Model!.Date" class="form-control" disabled/>
+			<ValidationMessage For="@(() => Model.Date)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Reference</label>
+			<InputText @bind-Value="Model!.PaymentReference" class="form-control" disabled />
+			<ValidationMessage For="@(() => Model.PaymentReference)" />
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Payment Category</label>
+			<select @bind="Model!.PaymentCategory" class="form-control" disabled="true">
+				<option value="">Select Payment Category...</option>
+				@foreach (var state in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+				{
+					<option value="@state">@state.ToString()</option>
+				}
+			</select>
+			<ValidationMessage For="@(() => Model.PaymentCategory)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Reason</label>
+			<select @bind="Model!.PaymentOrderTypeId" class="form-control" disabled="true">
+				<option value="">Select Order Type</option>
+				@foreach (var orderType in orderTypes!)
+				{
+					<option value="@orderType!.PaymentOrderTypeId">@orderType!.LocalLanguageDescription-@orderType.Description</option>
+				}
+			</select>
+		</div>
+		
+	</div>
+	<br />
+	@if (Model.PaymentCategory == Models.Common.PaymentCategory.License)
+	{
+		<br />
+		<div class="row">
+			<div class="col-12">
+				<div class="card">
+					<div class="card-body">
+						<strong class="card-title">Applicable Date</strong>
+						<br />
+						<br />
+						<div class="row">
+							<div class="form-group col-md-6">
+								<label class="form-label">From</label>
+								<InputDate @bind-Value="Model!.ApplicableDateFrom" class="form-control" placeholder="" disabled/>
+								<ValidationMessage For="@(() => Model.ApplicableDateFrom)" />
+							</div>
+							<div class="form-group col-md-6">
+								<label class="form-label">To</label>
+								<InputDate @bind-Value="Model!.ApplicableDateTo" class="form-control" placeholder="" disabled />
+								<ValidationMessage For="@(() => Model.ApplicableDateTo)" />
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Amount</label>
+			<InputNumber @bind-Value="Model!.Amount" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Amount)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Remark</label>
+			<InputText @bind-Value="Model!.Remark" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Remark)" />
+		</div>
+	</div>
+	<br />
+	<div class="form-group mt-3">
+		<a href="/payment-mgmt/payment-order" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i>  Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Parameter]
+	public string Id { get; set; }
+	private List<PaymentOrderType>? orderTypes = new List<PaymentOrderType>();
+
+	PaymentOrder Model { get; set; } = new PaymentOrder
+		{
+			PaymentReference = string.Empty
+		};
+
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+
+	protected override async Task OnInitializedAsync()
+	{
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+
+		var baseUrl = Configuration["BaseApiUrl"];
+		{
+			var response = await Http.GetAsync(baseUrl + $"payment-order/{Id}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<PaymentOrder>>();
+			Model = detailResponse?.Data;
+		}
+		using (var response = await Http.GetAsync(baseUrl + "payment-order-type"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				orderTypes = await response.Content.ReadFromJsonAsync<List<PaymentOrderType>>();
+			}
+		}
+
+	}
+
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		Model.ModifiedBy = userName;
+		var response = await Http.PutAsJsonAsync(baseUrl + "payment-order", Model);
+		if (response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = "Payment Order updated successfully."
+				});
+			NavigationManager.NavigateTo("/payment-mgmt/payment-order");
+		}
+		else
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase
+				});
+		}
+	}
+}
+

@@ -1,0 +1,68 @@
+@page {
+    size: A4;
+    margin: 0;
+}
+
+@media print {
+    /* Hide non-printable elements */
+    .no-print {
+        display: none !important;
+    }
+
+    /* Style the LetterHeaderComponent card for print */
+    .card {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        background-color: white;
+        padding: 10px;
+        border-bottom: 1px solid #ccc;
+        z-index: 1000; /* Ensure it appears above other content */
+    }
+
+
+        #print-content {
+    background-color: white;
+    padding: 20px;
+}
+
+.table {
+    width: 100%;
+    margin: 0 auto;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+    .table th, .table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+    }
+
+    .table th {
+        background-color: #f2f2f2;
+    }
+
+.table-bordered th, .table-bordered td {
+    border: 1px solid #dee2e6;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #f9f9f9;
+}
+
+h5 {
+    text-align: center;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.button-group {
+    display: flex;
+    gap: 10px;
+}
+
+.btn {
+    margin: 0;
+}

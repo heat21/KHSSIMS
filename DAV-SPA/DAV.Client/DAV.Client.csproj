@@ -1,0 +1,230 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Helpers\IDocument.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="Models\VhicleReport\VehicleGeneralReport\NewVhicleReport.razor" />
+    <Content Remove="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\Add.razor" />
+    <Content Remove="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\Edit.razor" />
+    <Content Remove="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\List.razor" />
+    <Content Remove="Pages\VehicleReport\MonthlyPlanReport.razor" />
+    <Content Remove="Pages\VehicleReport\NewVhicleReport.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Blazor.Bootstrap" Version="2.1.0" />
+    <PackageReference Include="Blazored.LocalStorage" Version="4.5.0" />
+    <PackageReference Include="Blazored.Typeahead" Version="4.7.0" />
+    <PackageReference Include="Blazorise" Version="1.5.3" />
+    <PackageReference Include="Blazorise.Bootstrap" Version="1.5.3" />
+    <PackageReference Include="Blazorise.Bootstrap5" Version="1.5.3" />
+    <PackageReference Include="Blazorise.DataGrid" Version="1.5.3" />
+    <PackageReference Include="Blazorise.Icons.FontAwesome" Version="1.5.3" />
+    <PackageReference Include="BlazorPagination" Version="0.2.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="8.0.3" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" Version="8.0.3" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.1" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.2.2" />
+    <PackageReference Include="Microsoft.Extensions.Localization" Version="8.0.3" />
+    <PackageReference Include="Microsoft.JSInterop" Version="8.0.6" />
+    <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="5.5.3">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="NetBarcode" Version="1.7.2" />
+    <PackageReference Include="QRCoder" Version="1.5.0" />
+    <PackageReference Include="QuestPDF" Version="2023.12.6" />
+    <PackageReference Include="Syncfusion.Blazor.Navigations" Version="25.2.3" />
+    <PackageReference Include="Syncfusion.Blazor.Themes" Version="25.2.3" />
+    <PackageReference Include="Syncfusion.Licensing" Version="25.2.5" />
+    <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Pages\LMS\ApplicantRegistration\Applicants\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Applicants\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Applicants\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseLevels\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseLevels\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseLevels\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\InjunctionTypes\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseTypes\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseTypes\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseTypes\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamDetails\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamDetails\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamDetails\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSchedules\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSchedules\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSchedules\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettingCategory\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettingCategory\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettingCategory\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettings\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettings\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\ExamSettings\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Exams\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Exams\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Exams\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\QuestionCategory\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\QuestionCategory\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\QuestionCategory\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Questions\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Questions\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Examinations\Questions\List.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Notifications\Add.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Notifications\Edit.razor" />
+    <None Include="Pages\LMS\ApplicantRegistration\Notifications\List.razor" />
+    <None Include="Pages\LMS\TrainingCenters\Add.razor" />
+    <None Include="Pages\LMS\TrainingCenters\Edit.razor" />
+    <None Include="Pages\LMS\TrainingCenters\List.razor" />
+    <None Include="Pages\VehicleReport\MonthlyPlanReport.razor" />
+    <None Include="Pages\VehicleReport\NewVhicleReport.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Shared\ResourceFiles\Resource.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Resource.resx</DependentUpon>
+    </Compile>
+    <Compile Update="Shared\ResourceFiles\ValidationResource.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>ValidationResource.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\LicenseRenewal\Detail.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Add.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\DeriversInfoDetail.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Detail.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\DriverLicenseCard.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Edit.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\LicensePrintAdd.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\LicensePrintComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\LicensePrintPreviewComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\LicenseTransferprint.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\List.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\LMS\ApplicantRegistration\DrivingLicenses\Licenses\Print.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\PaymentMgmt\PaymentOrder\PaymentListBySourceComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\PaymentMgmt\PaymentOrder\PaymentDetailComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VehicleReport\VehicleInjunctionReport.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VehicleReport\OwnerChangeReport.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\GlobalOperationLog\DriverlogReportComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\GlobalOperationLog\ExamlogReportComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\GlobalOperationLog\VehiclelogReportComponent.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\VehicleInformations\Ownerdetail.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\VehicleOwnershipCertificates\List - Copy.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\VehiclePriceEstimations\Court.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Update="Pages\VMS\VehicleRegistrations\Detail - Copy.razor">
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Shared\ResourceFiles\Resource.am.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Shared\ResourceFiles\Resource.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resource.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Shared\ResourceFiles\Resource.ti.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Shared\ResourceFiles\ValidationResource.am.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Shared\ResourceFiles\ValidationResource.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>ValidationResource.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <UpToDateCheckInput Remove="Pages\VehicleReport\MonthlyPlanReport.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_ContentIncludedByDefault Remove="Models\VhicleReport\VehicleGeneralReport\NewVhicleReport.razor" />
+    <_ContentIncludedByDefault Remove="Pages\VehicleReport\MonthlyPlanReport.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <UpToDateCheckInput Remove="Models\VhicleReport\VehicleGeneralReport\NewVhicleReport.razor" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\EstimationReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\GeneralNoVehicle\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\GeneralReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\GeneralServiceReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\ListReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\PaymentReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\SeriviceReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\SystemUserReport\" />
+    <Folder Include="Models\VhicleReport\VehicleGeneralReport\VehicleReports\variousReport\" />
+  </ItemGroup>
+
+</Project>

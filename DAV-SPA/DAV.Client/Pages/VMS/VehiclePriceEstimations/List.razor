@@ -1,0 +1,425 @@
+﻿@page "/VMS/vehiclePrice-Estimations"
+@using BlazorBootstrap
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@using DAV.Client.Models.Auth
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>@localizer["PriceEstimation"] </h5>
+	<AuthorizeView Roles="@VehicleManagementRoles.PriceEstimation" Context="editContext">
+		<a href="/VMS/vehiclePrice-Estimations/add" class="btn btn-primary">
+			<i class="fa fa-add"></i><h5>@localizer["Add"] </h5>
+		</a>
+	</AuthorizeView>
+
+	
+</div>
+
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+	<select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+		@*         <option value="OrderNumber">@localizer["OrderNumber"]</option>
+ *@        <option value="createdDate">@localizer["Date"]</option>
+		<option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+
+		<option value="CreatedBy">@localizer["CreatedBy"]</option>
+		<!-- Add more options here as needed -->
+	</select>
+	<i class="fa fa-search"></i>
+	@if (selectedSearchAttribute == "createdDate")
+	{
+		<InputDate @bind-Value="createdDateFilter" placeholder="Select Date..." />
+	}
+	else
+	{
+		<input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["SearchVehicle"]" />
+	}
+
+	<button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+</div>
+<br />
+
+<br/>
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else if (showNotFoundMessage)
+{
+	<p class="text-danger fw-bold"><em>Record not found/ሪከርዱ ኣልተገኘም.</em></p>
+}
+else
+{
+	 <div class="card" style="overflow:scroll">
+	
+		<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+		<PropertyColumn Property="@(c => GetServiceNumber(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+
+		<PropertyColumn Property="@(c=> c.ReportType)" Sortable="true" Title="@localizer["ReportType"]" Class="main-info-col" />
+		<PropertyColumn Property="@(c=> c.InitialPrice)" Sortable="true" Title="@localizer["InitialPrice"]" Class="main-info-col" />
+		<PropertyColumn Property="@(c=> c.PriceOffered)" Sortable="true" Title="@localizer["PriceOffered"]" Class="main-info-col" />
+		<PropertyColumn Property="@(c=> c.IsResultIGiven)" Sortable="true" Title="@localizer["IsResultIGiven"]" Class="main-info-col" />
+
+
+
+			<TemplateColumn>
+				<AuthorizeView Roles="@VehicleManagementRoles.PriceIstimationEdit" Context="editContext">
+					<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+				</AuthorizeView>
+@* 				<button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button
+
+ *@
+ 				<AuthorizeView Roles="@VehicleManagementRoles.PriceEstimation" Context="editContext">
+
+			@if (context.SellingEstimatedPrice > 0)
+			{
+ <button @onclick="@(() => Print(context))" class="btn btn-link"><i class="fa fa-print"></i></button>
+			
+}		@*  <button @onclick="@(() => Print2(context))" class="btn btn-link">
+		<i class="fa fa-print"></i> Transfer Print
+		</button> *@
+			<button @onclick="@(() => ShowDetail(context))" title="" class="btn btn-link"><i class="fa fa-info-circle"></i></button>
+
+			@if (context.IsItForCustomAuthority == true && context.SellingEstimatedPrice > 0)
+			{
+		
+				<button @onclick="@(() => ShowDetail21(context))" title="ጉምሩክ" class="btn btn-link"><i class="fa fa-bars"></i></button>
+
+			}
+				@if (context.IsItFroFederal == true && context.SellingEstimatedPrice > 0)
+				{
+
+					<button @onclick="@(() => ShowDetail213(context))" title="ጉምሩክ" class="btn btn-link"><i class="fa fa-bars"></i></button>
+
+				}
+
+			@if (context.IsItForCourts == true && context.SellingEstimatedPrice > 0)
+			{
+
+				<button @onclick="@(() => ShowDetail22(context))" title="ቤት ፍርድ" class="btn btn-link"><i class="fa fa-bars"></i></button>
+
+			}
+				</AuthorizeView>
+			@* @if (context.IsResultIGiven == true)
+		{
+
+		<button @onclick="@(() => ShowDetails(context))" title="Return" class="btn btn-link"><i class="fa fa-bars"></i></button>
+
+		} *@
+
+			</TemplateColumn>
+		</QuickGrid>
+	</div>
+	<Paginator State="@pagination" />
+}
+	<Offcanvas @ref="DetailOffCanvas" Title="Return?" OnHidden="OnDetailHidden" Size="OffcanvasSize.Regular">
+		<!-- Content goes here -->
+	</Offcanvas>
+
+
+@code {
+    QuickGrid<VehiclePriceEstimation> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<VehiclePriceEstimation>? apiItemResponse;
+    private List<VehicleRegistration> registrations = new();
+    private List<PlateNumberIssuance> plateNumberIssuances = new();
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+	private string selectedSearchAttribute = "VehicleRegistrationId";
+
+	private Offcanvas DetailOffCanvas = default!;
+	private VehiclePriceEstimation? currentInspection;
+	private void OnDetailHidden()
+	{
+		// Optional: Reset currentInspection or handle the event when the offcanvas is hidden.
+		currentInspection = null;
+	}
+	private bool showNotFoundMessage = false;
+
+	private DateTime? createdDateFilter;
+	private string? loggedInUserName;
+	private IQueryable<VehiclePriceEstimation>? FilteredItems =>
+				apiItemResponse?.Where(x =>
+				string.IsNullOrWhiteSpace(nameFilter) // Apply default filter if no search input
+				? x.CreatedBy == loggedInUserName
+				: selectedSearchAttribute == "createdDate" // Check if the search is for createdDate
+					? x.CreatedDate == createdDateFilter?.Date // Compare the date without checking for HasValue
+					: GetPropertyValue(x, selectedSearchAttribute)?
+						.ToString().Contains(nameFilter, StringComparison.OrdinalIgnoreCase) ?? false
+				)
+				.AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+		//registrations = await Http.GetFromJsonAsync<List<VehicleRegistration>>(baseUrl + "Vehicle-Registration/list");
+		//plateNumberIssuances = await Http.GetFromJsonAsync<List<PlateNumberIssuance>>(baseUrl + "PlateNumber-Issuance/list");var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+		var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+		var user = authState.User;
+		if (user.Identity != null && user.Identity.IsAuthenticated)
+		{
+			loggedInUserName = user.Identity.Name;
+		}
+		else
+		{
+			loggedInUserName = null;
+			NavManager.NavigateTo("/login");
+		}
+
+
+		await LoadDefaultData();
+    }
+
+	private async Task LoadDefaultData()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		apiItemResponse = await Http.GetFromJsonAsync<List<VehiclePriceEstimation>>(baseUrl + "VehiclePrice-Estimation/defaultList");
+		//StateHasChanged();
+
+
+
+	}
+	private async Task Search()
+	{
+		// Create the search DTO to include all possible filter values
+		var searchDto = new VehicleRegistrationSearchDto();
+
+		if (!string.IsNullOrEmpty(selectedSearchAttribute))
+		{
+			int regId = 0;
+
+			// Handle validation for VehicleRegistrationId before the switch
+			if (selectedSearchAttribute == "VehicleRegistrationId")
+			{
+				var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+				// Allow "V" at the beginning and digits after
+				if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+				{
+					nameFilter = trimmed.Substring(1); // Remove the 'V'
+				}
+				else if (!trimmed.All(char.IsDigit))
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Warning,
+							Title = "Invalid Format",
+							Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+						});
+					return;
+				}
+
+				int.TryParse(nameFilter, out regId);
+			} // Handling different search attributes
+			// Handling different search attributes
+			switch (selectedSearchAttribute)
+			{
+				case "VehicleRegistrationId":
+					
+						searchDto.VehicleRegistrationId = regId;
+					
+					break;
+
+				case "CreatedBy":
+					searchDto.CreatedBy = nameFilter;
+					break;
+				case "createdDate":
+					if (createdDateFilter.HasValue)
+					{
+						searchDto.CreatedDate = createdDateFilter.Value;
+					}
+					break;
+			}
+		}
+
+		// If nameFilter has a value (for general search), apply it to all attributes
+		if (!string.IsNullOrWhiteSpace(nameFilter))
+		{
+			await LoadData(); // Perform the search with filters
+		}
+		else
+		{
+			await LoadDefaultData(); // Load default data if no filters are applied
+		}
+	}
+
+
+	private async Task LoadData()
+	{
+		showNotFoundMessage = false;
+	
+			var searchDto = new VehicleRegistrationSearchDto
+				{
+					CreatedBy = selectedSearchAttribute == "CreatedBy" ? nameFilter : null,
+					VehicleRegistrationId = selectedSearchAttribute == "VehicleRegistrationId" && int.TryParse(nameFilter, out var id) ? id : (int?)null,
+					CreatedDate = selectedSearchAttribute == "createdDate" && createdDateFilter.HasValue ? createdDateFilter : null
+				};
+
+			var queryString = new QueryStringBuilder(searchDto).ToString();
+			var baseUrl = Configuration["BaseApiUrl"];
+			var fullUrl = $"{baseUrl}VehiclePrice-Estimation/search{queryString}";
+		try
+		{
+			Console.WriteLine("Request URL: " + fullUrl);
+			apiItemResponse = await Http.GetFromJsonAsync<List<VehiclePriceEstimation>>(fullUrl);
+
+			if (apiItemResponse == null || !apiItemResponse.Any())
+			{
+				showNotFoundMessage = true;
+			}
+		}
+		catch
+		{
+			showNotFoundMessage = true;
+		}
+
+		await InvokeAsync(StateHasChanged);
+	}
+
+
+
+	public class QueryStringBuilder
+	{
+		private readonly VehicleRegistrationSearchDto _searchDto;
+		public QueryStringBuilder(VehicleRegistrationSearchDto searchDto) => _searchDto = searchDto;
+
+		public override string ToString()
+		{
+			var queryParams = new List<string>();
+			if (_searchDto.VehicleRegistrationId.HasValue) queryParams.Add($"VehicleRegistrationId={_searchDto.VehicleRegistrationId.Value}");
+			if (!string.IsNullOrEmpty(_searchDto.CreatedBy)) queryParams.Add($"CreatedBy={Uri.EscapeDataString(_searchDto.CreatedBy)}");
+
+			if (_searchDto.CreatedDate.HasValue)
+			{
+				queryParams.Add($"CreatedDate={_searchDto.CreatedDate.Value:MM-dd-yyyy}");
+			}
+
+
+			return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+		}
+	}
+
+	// private async Task LoadVehicleRegistrations()
+	// {
+	//     var baseUrl = Configuration["BaseApiUrl"];
+	//     var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list");
+	//     if (response.IsSuccessStatusCode)
+	//     {
+	//         VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>() ?? new List<VehicleRegistration>();
+	//     }
+	// }
+
+
+	private async Task ShowDetails(VehiclePriceEstimation inspection)
+	{
+		currentInspection = inspection;
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("Inspection", inspection);
+		await DetailOffCanvas.ShowAsync<EstimationPrintComponent>(title: "Vehicle Return", parameters: parameters);
+	}
+
+	void Edit(VehiclePriceEstimation p)
+    {
+		NavManager.NavigateTo($"/VMS/vehiclePrice-Estimations/edit/{p.VehiclePriceEstimationId}");
+    }
+
+   
+
+	async Task Delete(VehiclePriceEstimation p)
+    {
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.ReportType}?");
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"VehiclePrice-Estimation?id={p.VehiclePriceEstimationId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			//await grid.RefreshDataAsync();
+			await InvokeAsync(StateHasChanged);
+			//NavManager.NavigateTo("/setting/accident-types/add");
+			//NavManager.NavigateTo("/setting/accident-types");
+		}
+	}
+	private object? GetPropertyValue(VehiclePriceEstimation vehicle, string propertyName)
+	{
+		switch (propertyName)
+		{
+			
+			case "VehicleRegistrationId":
+				return GetServiceNumber(vehicle.VehicleRegistrationId);
+			
+			
+			case "PlateNumber":
+				return GetPlateNumber(vehicle.PlateNumberIssuanceId);
+			default:
+				var property = typeof(VehiclePriceEstimation).GetProperty(propertyName);
+				return property?.GetValue(vehicle);
+		}
+	}
+	private string GetServiceNumber(int? vehicleRegistrationId)
+	{
+		return vehicleRegistrationId.HasValue
+			? VehcleRegistrationIdGenerate(vehicleRegistrationId.Value)
+			: "Unknown";
+	}
+
+	private string VehcleRegistrationIdGenerate(int id)
+	{
+		return 'V' + id.ToString().PadLeft(5, '0');
+	}
+	
+	private string GetPlateNumber(int? plateNumberIssuanceId)
+	{
+		if (plateNumberIssuanceId == null) return "Unknown";
+		var issuance = plateNumberIssuances.FirstOrDefault(i => i.PlateNumberIssuanceId == plateNumberIssuanceId);
+		return issuance?.FullPlateNumber ?? "Unknown";
+	}
+	private void Print(VehiclePriceEstimation p)
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/print/{p.VehiclePriceEstimationId}");
+	}
+	private void ShowDetail(VehiclePriceEstimation p)
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/detail/{p.VehiclePriceEstimationId}");
+	}
+	private void ShowDetail21(VehiclePriceEstimation p)
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/detail21/{p.VehiclePriceEstimationId}");
+	}
+	private void ShowDetail213(VehiclePriceEstimation p)
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/detail213/{p.VehiclePriceEstimationId}");
+	}
+
+	private void ShowDetail22(VehiclePriceEstimation p)
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/detail22/{p.VehiclePriceEstimationId}");
+	}
+}
+

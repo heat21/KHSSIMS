@@ -1,0 +1,202 @@
+﻿@page "/lms/applicant-registration/add-license"
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Exam Settings</PageTitle>
+
+<div style="display: flex; justify-content: space-between;">
+    <h5>@localizer["License"] @localizer["Add"]</h5>
+    <a href="/lms/applicant-registration/add-license/add" class="btn btn-primary">
+        <i class="fa fa-add"></i> @localizer["Add"]
+    </a>
+</div>
+
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+       <option value="LicenseTypeId">@localizer["License"] @localizer["Type"]</option>
+        <option value="ApplicantId">@localizer["RegistrationNumber"]</option>
+    </select>
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+        <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+    </div>
+    </div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>@localizer["Loading"]...</em></p>
+}
+else if (FilteredItems != null && FilteredItems.Any())
+{
+    <div class="card">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover">
+            <PropertyColumn Property="@(c => ApplicantIdGenerate(c.ApplicantId))" Sortable="true" Title="@localizer["RegistrationNumber"]" />
+           @*  <PropertyColumn Property="@(c => GetApplicantName(c.ApplicantId))" Sortable="true" Title="@localizer["FullName"]" /> *@
+            <PropertyColumn Property="@(c => GetLicenseTypeName(c.LicenseTypeId))" Sortable="true" Title="@localizer["License"]" />
+            <TemplateColumn>
+                <div class="d-flex">
+                    <AuthorizeView Roles="@LicenseManagementRoles.ApplicantAddtionlaLicemseEdit" Context="editContext">
+                        <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                    </AuthorizeView>
+                  @*   <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button> *@
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    private QuickGrid<ApplicantAdditionalLicense> grid;
+    private List<ApplicantAdditionalLicense>? apiItemResponse;
+    private List<Applicant>? applicants = new();
+    private List<LicenseType>? licenseTypes = new();
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+    private string selectedSearchAttribute = "ApplicantId";
+    private string nameFilter = string.Empty;
+
+    private IQueryable<ApplicantAdditionalLicense>? FilteredItems =>
+        apiItemResponse?.Where(x =>
+        {
+            var propertyValue = GetPropertyValue(x, selectedSearchAttribute)?.ToString();
+            return !string.IsNullOrEmpty(propertyValue) && propertyValue.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase);
+        }).AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ApplicantAdditionalLicense>>(baseUrl + "applicant-additional-license/list");
+       // applicants = await Http.GetFromJsonAsync<List<Applicant>>(baseUrl + "applicant/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+    }
+
+    private void Edit(ApplicantAdditionalLicense license)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/add-license/edit/{license.ApplicantAdditionalLicenseId}");
+    }
+
+    private async Task Delete(ApplicantAdditionalLicense license)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {license.ApplicantId}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"applicant-additional-license?id={license.ApplicantAdditionalLicenseId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                await ReloadData();
+            }
+        }
+    }
+
+    private async Task ReloadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ApplicantAdditionalLicense>>(baseUrl + "applicant-additional-license/list");
+       // applicants = await Http.GetFromJsonAsync<List<Applicant>>(baseUrl + "applicant/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+        StateHasChanged();
+    }
+
+    private object? GetPropertyValue(ApplicantAdditionalLicense license, string propertyName)
+    {
+        return propertyName switch
+        {
+            "ApplicantId" => ApplicantIdGenerate(license.ApplicantId),
+            "LicenseTypeId" => GetLicenseTypeName(license.LicenseTypeId),
+            _ => typeof(ApplicantAdditionalLicense).GetProperty(propertyName)?.GetValue(license)
+        };
+    }
+
+    private string GetApplicantName(int? applicantId)
+    {
+        if (!applicantId.HasValue) return "Unknown";
+        var applicant = applicants?.FirstOrDefault(i => i.ApplicantId == applicantId.Value);
+        return applicant != null ? $"{applicant.FirstName} {applicant.MiddleName} {applicant.LastName}".Trim() : "Unknown";
+    }
+
+    private string GetLicenseTypeName(int licenseTypeId)
+    {
+        return licenseTypes?.FirstOrDefault(i => i.LicenseTypeId == licenseTypeId)?.Name ?? "Unknown";
+    }
+
+    private string ApplicantIdGenerate(int id)
+    {
+        return 'A' + id.ToString().PadLeft(6, '0');
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var queryString = new QueryStringBuilder(new ApplicantAddLicenseSearchDto
+            {
+                ApplicantId = selectedSearchAttribute == "ApplicantId" && int.TryParse(nameFilter, out var id) ? id : 0,
+                LicenseTypeId = selectedSearchAttribute == "LicenseTypeId" && int.TryParse(nameFilter, out var Id) ? Id : 0,
+            }).ToString();
+
+        var response = await Http.GetAsync(baseUrl + "applicant-additional-license/searchApplicant" + queryString);
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<List<ApplicantAdditionalLicense>>();
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ApplicantAdditionalLicense>>(baseUrl + "applicant-additional-license/Recentlist");
+        await InvokeAsync(StateHasChanged); // Ensure UI updates
+    }
+    private async Task Search()
+    {
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData();
+        }
+    }
+
+    public class QueryStringBuilder
+    {
+        private readonly ApplicantAddLicenseSearchDto _searchDto;
+
+        public QueryStringBuilder(ApplicantAddLicenseSearchDto searchDto)
+        {
+            _searchDto = searchDto;
+        }
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            if (_searchDto.ApplicantId!=0)
+                queryParams.Add($"ApplicantId={_searchDto.ApplicantId!=0}");
+               
+                if (_searchDto.LicenseTypeId!=0)
+                queryParams.Add($"LicenseTypeId={_searchDto.LicenseTypeId!=0}");
+
+          
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+   
+
+ 
+}

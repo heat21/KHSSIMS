@@ -1,0 +1,412 @@
+﻿@page "/payment-mgmt/payment-order"
+@using DAV.Client.Helpers
+@using DAV.Client.Models.Auth
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.Settings
+@using QuestPDF.Previewer
+@using System.Security.Claims
+@using global::Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@using System.IO;
+@using QuestPDF.Drawing;
+@using QuestPDF.Fluent;
+@using QuestPDF.Infrastructure;
+@using DAV.Client.Models.PaymentMgmt;
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Payment Order</PageTitle>
+@if (ErrorMessage is not null)
+{
+	<Alert Color="AlertColor.Danger" Dismissable="true"> <i class="fa fa-triangle-exclamation me-1"></i>  @ErrorMessage </Alert>
+}
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>Payment Order</h5>
+	@* <a href="/payment-mgmt/payment-order/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a> *@
+	<Button Color="ButtonColor.Light" @onclick="ShowReportComposer"><span class="fa fa-file-pdf"></span> Report</Button>
+</div>
+<br />
+<div style="display:flex; gap:8px">
+	<select @bind="selectedSearchAttribute" class="form-select" style="width:200px;">
+		<option value="PaymentOrderId">Order No.</option>
+		<option value="PaymentReference" selected>Reference</option>
+		<option value="Date">Date</option>
+	</select> 
+	@* <input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search" class="form-control" /> *@
+	@if (selectedSearchAttribute == "Date")
+	{
+		<InputDate  @bind-Value="@dateFilterValue" style="width:200px;" class="form-control">
+
+		</InputDate>
+	}
+	else
+	{
+		<input autofocus type="search" @bind="textFilterValue" @bind:event="oninput" class="form-control" style="width:200px;" />
+	}
+	@if(!string.IsNullOrEmpty(textFilterValue) || dateFilterValue.HasValue)
+	{
+		<Button Color="ButtonColor.Light" @onclick="OnSearch"><i class="fa fa-search"></i> Search</Button>
+		<Button Color="ButtonColor.Light" @onclick="OnRemoveFilter"><i class="fa fa-filter-circle-xmark"></i> Clear Filter</Button>
+	}
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="grid-container-card">
+		<QuickGrid Items="FilteredItems" @ref="grid" Theme="dark" Class="table table-bordered table-striped table-hover table-responsive">
+			<PropertyColumn Property="@(c => c.PaymentOrderId.ToString("D7") )" Sortable="true" Title="Order No." />
+			<PropertyColumn Property="@(c => c.PaymentReference)" Sortable="true" Title="Reference" />
+			@* <PropertyColumn Property="@(c => GetOrderType(c.PaymentOrderTypeId ))" Sortable="true" Title="Reason" /> *@
+			<PropertyColumn Property="@(c => c.PaymentOrderTypeLocalDescription +"-" + c.PaymentOrderTypeDescription)" Sortable="true" Title="Reason" />
+			<PropertyColumn Property="@(c => c.Amount)" Format="N2" Sortable="true" Title="Amount" />
+			<TemplateColumn>
+				@if (context.IsPaid)
+				{
+					<div class="bg-success-subtle">
+						<button @onclick="@(() => ShowUserDetail(context))" title="Preview" class="btn btn-link"><i class="fa fa-bars"></i></button>
+					</div>
+				}
+				else
+				{
+					<button @onclick="@(() => Edit(context))" title="Edit" class="btn btn-link"><i class="fa fa-edit"></i></button>
+					<button @onclick="@(() => Delete(context))" title="Delete" class="btn btn-link"><i class="fa fa-trash"></i></button>
+					<button @onclick="@(() => ShowUserDetail(context))" title="Detail" class="btn btn-link"><i class="fa fa-bars"></i></button>
+				}
+			</TemplateColumn>
+
+		</QuickGrid>
+	</div>
+	@* <Paginator State="@pagination" /> *@
+	<br />
+	<div style="display: flex; flex-direction:row; justify-content: space-between;">
+		<div style="display: flex; flex-direction:row;">
+			<BlazorPager CurrentPage="@CurrentPage"
+			PageCount="@apiItemResponse.Meta.Pagination.TotalPages"
+			OnPageChanged="(async e => { CurrentPage = e; await LoadData();})"
+			ShowFirstLast="true"
+			ShowPageNumbers="true"
+			VisiblePages="10"
+			FirstText="&#171;"
+			PreviousText="&#8249;"
+			NextText="&#8250;"
+			LastText="&#187;" />
+			&nbsp;
+			&nbsp;
+			<select class="form-select" style="height:38px;"
+			@onchange="(async e => { int.TryParse( e.Value!.ToString(), out PageSize); CurrentPage = 1;  await LoadData();})">
+				<option>10</option>
+				<option selected>20</option>
+				<option>50</option>
+				<option>100</option>
+				<option>1000</option>
+			</select>
+		</div>
+
+		<div>
+			@{
+				var itemsBeingDisplayed = CurrentPage * PageSize;
+
+				var lowerEndOfItemsBeingDisplayed = (itemsBeingDisplayed - PageSize) + 1;
+				if (itemsBeingDisplayed > apiItemResponse.Meta.Pagination.TotalItems)
+				{
+					itemsBeingDisplayed = apiItemResponse.Meta.Pagination.TotalItems;
+				}
+			}
+			<label>@lowerEndOfItemsBeingDisplayed-@itemsBeingDisplayed of <strong>@apiItemResponse.Meta.Pagination.TotalItems</strong> items</label>
+
+		</div>
+	</div>
+	<Offcanvas @ref="PaymentDetailOffCanvas"
+	Title="Paymet Detail"
+	OnHidden="OnPaymentDetailHidden"
+	Size="OffcanvasSize.Regular">
+	</Offcanvas>
+	<Offcanvas @ref="PaymentReportOffCanvas"
+	Title="Paymet Report"
+	Size="OffcanvasSize.Large">
+	</Offcanvas>
+}
+
+@code {
+
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+
+	QuickGrid<PaymentOrder> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	private List<PaymentOrderType>? orderTypes = new List<PaymentOrderType>();
+	private ApiItemResponse<PaymentOrder>? apiItemResponse = default;
+
+	[SupplyParameterFromQuery] public string Category { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string CategoryDesc { get; set; } = string.Empty;
+
+	string? ErrorMessage = null;
+
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	List<string> roles = new List<string>();
+
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	string? textFilterValue = string.Empty;
+	DateTime? dateFilterValue =default;
+	string selectedSearchAttribute = "PaymentReference";
+	string baseUrl = string.Empty;
+	private Offcanvas PaymentDetailOffCanvas = default!;
+	private Offcanvas PaymentReportOffCanvas = default!;
+
+	private int CurrentPage = 1;
+	private int PageSize = 20;
+	// string textSearchValue = string.Empty;
+
+	IQueryable<PaymentOrder>? FilteredItems =>
+		apiItemResponse?
+		.Data
+			//.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) == true)
+			.AsQueryable();
+
+	protected override async Task OnParametersSetAsync()
+	{
+		// try
+		// {
+		// 	PreloadService.Show();
+		// 	List<PaymentCategory> allowedCategories = new List<PaymentCategory>();
+
+		// 	if (roles.Contains(PaymentRoles.VehiclePayment))
+		// 	{
+		// 		allowedCategories.Add(PaymentCategory.Vehicle);
+		// 	}
+		// 	if (roles.Contains(PaymentRoles.DriverPayment))
+		// 	{
+		// 		allowedCategories.Add(PaymentCategory.Driver);
+		// 	}
+		// 	if (roles.Contains(PaymentRoles.LicensePayment))
+		// 	{
+		// 		allowedCategories.Add(PaymentCategory.License);
+		// 	}
+
+		// 	int.TryParse(Category, out int catId);
+		// 	var cat = (PaymentCategory)catId;
+		// 	if (allowedCategories.Contains(cat))
+		// 	{
+		// 		var response = await Http.GetAsync(baseUrl + $"payment-order/list-by-category/{cat}");
+		// 		if (response.IsSuccessStatusCode)
+		// 		{
+		// 			apiItemResponse = await response.Content.ReadFromJsonAsync<List<PaymentOrder>>();
+		// 		}
+		// 	}
+		// }
+		// catch (Exception)
+		// {
+		// 	throw;
+		// }
+		// finally
+		// {
+		// 	PreloadService.Hide();
+		// }
+		await LoadData();
+	}
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+			baseUrl = Configuration["BaseApiUrl"]!;
+			List<PaymentCategory> allowedCategories = new List<PaymentCategory>();
+			authState = await AuthStateProvider.GetAuthenticationStateAsync();
+			userName = authState.User?.Identity?.Name;
+			var claims = authState.User?.Claims;
+			if (claims is not null)
+			{
+				roles = claims
+					.Where(c => c.Type == ClaimTypes.Role || c.Type == "role")
+					.Select(c => c.Value)
+					.ToList();
+			}
+
+			// if (roles.Contains(PaymentRoles.VehiclePayment))
+			// {
+			// 	allowedCategories.Add(PaymentCategory.Vehicle);
+			// }
+			// if (roles.Contains(PaymentRoles.DriverPayment))
+			// {
+			// 	allowedCategories.Add(PaymentCategory.Driver);
+			// }
+			// if (roles.Contains(PaymentRoles.LicensePayment))
+			// {
+			// 	allowedCategories.Add(PaymentCategory.License);
+			// }
+
+			// int.TryParse(Category, out int catId);
+			// var cat = (PaymentCategory)catId;
+			// if (allowedCategories.Contains(cat))
+			// {
+			// 	var response = await Http.GetAsync(baseUrl + $"payment-order/list-by-category/{cat}");
+			// 	if (response.IsSuccessStatusCode)
+			// 	{
+			// 		apiItemResponse = await response.Content.ReadFromJsonAsync<List<PaymentOrder>>();
+			// 	}
+			// }
+
+			// using (var res = await Http.GetAsync(baseUrl + "payment-order-type"))
+			// {
+			// 	if (res.IsSuccessStatusCode && res.Content != null)
+			// 	{
+			// 		orderTypes = await res.Content.ReadFromJsonAsync<List<PaymentOrderType>>();
+			// 	}
+			// }
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private async Task OnSearch()
+	{
+		//nameFilter = e.Value as string ?? string.Empty;
+		await LoadData();
+	}
+	private async Task OnRemoveFilter()
+	{
+		textFilterValue = default;
+		dateFilterValue = default;
+		await LoadData();
+	}
+	private async Task LoadData()
+	{
+		try
+		{
+			PreloadService.Show();
+			List<PaymentCategory> allowedCategories = new List<PaymentCategory>();
+
+			if (roles.Contains(PaymentRoles.VehiclePayment))
+			{
+				allowedCategories.Add(PaymentCategory.Vehicle);
+				allowedCategories.Add(PaymentCategory.QualityAssurance);
+			}
+			if (roles.Contains(PaymentRoles.VehiclePayment))
+			{
+
+				allowedCategories.Add(PaymentCategory.SpecialCaseVehicle);
+			}
+			if (roles.Contains(PaymentRoles.DriverPayment))
+			{
+				allowedCategories.Add(PaymentCategory.Driver);
+			}
+			
+			if (roles.Contains(PaymentRoles.LicensePayment))
+			{
+				allowedCategories.Add(PaymentCategory.License);
+			}
+			// TODO: when quanlity assurance role is added, comment the below
+			// if (roles.Contains(PaymentRoles.QualityAssurance))
+			// {
+			// 	allowedCategories.Add(PaymentCategory.QualityAssurance);
+			// }
+			int.TryParse(Category, out int catId);
+			var cat = (PaymentCategory)catId;
+			if (allowedCategories.Contains(cat))
+			{
+				string url = selectedSearchAttribute == "Date"
+				? $"payment-order/paged-list-by-category/{cat}?PageNumber={CurrentPage}&PageSize={PageSize}&Date={dateFilterValue}"
+				: $"payment-order/paged-list-by-category/{cat}?PageNumber={CurrentPage}&PageSize={PageSize}&{selectedSearchAttribute}={textFilterValue}";
+				var response = await Http.GetAsync(baseUrl + url);
+				if (response.IsSuccessStatusCode)
+				{
+					apiItemResponse = await response.Content.ReadFromJsonAsync<ApiItemResponse<PaymentOrder>>();
+				}
+			}
+			await InvokeAsync(StateHasChanged);
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private async Task ShowUserDetail(PaymentOrder payment)
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("Payment", payment);
+		//parameters.Add("OrderTypes", orderTypes ?? new());
+		await PaymentDetailOffCanvas.ShowAsync<PaymentDetailComponent>(title: "Payment Detail", parameters: parameters);
+	}
+	private void OnPaymentDetailHidden()
+	{
+		//PaymentDetailOffCanvas = new Offcanvas();
+	}
+	void Edit(PaymentOrder p)
+	{
+		NavManager.NavigateTo($"/payment-mgmt/payment-order/edit/{p.PaymentOrderId}");
+	}
+
+	async Task Delete(PaymentOrder p)
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.PaymentReference}?");
+		if (confirmed)
+		{
+			//var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"payment-order?id={p.PaymentOrderId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+				apiItemResponse!.Data.Remove(p);
+				await InvokeAsync(StateHasChanged);
+			}
+		}
+	}
+
+
+	private object? GetPropertyValue(PaymentOrder paymentOrder, string propertyName)
+	{
+		switch (propertyName)
+		{
+			case "Description":
+			// return GetOrderType(orderTypes.PaymentOrderTypeId);
+
+			default:
+				var property = typeof(PaymentOrder).GetProperty(propertyName);
+				return property?.GetValue(paymentOrder);
+		};
+	}
+	private async Task ShowReportComposer()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("Category", Category);
+		await PaymentReportOffCanvas.ShowAsync<PaymentReportComponent>(title: "Payment Report", parameters: parameters);
+	}
+	private string GetOrderType(int registrationId)
+	{
+		var registration = orderTypes?.FirstOrDefault(i => i.PaymentOrderTypeId == registrationId);
+		return $"{registration?.LocalLanguageDescription}-{registration?.Description}" ?? "Unknown";
+	}
+}

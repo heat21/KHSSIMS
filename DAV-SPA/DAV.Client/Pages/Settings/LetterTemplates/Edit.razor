@@ -1,0 +1,250 @@
+﻿@page "/Settings/LetterTemplates/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@inject ILogger<Add> Logger
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+        Letter Template Editing
+    </h5>
+
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article One:</label>
+            <InputText @bind-Value="Model!.ArticleOne" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleOne)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Two:</label>
+            <InputText @bind-Value="Model!.ArticleTwo" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleTwo)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Three:</label>
+            <InputText @bind-Value="Model!.ArticleThree" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleThree)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Four:</label>
+            <InputText @bind-Value="Model!.ArticleFour" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleFour)" />
+        </div>
+    </div>
+    <br>
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Five:</label>
+            <InputText @bind-Value="Model!.ArticleFive" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleFive)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Article Six:</label>
+            <InputText @bind-Value="Model!.ArticleSix" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleSix)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Article Seven:</label>
+            <InputText @bind-Value="Model!.ArticleSeven" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ArticleSeven)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Letter Type:</label>
+            <select class="form-control" @bind="Model!.LetterTypeId">
+                @if (letterTypeies != null && letterTypeies.Count > 0)
+                {
+                    @foreach (var letterType in letterTypeies)
+                    {
+                        <option value="@letterType.LetterTypeId">@letterType.Description</option>
+                    }
+                }
+                else
+                {
+                    <option disabled>Loading letter types...</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.LetterTypeId)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Letter Receiver Body Registration</label>
+            <select class="form-control" @bind="Model!.LetterRequestingRegistrationId">
+                @if (LetterRequesting != null && LetterRequesting.Count > 0)
+                {
+                    @foreach (var LetterReques in LetterRequesting)
+                    {
+                        <option value="@LetterReques.LetterRequestingRegistrationId">@LetterReques.Description</option>
+                    }
+                }
+                else
+                {
+                    <option disabled>Loading letter receivers...</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.LetterRequestingRegistrationId)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-6">
+            <label class="form-label">Is Enjoined Not Issue</label>
+            <InputCheckbox @bind-Value="Model!.IsEnjoinedNotIssue" class="form-check-input" />
+            <ValidationMessage For="@(() => Model.IsEnjoinedNotIssue)" />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Is Duty Free Not Issue</label>
+            <InputCheckbox @bind-Value="Model!.IsDutyFreeNotIssue" class="form-check-input" />
+            <ValidationMessage For="@(() => Model.IsDutyFreeNotIssue)" />
+        </div>
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/Settings/LetterTemplates" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    public LetterTemplates? Model { get; set; }
+    private List<LetterType>? letterTypeies = new List<LetterType>();
+    private List<LetterRequestingRegistration>? LetterRequesting = new List<LetterRequestingRegistration>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Logger.LogInformation("OnInitializedAsync called");
+        await LoadLetterRequesting();
+        await LoadLetters();
+        await LoadLetterTemplate();
+    }
+
+    private async Task LoadLetterRequesting()
+    {
+        Logger.LogInformation("Loading letter requesting registrations...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "LetterRequesting-Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            LetterRequesting = await response.Content.ReadFromJsonAsync<List<LetterRequestingRegistration>>();
+            if (LetterRequesting == null || LetterRequesting.Count == 0)
+            {
+                Logger.LogWarning("No letter requesting registrations found.");
+            }
+            else
+            {
+                Logger.LogInformation("Loaded {Count} letter requesting registrations.", LetterRequesting.Count);
+            }
+        }
+        else
+        {
+            Logger.LogError("Failed to load letter requesting registrations. Status code: {StatusCode}", response.StatusCode);
+        }
+    }
+
+    private async Task LoadLetters()
+    {
+        Logger.LogInformation("Loading letter types...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Letter-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            letterTypeies = await response.Content.ReadFromJsonAsync<List<LetterType>>();
+            if (letterTypeies == null || letterTypeies.Count == 0)
+            {
+                Logger.LogWarning("No letter types found.");
+            }
+            else
+            {
+                Logger.LogInformation("Loaded {Count} letter types.", letterTypeies.Count);
+            }
+        }
+        else
+        {
+            Logger.LogError("Failed to load letter types. Status code: {StatusCode}", response.StatusCode);
+        }
+    }
+
+    private async Task LoadLetterTemplate()
+    {
+        Logger.LogInformation("Loading letter template...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Letter-Templates/{Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LetterTemplates>>();
+            Model = detailResponse?.Data;
+            if (Model == null)
+            {
+                Logger.LogError("Failed to load letter template data.");
+            }
+            else
+            {
+                Logger.LogInformation("Loaded letter template with ID {Id}.", Id);
+            }
+        }
+        else
+        {
+            Logger.LogError("Failed to load letter template. Status code: {StatusCode}", response.StatusCode);
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+
+    private async Task Submit()
+    {
+        Logger.LogInformation("Submitting letter template...");
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync(baseUrl + "Letter-Templates", Model);
+        if (response.IsSuccessStatusCode)
+        {
+            Logger.LogInformation("Letter template updated successfully.");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "LetterTemplates updated successfully."
+                });
+            NavigationManager.NavigateTo("/Settings/LetterTemplates");
+        }
+        else
+        {
+            Logger.LogError("Failed to update letter template. Status code: {StatusCode}", response.StatusCode);
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+}

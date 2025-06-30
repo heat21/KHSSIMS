@@ -1,0 +1,194 @@
+﻿@page "/lms/applicant-registration/driving-licenses/licenses-injunction"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Vehicle Injunction</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Injunction"]</h5>
+    <a href="/lms/applicant-registration/driving-licenses/licenses-injunction/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+</div>
+<br />
+<div class="search-box d-flex align-items-center">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="LicenseId">@localizer["LicenseNumber"]</option>
+        <option value="InjunctionStatus">@localizer["InjunctionStatus"]</option>
+        <option value="InjunctionDate">@localizer["InjunctionDate"]</option>
+        <option value="InjunctionLiftedDate">@localizer["InjunctionLiftedDate"]</option>
+    </select>
+    <i class="fa fa-search me-2"></i>
+    <input type="search" class="form-control me-2" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+    <button class="btn btn-primary">Search</button>
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="grid-container-card" style="overflow:scroll">
+   <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+    <PropertyColumn Property="@(c => GetServiceNumber(c.LicenseId))" Sortable="true" Title="@localizer["LicenseNumber"]" Class="col7 main-info-col" />
+            <PropertyColumn Property="@(c => c.InjunctionStatus == StatusOfInjunction.InjunctionLifted ? string.Empty : c.InjunctionStatus.ToString())"
+                            Sortable="true"
+                            Title="@localizer["InjunctionStatus"]"
+                            Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.IsInjunctionApproved ? "ፀድቋል/ታግዷል" : "ኣልፀደቀም/ኣልታገደም")"
+                    Sortable="true"
+                            Title="@localizer["IsInjunctionApproved"]"
+                    Class="main-info-col" />
+    <PropertyColumn Property="@(c => c.InjunctionDate.HasValue ? XAPI.EthiopicDateTime.GetEthiopicDate(c.InjunctionDate.Value.Day, c.InjunctionDate.Value.Month, c.InjunctionDate.Value.Year) : string.Empty)"
+                    Sortable="true"
+                    Title="@localizer["InjunctionDate"]"
+                    Class="main-info-col" />
+    <PropertyColumn Property="@(c => c.InjunctionLiftedDate.HasValue ? c.InjunctionLiftedDate.Value.ToString("MM/dd/yyyy") : string.Empty)" Sortable="true" Title="@localizer["InjunctionLiftedDate"]" Class="main-info-col" />
+    <TemplateColumn>
+                <div class="d-flex align-items-center">
+                    <AuthorizeView Roles="@LicenseManagementRoles.LicenseInjunctionEdit" Context="editContext">
+                        <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                    </AuthorizeView>
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link me-2">
+                        <i class="fa fa-info"></i>
+                    </button>
+
+                    @if (context.IsInjunctionApproved)
+                    {
+                        <button @onclick="@(() => Print(context))" class="btn btn-link me-2">
+                            <i class="fa fa-print"></i> Injunction
+                        </button>
+                    }
+
+                    @if (context.IsInjunctionLiftedApproved)
+                    {
+                        <button @onclick="@(() => Print2(context))" class="btn btn-link me-2">
+                            <i class="fa fa-print"></i> Lifting
+                        </button>
+                    }
+                </div>
+
+    </TemplateColumn>
+</QuickGrid>
+
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<LicenseInjunction> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<LicenseInjunction>? apiItemResponse;
+    private List<License> licenses = new();
+    // private VehicleInjunction Model { get; set; } = new VehicleInjunction
+    //     {
+    //         VehicleRegistrationId = 0, // Set default values here
+    //         OwnerId = null,
+    //     };
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "LicenseId"; // Default selected attribute
+
+    IQueryable<LicenseInjunction>? FilteredItems =>
+      apiItemResponse?
+          .Where(x => FilterBySelectedAttribute(x))
+          .OrderByDescending(x => x.CreatedDate) // Sort by the date property in descending order
+          .AsQueryable();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Load Vehicle Injunction data
+        apiItemResponse = await Http.GetFromJsonAsync<List<LicenseInjunction>>(baseUrl + "license-injunction/list");
+
+        // Load Vehicle Registration data
+        //vehicle = await Http.GetFromJsonAsync<List<VehicleRegistration>>(baseUrl + $"Vehicle-Registration/list-by-id/{Model.VehicleRegistrationId}");
+    }
+
+    private bool FilterBySelectedAttribute(LicenseInjunction vehicleInjunction)
+    {
+        if (selectedSearchAttribute == "ServiceNumber")
+        {
+            return GetServiceNumber(vehicleInjunction.LicenseId).Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        var propertyValue = GetPropertyValue(vehicleInjunction, selectedSearchAttribute)?.ToString();
+        return propertyValue?.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? false;
+    }
+    private string VehcleRegistrationIdGenerate(int id)
+    {
+        return 'D' + id.ToString().PadLeft(5, '0');
+    }
+
+    private void Edit(LicenseInjunction p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses-injunction/edit/{p.LicenseInjunctionId}");
+    }
+
+    void Detail(LicenseInjunction p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses-injunction/detail/{p.LicenseInjunctionId}");
+    }
+    private void Print(LicenseInjunction p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses-injunction/print/{p.LicenseInjunctionId}");
+    }
+    private void Print2(LicenseInjunction p)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses-injunction/print2/{p.LicenseInjunctionId}");
+    }
+    private async Task Delete(LicenseInjunction p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.InjunctionApprovedBy}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"license-Injunction?id={p.LicenseInjunctionId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private object? GetPropertyValue(LicenseInjunction vehicle, string propertyName)
+    {
+        var property = typeof(LicenseInjunction).GetProperty(propertyName);
+        return property?.GetValue(vehicle);
+    }
+
+    private string GetServiceNumber(int? vehicleRegistrationId)
+    {
+        return vehicleRegistrationId.HasValue
+            ? VehcleRegistrationIdGenerate(vehicleRegistrationId.Value)
+            : "Unknown";
+    }
+}

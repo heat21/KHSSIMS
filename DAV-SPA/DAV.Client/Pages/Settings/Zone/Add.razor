@@ -1,0 +1,151 @@
+﻿@page "/Settings/Zone/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+        Zone Registration
+    </h5>
+    <hr />
+    <br />
+    <div class="row">
+    <div class="col-md-4">
+        <label class="form-label">Code</label>
+        <InputText @bind-Value="Model!.ZoneCode" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.ZoneCode)" />
+    </div>
+    <br />
+    <div class="col-md-4">
+        <label class="form-label">Zone Name</label>
+        <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Description)" />
+    </div>
+    </div>
+    <br />
+    <div class="row">
+    <div class="col-md-4">
+        <label class="form-label">Local Name</label>
+        <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+    </div>
+    <br />
+
+    <div class="col-md-4">
+        <label class="form-label">Region</label>
+            <select @bind="Model!.RegionId" class="form-select me-2">
+
+                <option value="">Select Region</option>
+                @foreach (var region in Regions)
+                {
+                    <option value="@region.RegionId">@region.LocalLanguageDescription</option>
+                }
+            </select>
+           
+        <ValidationMessage For="@(() => SelectedRegionId)" />
+    </div>
+    </div>
+    <br />
+
+    @* <div class="col-md-4">
+        <label class="form-label">Zone</label>
+        <select class="form-control" @bind="Model!.ZoneId">
+            <option value="">Select Zone</option>
+            @foreach (var zone in Zones)
+            {
+                <option value="@zone.ZoneId">@zone.Description</option>
+            }
+        </select>
+        <ValidationMessage For="@(() => Model.ZoneId)" />
+    </div> *@
+    <br />
+
+   
+    <div class="form-group">
+        <a href="/Settings/Zone" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Zone? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    private List<Region> Regions = new();
+    private List<Zone> Zones = new();
+    private int? SelectedRegionId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new Zone();
+        await LoadRegions();
+    }
+
+    private async Task LoadRegions()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Region/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+        }
+    }
+
+    private async Task LoadZones(int regionId)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Zone/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+        }
+    }
+
+    private async Task OnRegionChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value.ToString(), out var regionId))
+        {
+            SelectedRegionId = regionId;
+            await LoadZones(regionId);
+        }
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PostAsJsonAsync(baseUrl + "Zone", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Danger,
+                Title = "Error",
+                Message = response.ReasonPhrase,
+            });
+            return;
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+        {
+            Type = ToastType.Success,
+            Title = "Operation Completed",
+            Message = resultMessage!.Message,
+        };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/Settings/Zone");
+    }
+}

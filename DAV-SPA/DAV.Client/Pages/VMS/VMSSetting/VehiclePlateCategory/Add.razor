@@ -1,0 +1,89 @@
+﻿@page "/VMS/VMSSetting/VehiclePlate_Category/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="form-group">
+        <h5> <label>Plate Categories</label></h5>
+    </div>
+    <hr />
+    <div class="form-group">
+        <div class="col-md-2">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.VehiclePlateCategoryCode" class="form-control" placeholder="" />
+        </div>
+    </div>
+ <br/>
+
+
+    <div class="form-group">
+        <div class="col-md-6">
+            <label class="form-label">Description:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+        </div>
+        </div>
+        <br />
+   
+
+    <div class="form-group">
+        <div class="col-md-6">
+            <label class="form-label">Local Description:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+        </div>
+    </div>
+    <br />
+
+    <div class="form-group d-flex align-items-center">
+        <a href="/vms/VMSSetting/VehiclePlate_Category" class="btn btn-secondary me-2"><i class="fa fa-cancel"></i>Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i>Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public VehiclePlateCategory? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new VehiclePlateCategory
+        {
+            
+        VehiclePlateCategoryCode=string.Empty};
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "Vehicle-PlateCategory", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/VMS/VMSSetting/VehiclePlate_Category");
+    }
+}

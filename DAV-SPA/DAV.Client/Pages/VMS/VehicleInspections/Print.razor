@@ -1,0 +1,1000 @@
+﻿@page "/VMS/vehicle-Inspections/print/{id}"
+@using BlazorBootstrap
+@using Blazorise
+@using DAV.Client.Models.Common
+@using global::Models.VMS
+@inject ILogger<Print> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using DAV.Client.Models.Settings
+
+@using DAV.Client.Models.VMS.VMSSetting
+@inject ToastService ToastService
+
+<PageTitle>Print Vehicle Inspection Detail</PageTitle>
+<link href="css/Print.Razor.css" rel="stylesheet" />
+    <th>Vehicle Inspection Detail</th>
+    <div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+        <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+        <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+    </div>
+    <br />
+ 
+    <hr />
+    <page id="printableDiv">
+
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {         
+
+        if (selectedHeader != null)
+        {
+            <table width="100%" style="text-align:center;margin:13px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+                
+               
+            </table>
+
+        }
+        <div class="card-body">
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <th style="font-weight: bold; text-align: center;">
+                        <h5>
+
+
+                            @Reasons?.FirstOrDefault(r => r.VehicleInspectionReasonId == Model.VehicleInspectionReasonId)?.LocalLanguageDescription
+                     ምርመራ ምስክር ወረቀት</h5>
+                    </th>
+                </tr>
+            </table>
+            <hr />
+
+        <br>
+            <table border="0" cellpadding="5" cellspacing="0">
+                <tr>
+                    <td width="8%">
+                           <strong>@localizer["VehicleDescription"]:</strong>
+
+                        <table style="width: 70%;">
+                            <tr>
+                                <td>
+                                <strong>Vehicle Description</strong>
+
+                                    <!-- Add content here if needed -->
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+
+                 <td width="8%">
+    <table style="width: 70%;">
+        <tr>
+            <td>
+                <strong>@localizer["InspectionNumber"]:</strong>
+                <span style="margin-left: 20px; display: inline-block; border-bottom: 1px solid black; width: 40%; padding-bottom: 1px; font-weight: bold;">
+                    @Model.VehicleInspectionId
+                </span>
+            </td>
+        </tr>
+    </table>
+
+    <table style="width: 70%;">
+        <tr>
+            <td>
+                <strong>@localizer["RegistrationNumber"]:</strong>
+                <span style="margin-left: 20px; display: inline-block; border-bottom: 1px solid black; width: 40%; padding-bottom: 1px; font-weight: bold;">
+                    @{
+    var registration = Model.VehicleRegistrationId;
+    var registrationText = VehicleRegistrationIdGenerate(registration);
+}
+@registrationText
+
+                </span>
+            </td>
+        </tr>
+    </table>
+</td>
+
+                   
+                </tr>
+            </table>
+            
+
+
+
+            <table border="0" cellpadding="5" cellspacing="0" style="margin-left: 20px; width: 100%;">
+                <tr>
+                    <td width="50%">
+                        <table style="margin-left: 1px; width: 100%;">
+                             <tr>
+                                <th colspan="2">1. @localizer["VehicleType"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                              <span style="font-weight: normal;">Vehicle Type:</span>
+        <span style="font-size: 12px; margin-left: 90px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);"> 
+                                    @VehicleTypes?.FirstOrDefault(r => r.VehicleTypeId == Model.VehicleTypeId)?.Description
+                                    </Span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">2. ተሽከርካው @localizer["CompanyMade"]  </th>
+                            </tr>
+                            <tr>
+                                <td>
+                <span style="font-weight: normal;">Make of Vehicle/Company/:</span>
+        <span style="font-size: 12px; margin-left: 18px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);"> 
+                                    @companyMades?.FirstOrDefault(r => r.CompanyMadeId == Model.CompanyMadeId)?.CompanyMadeLocalName
+                                    </Span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">3. ተሽከርካሪው @localizer["CountryMade"] </th>
+                            </tr>
+                            <tr>
+                                <td>
+                                       <span style="font-weight: normal;">Make of Vehicle/Country/:</span>
+        <span style="font-size: 12px; margin-left: 23px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);"> 
+                                    @countries?.FirstOrDefault(k => k.CountryMadeId == Model.CountryMadeId)?.CountryMadeLocalName
+                                    </Span>
+                                </td>
+                            </tr>
+                           <tr>
+                <th colspan="2">4. @localizer["VehicleModel"]</th>
+             </tr>
+             <tr>
+                  <td>
+        <span style="font-weight: normal;">Model of Vehicle:</span>
+        <span style="font-size: 12px; margin-left: 70px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @VehicleModels?.FirstOrDefault(k => k.VehicleModelId == Model.VehicleModelId)?.Model
+        </span>
+        </td>
+          </tr>
+
+                            <tr>
+                                <th colspan="2">5.@localizer["ManufactureYear"] (እኢአ) </th>
+                            </tr>
+                            <tr>
+                                <td>
+                                     <span style="font-weight: normal;">Year of Manufacturer (G.C):</span>
+        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+            @Model.ManufacturerYear
+        </span>
+
+                                </td>
+                            </tr>
+   <tr>
+                                <th colspan="2">6. @localizer["ChasisManufacturer"] (ሃገር)</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                     <span style="font-weight: normal;">Make of Chassis/Country/:</span>
+        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        
+
+                                    @countries?.FirstOrDefault(k => k.CountryMadeId == Model.ChassisManufacturerId)?.CountryMadeLocalName
+                                     </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2"> @localizer["BodyManufacturer"] (ሃገር)</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                     <span style="font-weight: normal;">Make of Body*(Country):</span>
+        <span style="font-size: 12px; margin-left: 25px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @countries?.FirstOrDefault(k => k.CountryMadeId == Model.BodyManufacturerId)?.CountryMadeLocalName
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">7. @localizer["BodyType"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span style="font-weight: normal;">Body Type:</span>
+        <span style="font-size: 12px; margin-left: 90px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @VehicleTypes?.FirstOrDefault(k => k.VehicleTypeId == Model.BodyTypeId)?.BodyType
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">8. @localizer["ChassisNumber"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span style="font-weight: normal;">Chassis Number:</span>
+        <span style="font-size: 12px; margin-left: 60px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @Model.ChassisNumber
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">9. @localizer["EngineNumber"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span style="font-weight: normal;">Engine Number:</span>
+        <span style="font-size: 12px; margin-left: 60px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @Model.EngineNumber
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">10. @localizer["CylinderQuantity"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span style="font-weight: normal;"> No of Cylinder :</span>
+        <span style="font-size: 12px; margin-left: 65px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                    @Model.CylinderQuantity
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">11. @localizer["EngineCapacity"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                     <span style="font-weight: normal;">Engine Capacity(C.C):</span>
+        <span style="font-size: 12px; margin-left: 25px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @Model.EngineCapacity
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">12.የነዳጅ ዓይነት </th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span style="font-weight: normal;">Type of Fuel:</span>
+        <span style="font-size: 12px; margin-left: 70px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @VehicleModels?.FirstOrDefault(k => k.VehicleModelId == Model.VehicleModelId)?.FuelType
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">13. @localizer["HorsePower"]</th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    
+                                    <span style="font-weight: normal;">Brake Horse Power:</span>
+        <span style="font-size: 12px; margin-left: 35px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                                    @Model.HorsePower
+                                    </Span>
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <th colspan="2">14. Hydro Carpon</th>
+                            </tr>
+                            <tr>
+                                <td>
+@*                                     @Model.HorsePower
+ *@                                    <span style="font-weight: normal;">Haydro Carpon:</span>
+        <span style="font-size: 12px; margin-left: 55px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+        </Span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                      <span style="font-weight: normal;">Carpon Mono Oxide:</span>
+        <span style="font-size: 12px; margin-left: 30px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+        </Span>
+
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+
+
+                  <td width="50%">
+    <table style="margin-right: 50px; width: 100%;">
+        <thead>
+            <tr>
+                <th>1. @localizer["FrontBoardSize"]</th>
+            </tr>
+        </thead>
+        
+            <tr>
+                <td>
+                     <span style="font-weight: normal;">Size of Plate/Front/:</span>
+        <span style="font-size: 12px; margin-left: 25px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                    @Model.FrontBoardSize
+                     </Span>
+                </td>
+            </tr>
+            <tr>
+                <td>
+
+<span style="font-weight: normal;">Size of Plate/Rear/:</span>
+        <span style="font-size: 12px; margin-left: 25px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                    @Model.BackBoardSize
+                    </Span>
+                </td>
+            </tr>
+
+            <thead>
+                <tr>
+                    <th>2. @localizer["VehicleWidth"]/ሜትር/</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Body Width (m):</span>
+        <span style="font-size: 12px; margin-left: 45px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.Width
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                                    <th>3. @localizer["VehicleLength"]/ሜትር/</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Body Length (m):</span>
+        <span style="font-size: 12px; margin-left: 40px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.Length
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                      <th>4. @localizer["VehicleHeight"]- /ሜትር/</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Body Height(m):</span>
+        <span style="font-size: 12px; margin-left: 40px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.Height
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                    <th>5. @localizer["BodyColor"]</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Body Color:</span>
+        <span style="font-size: 12px; margin-left: 60px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model?.VehicleColor
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                    <th>6. @localizer["TyerFrontType"]/ኋላ</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Tyre Type/ Size Front:</span>
+        <span style="font-size: 12px; margin-left: 5px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.TyerFrontType
+                        </Span>
+                    </td>
+                </tr>
+                 <thead>
+                        <tr>
+                 <td>
+<span style="font-weight: normal;">Tyre Type/ Size Rear:</span>
+        <span style="font-size: 12px; margin-left: 5px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.TyerRearType
+                        </Span>
+                    </td>
+                </tr>
+                          <tr>
+                                    <th>@localizer["AxleFrontQuantity"]</th>
+                           </tr>
+                    </thead>
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Number of Axies:</span>
+        <span style="font-size: 12px; margin-left: 35px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                    @Model.AxleFrontQuantity
+                                     </Span>
+                    </td>
+                </tr>
+                            <thead>
+                                <tr>
+                                    <th>@localizer["AxleRearQuantity"]</th>
+                                </tr>
+                            </thead>
+                            <tr>
+                                <td>
+<span style="font-weight: normal;">Number of Axies Rear:</span>
+        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                    @Model.AxleRearQuantity
+                                    </Span>
+                                </td>
+                            </tr>
+                         
+
+            <thead>
+                <tr>
+                    <th>7. @localizer["DrivingType"]</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Axel Drive Type:</span>
+        <span style="font-size: 12px; margin-left: 45px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.DrivingType
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                    <th>8. @localizer["TyerFrontQuantity"]/ኋላ</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Number of Tyres/Front/:</span>
+        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.TyerFrontQuantity
+                        </Span>
+                    </td>
+                </tr>
+                  <tr>
+                    <td>
+<span style="font-weight: normal;">Number of Tyres/Rear/:</span>
+        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.TyerRearQuantity
+                        </Span>
+                    </td>
+                </tr>
+
+                            <thead>
+
+                                <tr>
+                                    <th>9. @localizer["FrontAxelMaximumLoad"]</th>
+                                </tr>
+                            </thead>
+
+                            <tr>
+                                <td>
+<span style="font-weight: normal;">Front Axel Maximum Load:</span>
+        <span style="font-size: 12px; margin-left: 2px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                    @Model.AxelLength
+                                    </Span>                                    
+                                </td>
+                            </tr>
+
+            <thead>
+
+                <tr>
+                                    <th>10. @localizer["RearAxelMaximumLoad"]d</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Rear Axel Maximum Load:</span>
+        <span style="font-size: 12px; margin-left: 2px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                    @Model.AxelLength
+                                     </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                    <th>11. @localizer["Totalweight"]</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Gross Vehicle Weight(Kg):</span>
+        <span style="font-size: 12px; margin-left: 2px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.Totalweight
+                                       </Span>
+
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                    <th>12. @localizer["UnitWeight"]</th>
+                </tr>
+            </thead>
+            
+                <tr>
+                    <td>
+<span style="font-weight: normal;">Tare Weight(Kg):</span>
+        <span style="font-size: 12px; margin-left: 35px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                        @Model.Unitweight
+                        </Span>
+                    </td>
+                </tr>
+
+            <thead>
+                <tr>
+                                    <th>13. የተፈቀደለት የጭነት ልክ/መጠን</th>
+                </tr>
+            </thead>
+
+                            <tr>
+    <td>
+<span style="font-weight: normal;">Pay Load:</span>
+        <span style="font-size: 12px; margin-left: 65px; font-weight: bold; display: inline-block; width: calc(50% - 30px); 
+        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">            @if (Model.LoadSize == 0)
+            {
+            }
+            else
+            {
+                @Model.LoadSize <span style="font-weight: normal; margin-left: 3px;">ሰው</span>
+            }
+
+            &nbsp;&nbsp;&nbsp;
+
+            @if (Model.LoadAmount == 0)
+            {
+            }
+            else
+            {
+<span style="font-weight: normal; margin-left: 15px;"> 
+    @Model.LoadAmount 
+</span>
+<span style="font-weight: normal; margin-left: 3px;">
+    @((VehicleTypes?.FirstOrDefault(k => k.VehicleTypeId == Model.UnitMeasurementId)?.UnitPOfMeasurement ?? "ኩንታል"))
+</span>
+            }
+        </span>
+    </td>
+</tr>
+
+
+            
+               
+         
+    </table>
+</td>
+
+
+            </tr>
+             </table>
+
+            <table border="0" cellpadding="3" cellspacing="0" style="width: 100%; font-size: 10px; margin-left: 20px">
+                <tr>
+                    <td>
+                        <table style="width: 100%;">
+                            <tr>
+                                <th style="text-align: left;">
+                                    12. @localizer["Remark"]
+                                    <span style="font-size: 12px; margin-left: 50px; font-weight: bold; display: inline-block; width: calc(80% - 50px);
+                        border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                      ይህ ተሽከርካሪ ለ @Model.VerifiedService ኣገልግሎት ለመስጠት ብቁ መሆኑ ይታወቅ።
+
+                                    </span>
+                                </th>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Remark:</strong>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+
+            <table border="0" cellpadding="5" cellspacing="0" style="margin-left: 5px">
+                <tr>
+                    <td width="30%">
+                        <!-- Prepared By Section -->
+                        <table>
+                            <tr>
+                                <td colspan="2"><strong>12. @localizer["CreatedBy"]</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Creator:</strong></td>
+                                <td>@Model.CreatedByFullName</td>
+                            </tr>
+                           
+                            <tr>
+                                    <td> <br /> </td>
+                                   
+                                </tr>
+                                <tr>
+                                    <td><strong>@localizer["Signature"]:</strong></td>
+                                    <td>________________________</td>
+                                </tr>
+                               
+                            <tr>
+                                <td><strong>@localizer["CreatedDate"]:</strong></td>
+                                <td>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.CreatedDate.Day,Model.CreatedDate.Month,Model.CreatedDate.Year)</td>
+                            </tr>
+                        </table>
+                    </td>
+
+                    <td width="30%">
+                        <!-- Checked By Section -->
+                        <table>
+                            <tr>
+                                <td colspan="2"><strong>12.@localizer["CheckedBy"]</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Checker:</strong></td>
+                                <td>@Model.CheckedByFullName</td>
+                            </tr>
+                            
+                            <tr>
+                                    <td> <br /> </td>
+                                   
+                                </tr>
+                                <tr>
+                                    <td><strong>@localizer["Signature"]:</strong></td>
+                                    <td>________________________</td>
+                                </tr>
+                               
+                            <tr>
+                                <td><strong>@localizer["CheckedDate"]:</strong></td>
+                            <td>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.CheckedDate?.Day ?? 0,Model.CheckedDate?.Month ?? 0,Model.CheckedDate?.Year ?? 0)</td>
+
+                            </tr>
+                        </table>
+                    </td>
+
+                    <td width="30%">
+                        <!-- Approved By Section -->
+                        <table>
+                            <tr>
+                                <td colspan="2"><strong>12.@localizer["ApprovedBy"]</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Approver:</strong></td>
+                                <td>@Model.ApprovedFullName</td>
+                            </tr>
+                            <tr>
+                                    <td> <br /> </td>
+                            
+                                </tr>
+                                <tr>
+                                    <td><strong>@localizer["Signature"]:</strong></td>
+                                    <td>________________________</td>
+                                </tr>
+                                
+                           
+                            <tr>
+                                <td><strong>@localizer["ApprovedDate"]:</strong></td>
+<td>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.ApprovedDate?.Day ?? 0, Model.ApprovedDate?.Month ?? 0, Model.ApprovedDate?.Year ?? 0)</td>
+
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+          
+
+            <table border="0" cellpadding="5" cellspacing="0" style="margin-left: 40px;">
+                <tr>
+                    <td>
+                        <i> <strong>ህትመት ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) ዓ/ም </strong></i>
+                        <i> <strong>Print on: @DateTime.Today.ToShortDateString() G.C </strong></i>
+                    </td>
+                </tr>
+              
+            </table>
+          @*   <footer class="text-center mt-4">
+                Powered by Exceed IT Systems.
+            </footer> *@
+
+        </div>
+       
+        
+    }
+    </page>
+
+ 
+@code {
+    [Parameter]
+
+    public string? id { get; set; }
+
+    public VehicleInspection? Model { get; set; }
+    private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+    //private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+    private List<InspectorRegistration> technicians = new List<InspectorRegistration>();
+    private List<VehicleInspectionReason> Reasons = new List<VehicleInspectionReason>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<InspectionCheckList> checklists = new List<InspectionCheckList>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+    private List<CompanyMade>? companyMades = new List<CompanyMade>();
+    private List<Major>? majors = new List<Major>();
+    private List<PlateNumberIssuance>? Issuance = new List<PlateNumberIssuance>();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private string? InspectorName { get; set; }
+    private LetterHeader selectedHeader; // Store selected letter header
+        private VehicleModel? Modelss = new VehicleModel();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadVehicleInspectionDetail();
+        await LoadRelatedData();
+    }
+
+   private async Task LoadVehicleInspectionDetail()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    var response = await Http.GetAsync($"{baseUrl}Vehicle-Inspection/{id}");
+
+    if (response.IsSuccessStatusCode)
+    {
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleInspection>>();
+        Model = detailResponse?.Data;
+
+        // Fetch VehicleModel after loading the inspection
+        if (Model?.VehicleModelId > 0)
+        {
+            var vehicleModels = await GetVehicleModelById(Model.VehicleModelId);
+            if (vehicleModels != null && vehicleModels.Any())
+            {
+                // Assign the retrieved model (e.g., to a property for UI binding)
+                Modelss = vehicleModels.First();
+                Logger.LogInformation($"VehicleModel loaded: {Modelss.Model}");
+            }
+            else
+            {
+                Logger.LogWarning($"No VehicleModel found for ID: {Model.VehicleModelId}");
+                ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = $"No vehicle model found for ID: {Model.VehicleModelId}",
+                });
+            }
+        }
+    }
+    else
+    {
+        Logger.LogError("Failed to fetch vehicle inspection details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+            (int)response.StatusCode, response.ReasonPhrase);
+
+        ToastService.Notify(new ToastMessage
+        {
+            Type = ToastType.Danger,
+            Title = "Error",
+            Message = $"Failed to fetch vehicle inspection details. Status code: {response.StatusCode}, Reason: {response.ReasonPhrase}",
+        });
+    }
+}
+  private async Task<IEnumerable<VehicleModel>> GetVehicleModelById(int id)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var models = new List<VehicleModel>();
+        using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Model/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>() ?? new List<VehicleModel>();
+            }
+        }
+        return VehicleModels;
+    }
+
+    // Optional: Keep the original method if other parts of the app use text-based search
+    private async Task<IEnumerable<VehicleModel>> SearchVehicleModelById(string searchText)
+    {
+        int.TryParse(searchText, out int id);
+        return await GetVehicleModelById(id);
+    }
+
+    private async Task LoadRelatedData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        //await LoadVehicleModels(baseUrl);
+        //await LoadRegistrations(baseUrl);
+        await LoadTechnicians(baseUrl);
+        await LoadReasons(baseUrl);
+        await LoadServices(baseUrl);
+        await LoadVehicleType(baseUrl);
+        await Loadmajors(baseUrl);
+        await LoadChecklists(baseUrl);
+        await LoadCountryMade(baseUrl);
+        await GetLetterHeader();
+        await LoadCompanyMade(baseUrl);
+    }
+
+    // private async Task LoadVehicleModels(string baseUrl)
+    // {
+    //     var response = await Http.GetAsync($"{baseUrl}Vehicle-Model/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>();
+    //     }
+    // }
+    private async Task Loadmajors(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Major/list");
+        if (response.IsSuccessStatusCode)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>();
+        }
+    }
+    // private async Task LoadRegistrations(string baseUrl)
+    // {
+    //     var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         registrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+    //     }
+    // }
+
+    private async Task LoadTechnicians(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Inspector-Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            technicians = await response.Content.ReadFromJsonAsync<List<InspectorRegistration>>();
+        }
+    }
+    private async Task LoadVehicleType(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+
+    private async Task LoadReasons(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-InspectionReason/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Reasons = await response.Content.ReadFromJsonAsync<List<VehicleInspectionReason>>();
+        }
+    }
+    string VehicleRegistrationIdGenerate(int Id)
+    {
+        return 'V' + Id.ToString().PadLeft(5, '0');
+    }
+
+    private async Task LoadServices(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Service-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            services = await response.Content.ReadFromJsonAsync <List< ServiceType >> ();
+        }
+    }
+
+    private async Task LoadChecklists(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Inspection-CheckList/list");
+        if (response.IsSuccessStatusCode)
+        {
+            checklists = await response.Content.ReadFromJsonAsync<List<InspectionCheckList>>();
+        }
+    }
+    private async Task LoadCompanyMade(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Company-Made/list");
+        if (response.IsSuccessStatusCode)
+        {
+            companyMades = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+        }
+    }
+
+    private async Task LoadCountryMade(string baseUrl)
+    {
+        var response = await Http.GetAsync($"{baseUrl}Country-Made/list");
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+        }
+    }
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            selectedHeader = detailResponse;
+
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+
+        }
+    }
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/vehicle-Inspections");
+    } 
+    
+    private async Task printSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+
+}

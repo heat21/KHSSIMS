@@ -1,0 +1,1137 @@
+﻿@page "/curriculum-management"
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+
+<style>
+    /* Enhanced styling */
+    .header {
+        background: linear-gradient(135deg, #1e5799 0%, #207cca 100%);
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .card {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border: none;
+    }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+        }
+
+    .card-header {
+        background: linear-gradient(to right, #f8f9fa, #e9ecef);
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .grade-section {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+
+    .grade-header {
+        background: linear-gradient(to right, #6c757d, #495057);
+        color: white;
+        padding: 12px 15px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .course-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        border-top: 1px solid #dee2e6;
+    }
+
+    .grid-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        background-color: #f1f3f5;
+        font-weight: 600;
+        padding: 10px 15px;
+    }
+
+    .grid-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        padding: 12px 15px;
+        border-bottom: 1px solid #e9ecef;
+        transition: background-color 0.2s;
+    }
+
+        .grid-row:hover {
+            background-color: #f8f9fa;
+        }
+
+    .subject-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .subject-header {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        align-items: flex-start;
+    }
+
+    .btn-action {
+        padding: 5px 10px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+        white-space: nowrap;
+    }
+
+    .btn-edit {
+        background-color: rgba(13, 110, 253, 0.1);
+        color: #0d6efd;
+        border: 1px solid rgba(13, 110, 253, 0.3);
+    }
+
+        .btn-edit:hover {
+            background-color: rgba(13, 110, 253, 0.2);
+        }
+
+    .btn-delete {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+        border: 1px solid rgba(220, 53, 69, 0.3);
+    }
+
+        .btn-delete:hover {
+            background-color: rgba(220, 53, 69, 0.2);
+        }
+
+    .course-detail {
+        background-color: #f8f9fa;
+        border-radius: 6px;
+        padding: 12px;
+        margin-top: 10px;
+        border-left: 3px solid #0d6efd;
+    }
+
+    .detail-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .detail-row {
+        display: flex;
+        margin-bottom: 6px;
+    }
+
+    .detail-label {
+        font-weight: 600;
+        min-width: 120px;
+        color: #495057;
+    }
+
+    .modal-content {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .modal-header {
+        background: linear-gradient(135deg, #1e5799 0%, #207cca 100%);
+        color: white;
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: #495057;
+    }
+
+    .notification-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        max-width: 350px;
+    }
+
+    .notification {
+        padding: 15px 20px;
+        border-radius: 8px;
+        color: white;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        animation: fadeInOut 3s;
+        display: flex;
+        align-items: center;
+    }
+
+        .notification i {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+
+    .success {
+        background: linear-gradient(to right, #28a745, #218838);
+    }
+
+    .error {
+        background: linear-gradient(to right, #dc3545, #c82333);
+    }
+
+    .info {
+        background: linear-gradient(to right, #17a2b8, #138496);
+    }
+
+    @@keyframes fadeInOut {
+        0% {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        10% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        90% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        100% {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+    }
+
+    .badge-count {
+        background: #fff;
+        color: #495057;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        margin-left: 8px;
+    }
+    /* FIXED: Table-based layout for better column control */
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        margin-bottom: 0;
+    }
+
+        .table th {
+            background-color: #f1f3f5;
+            font-weight: 600;
+            padding: 10px 15px;
+        }
+
+        .table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: top;
+        }
+
+            /* Subject column */
+            .table td:first-child {
+                width: 75%;
+            }
+
+            /* Actions column */
+            .table td:last-child {
+                width: 25%;
+                text-align: right;
+            }
+
+    .subject-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .subject-table th {
+            background-color: #f1f3f5;
+            font-weight: 600;
+            padding: 10px 15px;
+            text-align: left;
+        }
+
+        .subject-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: top;
+        }
+
+    .subject-column {
+        width: 75%;
+    }
+
+    .action-column {
+        width: 25%;
+        text-align: right;
+    }
+
+    .subject-header {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+    /* Subject container */
+    .subject-container {
+        display: block;
+    }
+
+    .subject-header {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        font-weight: 500;
+        word-break: break-word;
+    }
+
+    /* Action buttons */
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+    .grade-selection-header {
+        background: linear-gradient(to right, #e9ecef, #dee2e6);
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    /* FIXED: Ensure action buttons stay in their column */
+    .action-column {
+        min-width: 150px;
+        display: flex;
+        justify-content: flex-end;
+    }
+</style>
+
+<div class="container-fluid p-4">
+    <!-- Notification Container -->
+    <div class="notification-container">
+        @if (showNotification)
+        {
+            <div class="notification @notificationType">
+                <i class="bi @notificationIcon"></i>
+                <span>@notificationMessage</span>
+            </div>
+        }
+    </div>
+
+    <div class="header text-white p-3 mb-4 rounded">
+        <h1 class="h3 mb-0"><i class="bi bi-journal-bookmark me-2"></i>Curriculum Course Management</h1>
+    </div>
+
+    <!-- Grade Selection Section -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Select Grade Level</label>
+                    <InputSelect @bind-Value="selectedGrade" class="form-select">
+                        <option value="0">Select Grade</option>
+                        @foreach (var grade in Enumerable.Range(9, 4))
+                        {
+                            <option value="@grade">Grade @grade</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-9 d-flex align-items-end gap-2">
+                    <button class="btn btn-primary" @onclick="LoadCoursesForSelectedGrade" disabled="@(selectedGrade == 0)">
+                        <i class="bi bi-search me-2"></i>Load Courses
+                    </button>
+                    <button class="btn btn-success" @onclick="() => ShowAddModal(selectedGrade)" disabled="@(selectedGrade == 0)">
+                        <i class="bi bi-plus me-2"></i>Add Course
+                    </button>
+                    <button class="btn btn-success" @onclick="() => ShowBulkAddModal(selectedGrade)" disabled="@(selectedGrade == 0)">
+                        <i class="bi bi-plus-circle me-2"></i>Add Multiple
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grouped View Section -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0"><i class="bi bi-collection me-2"></i>All Courses by Grade Level</h2>
+                <button class="btn btn-sm btn-outline-primary" @onclick="RefreshData">
+                    <i class="bi bi-arrow-repeat me-1"></i>Refresh
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (isLoadingGrouped)
+            {
+                <div class="text-center p-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <div class="mt-2">Loading curriculum data...</div>
+                </div>
+            }
+            else if (groupedCourses == null || !groupedCourses.Any())
+            {
+                <div class="alert alert-info m-4">
+                    <i class="bi bi-info-circle me-2"></i> No courses found in the curriculum.
+                </div>
+            }
+            else
+            {
+                <div class="accordion" id="gradesAccordion">
+                    @foreach (var gradeGroup in groupedCourses.OrderBy(g => g.GradeLevel))
+                    {
+                        <div class="grade-section">
+                            <div class="grade-header" id="heading@(gradeGroup.GradeLevel)">
+                                <h3 class="h6 mb-0 d-flex align-items-center">
+                                    <button class="btn btn-link p-0 text-white text-decoration-none"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="#collapse@(gradeGroup.GradeLevel)"
+                                            aria-expanded="true"
+                                            aria-controls="collapse@(gradeGroup.GradeLevel)">
+                                        Grade @gradeGroup.GradeLevel
+                                    </button>
+                                    <span class="badge-count">@gradeGroup.Courses.Count</span>
+                                </h3>
+                                <div>
+                                    <button class="btn btn-sm btn-warning me-1" @onclick="() => ShowBulkEditModal(gradeGroup)">
+                                        <i class="bi bi-pencil-square me-1"></i>Bulk Edit
+                                    </button>
+                                    <button class="btn btn-sm btn-success me-1" @onclick="() => ShowBulkAddModal(gradeGroup.GradeLevel)">
+                                        <i class="bi bi-plus-circle me-1"></i>Add Subjects
+                                    </button>
+                                    <button class="btn btn-sm btn-primary" @onclick="() => ShowAddModal(gradeGroup.GradeLevel)">
+                                        <i class="bi bi-plus me-1"></i>Add Subject
+                                    </button>
+                                </div>
+                            </div>
+
+                   
+                            <!-- ... (existing HTML remains the same until the course display section) ... -->
+
+                            <div id="collapse@(gradeGroup.GradeLevel)" class="collapse show" aria-labelledby="heading@(gradeGroup.GradeLevel)">
+                                @if (gradeGroup.Courses == null || !gradeGroup.Courses.Any())
+                                {
+                                    <div class="alert alert-info m-3">
+                                        <i class="bi bi-info-circle me-2"></i> No courses for this grade level.
+                                    </div>
+                                }
+                                else
+                                {
+                                    <!-- FIXED: Table layout for subjects/actions -->
+                                    <table class="subject-table">
+                                        <thead>
+                                            <tr>
+                                                <th class="subject-column">Subject Name</th>
+                                                <th class="action-column">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var course in gradeGroup.Courses)
+                                            {
+                                                <tr>
+                                                    <!-- Subject Column -->
+                                                    <td class="subject-column">
+                                                        <div class="subject-container">
+                                                            <div class="subject-header" @onclick="() => ToggleCourseDetail(course.Id)">
+                                                                <i class="bi @(expandedCourseId == course.Id ? "bi-journal-bookmark" : "bi-journal") me-2"></i>
+                                                                @course.SubjectName
+                                                                <i class="bi @(expandedCourseId == course.Id ? "bi-chevron-up" : "bi-chevron-down") ms-2"></i>
+                                                            </div>
+
+                                                            @if (expandedCourseId == course.Id)
+                                                            {
+                                                                <div class="course-detail mt-2">
+                                                                    <div class="detail-container">
+                                                                        <div class="detail-row">
+                                                                            <span class="detail-label">Course ID:</span>
+                                                                            <span>@course.Id</span>
+                                                                        </div>
+                                                                        <div class="detail-row">
+                                                                            <span class="detail-label">Subject:</span>
+                                                                            <span>@course.SubjectName</span>
+                                                                        </div>
+                                                                        <div class="detail-row">
+                                                                            <span class="detail-label">Grade Level:</span>
+                                                                            <span>Grade @course.GradeLevel</span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                    </td>
+
+                                                    <!-- Actions Column -->
+                                                    <td class="action-column">
+                                                        <div class="action-buttons">
+                                                            <button class="btn-action btn-edit" @onclick="() => ShowEditModal(course)">
+                                                                <i class="bi bi-pencil me-1"></i>Edit
+                                                            </button>
+                                                            <button class="btn-action btn-delete" @onclick="() => DeleteCourse(course.Id)">
+                                                                <i class="bi bi-trash me-1"></i>Delete
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                            </div>
+
+                            <!-- ... (remaining code remains unchanged) ... -->
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Single Course Add Modal -->
+    @if (showAddModal)
+    {
+        <div class="modal-backdrop show" @onclick="CloseAddModal"></div>
+        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add New Subject</h5>
+                        <button type="button" class="btn-close" @onclick="CloseAddModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <EditForm Model="@newCourse" OnValidSubmit="@AddSingleCourse">
+                            <DataAnnotationsValidator />
+                            <div class="mb-3">
+                                <label class="form-label">Subject Name *</label>
+                                <InputText @bind-Value="newCourse.SubjectName" class="form-control" placeholder="Enter subject name" />
+                                <ValidationMessage For="@(() => newCourse.SubjectName)" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Grade Level</label>
+                                <div class="form-control-plaintext fw-bold">Grade @newCourse.GradeLevel</div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" @onclick="CloseAddModal">Cancel</button>
+                                <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                                        <span> Adding...</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="bi bi-plus-circle me-1"></i>Add Subject</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Edit Course Modal -->
+    @if (showEditModal)
+    {
+        <div class="modal-backdrop show" @onclick="CloseEditModal"></div>
+        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Subject</h5>
+                        <button type="button" class="btn-close" @onclick="CloseEditModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <EditForm Model="@editingCourse" OnValidSubmit="@UpdateCourse">
+                            <DataAnnotationsValidator />
+                            <div class="mb-3">
+                                <label class="form-label">Course ID</label>
+                                <div class="form-control-plaintext fw-bold">@editingCourse.Id</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Subject Name *</label>
+                                <InputText @bind-Value="editingCourse.SubjectName" class="form-control" />
+                                <ValidationMessage For="@(() => editingCourse.SubjectName)" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Grade Level</label>
+                                <div class="form-control-plaintext fw-bold">Grade @editingCourse.GradeLevel</div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" @onclick="CloseEditModal">Cancel</button>
+                                <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                                        <span> Saving...</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="bi bi-save me-1"></i>Save Changes</span>
+                                    }
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Bulk Add Modal -->
+    @if (showBulkAddModal)
+    {
+        <div class="modal-backdrop show" @onclick="CloseBulkAddModal"></div>
+        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Add Multiple Subjects for Grade @selectedGrade</h5>
+                        <button type="button" class="btn-close" @onclick="CloseBulkAddModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Enter subject names (one per line):</label>
+                            <textarea @bind="subjectNamesInput" class="form-control" rows="8" placeholder="Math&#10;Science&#10;English&#10;..."></textarea>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Each line will be added as a separate subject for Grade @selectedGrade
+                        </div>
+                        @if (previewSubjects?.Count > 0)
+                        {
+                            <div class="mt-3">
+                                <h6>Preview:</h6>
+                                <div class="border rounded p-2 bg-light">
+                                    @foreach (var subject in previewSubjects)
+                                    {
+                                        <div class="d-flex align-items-center mb-1">
+                                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                                            <span>@subject</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="GeneratePreview">
+                            <i class="bi bi-eye me-1"></i>Preview
+                        </button>
+                        <button type="button" class="btn btn-secondary" @onclick="CloseBulkAddModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="AddMultipleCourses" disabled="@(isSaving || previewSubjects?.Count == 0)">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                                <span> Adding...</span>
+                            }
+                            else
+                            {
+                                <span><i class="bi bi-plus-circle me-1"></i>Add @(previewSubjects?.Count ?? 0) Subjects</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Bulk Edit Modal -->
+    @if (showBulkEditModal)
+    {
+        <div class="modal-backdrop show" @onclick="CloseBulkEditModal"></div>
+        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Edit Multiple Subjects for Grade @bulkEditGrade</h5>
+                        <button type="button" class="btn-close" @onclick="CloseBulkEditModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Edit subject names (one per line):</label>
+                            <textarea @bind="bulkEditSubjectNames" class="form-control" rows="8">@bulkEditSubjectNames</textarea>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Each line corresponds to a subject. Make your changes and save.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseBulkEditModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="UpdateMultipleCourses" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                                <span> Saving Changes...</span>
+                            }
+                            else
+                            {
+                                <span><i class="bi bi-save me-1"></i>Save Changes</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private int selectedGrade;
+    private List<CurriculumCoursesByGradeDto> groupedCourses = new();
+    private bool isLoadingGrouped;
+    private bool isSaving;
+    private bool showAddModal;
+    private bool showEditModal;
+    private bool showBulkAddModal;
+    private bool showBulkEditModal;
+    private string subjectNamesInput = "";
+    private List<string> previewSubjects = new();
+    private string baseUrl = string.Empty;
+
+    // Bulk edit variables
+    private int bulkEditGrade;
+    private string bulkEditSubjectNames = "";
+    private List<CurriculumCourseDto> bulkEditCourses = new();
+
+    // Notification state
+    private bool showNotification;
+    private string notificationMessage = "";
+    private string notificationType = "";
+    private string notificationIcon = "";
+
+    // Course models
+    private CurriculumCourseDto newCourse = new();
+    private CurriculumCourseDto editingCourse = new();
+
+    // Expanded course detail
+    private int? expandedCourseId = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            baseUrl = NavigationManager.BaseUri;
+        }
+        if (!baseUrl.EndsWith("/")) baseUrl += "/";
+
+        // Remove "api/" if already in base URL from configuration
+        if (baseUrl.Contains("api/"))
+            baseUrl = baseUrl.Replace("api/", "");
+
+        await LoadGroupedCourses();
+    }
+
+    private async Task RefreshData()
+    {
+        await LoadGroupedCourses();
+        ShowNotification("Curriculum data refreshed", "info", "bi-arrow-repeat");
+    }
+
+    private async Task LoadGroupedCourses()
+    {
+        isLoadingGrouped = true;
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}api/Course/grouped-by-grade");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                groupedCourses = JsonSerializer.Deserialize<List<CurriculumCoursesByGradeDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowNotification($"Failed to load courses: {response.StatusCode}", "error", "bi-exclamation-circle");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"Error loading courses: {ex.Message}", "error", "bi-exclamation-circle");
+        }
+        finally
+        {
+            isLoadingGrouped = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadCoursesForSelectedGrade()
+    {
+        if (selectedGrade == 0) return;
+
+        try
+        {
+            await LoadGroupedCourses();
+            ShowNotification($"Courses for Grade {selectedGrade} loaded", "info", "bi-check-circle");
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"Error loading courses: {ex.Message}", "error", "bi-exclamation-circle");
+        }
+    }
+
+    private void ShowNotification(string message, string type, string icon)
+    {
+        notificationMessage = message;
+        notificationType = type;
+        notificationIcon = icon;
+        showNotification = true;
+
+        Task.Run(async () =>
+        {
+            await Task.Delay(3000);
+            showNotification = false;
+            InvokeAsync(StateHasChanged);
+        });
+
+        StateHasChanged();
+    }
+
+    private void ToggleCourseDetail(int courseId)
+    {
+        expandedCourseId = expandedCourseId == courseId ? null : courseId;
+    }
+
+    private void ShowAddModal(int gradeLevel)
+    {
+        selectedGrade = gradeLevel;
+        newCourse = new CurriculumCourseDto { GradeLevel = gradeLevel };
+        showAddModal = true;
+    }
+
+    private void CloseAddModal()
+    {
+        showAddModal = false;
+        newCourse = new CurriculumCourseDto();
+    }
+
+    private void ShowEditModal(CurriculumCourseDto course)
+    {
+        editingCourse = new CurriculumCourseDto
+            {
+                Id = course.Id,
+                SubjectName = course.SubjectName,
+                GradeLevel = course.GradeLevel
+            };
+        showEditModal = true;
+    }
+
+    private void CloseEditModal()
+    {
+        showEditModal = false;
+        editingCourse = new CurriculumCourseDto();
+    }
+
+    private void ShowBulkAddModal(int gradeLevel)
+    {
+        selectedGrade = gradeLevel;
+        subjectNamesInput = "";
+        previewSubjects = new();
+        showBulkAddModal = true;
+    }
+
+    private void CloseBulkAddModal()
+    {
+        showBulkAddModal = false;
+        subjectNamesInput = "";
+        previewSubjects = new();
+    }
+
+    private void ShowBulkEditModal(CurriculumCoursesByGradeDto gradeGroup)
+    {
+        bulkEditGrade = gradeGroup.GradeLevel;
+        bulkEditCourses = gradeGroup.Courses.ToList();
+        bulkEditSubjectNames = string.Join("\n", gradeGroup.Courses.Select(c => c.SubjectName));
+        showBulkEditModal = true;
+    }
+
+    private void CloseBulkEditModal()
+    {
+        showBulkEditModal = false;
+        bulkEditSubjectNames = "";
+        bulkEditCourses = new();
+    }
+
+    private void GeneratePreview()
+    {
+        previewSubjects = subjectNamesInput.Split('\n')
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .ToList();
+        StateHasChanged();
+    }
+
+    private async Task AddSingleCourse()
+    {
+        if (selectedGrade == 0) return;
+
+        isSaving = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"{baseUrl}api/Course", newCourse);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowNotification("Subject added successfully ✅", "success", "bi-check-circle");
+                CloseAddModal();
+                await LoadGroupedCourses();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowNotification($"❌ Failed to add subject: {errorContent}", "error", "bi-x-circle");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"❌ Error adding subject: {ex.Message}", "error", "bi-x-circle");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task UpdateCourse()
+    {
+        isSaving = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{baseUrl}api/Course/{editingCourse.Id}", editingCourse);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowNotification("Subject updated successfully ✅", "success", "bi-check-circle");
+                CloseEditModal();
+                await LoadGroupedCourses();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowNotification($"❌ Failed to update subject: {errorContent}", "error", "bi-x-circle");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"❌ Error updating subject: {ex.Message}", "error", "bi-x-circle");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task AddMultipleCourses()
+    {
+        if (selectedGrade == 0) return;
+
+        if (previewSubjects.Count == 0)
+        {
+            ShowNotification("Please enter at least one subject name", "error", "bi-exclamation-circle");
+            return;
+        }
+
+        var request = new BulkCreateRequest
+            {
+                GradeLevel = selectedGrade,
+                SubjectNames = previewSubjects
+            };
+
+        isSaving = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"{baseUrl}api/Course/bulk", request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowNotification($"✅ {previewSubjects.Count} subjects added successfully!", "success", "bi-check-circle");
+                await LoadGroupedCourses();
+                CloseBulkAddModal();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowNotification($"❌ Failed to add subjects: {errorContent}", "error", "bi-x-circle");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"❌ Error adding subjects: {ex.Message}", "error", "bi-x-circle");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task UpdateMultipleCourses()
+    {
+        if (bulkEditCourses == null || !bulkEditCourses.Any()) return;
+
+        var updatedSubjects = bulkEditSubjectNames.Split('\n')
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrEmpty(s))
+            .ToList();
+
+        if (updatedSubjects.Count != bulkEditCourses.Count)
+        {
+            ShowNotification("Number of subjects must match the original count", "error", "bi-exclamation-circle");
+            return;
+        }
+
+        var updateRequests = new List<CurriculumCourseDto>();
+        for (int i = 0; i < bulkEditCourses.Count; i++)
+        {
+            if (bulkEditCourses[i].SubjectName != updatedSubjects[i])
+            {
+                updateRequests.Add(new CurriculumCourseDto
+                    {
+                        Id = bulkEditCourses[i].Id,
+                        SubjectName = updatedSubjects[i],
+                        GradeLevel = bulkEditCourses[i].GradeLevel
+                    });
+            }
+        }
+
+        if (!updateRequests.Any())
+        {
+            ShowNotification("No changes detected", "info", "bi-info-circle");
+            CloseBulkEditModal();
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{baseUrl}api/Course/bulk-update", updateRequests);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowNotification($"Updated {updateRequests.Count} subjects successfully!", "success", "bi-check-circle");
+                await LoadGroupedCourses();
+                CloseBulkEditModal();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowNotification($"Failed to update subjects: {errorContent}", "error", "bi-x-circle");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowNotification($"Error updating subjects: {ex.Message}", "error", "bi-x-circle");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task DeleteCourse(int id)
+    {
+        if (await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this subject?"))
+        {
+            try
+            {
+                var response = await Http.DeleteAsync($"{baseUrl}api/Course/{id}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    ShowNotification("Subject deleted successfully ✅", "success", "bi-check-circle");
+                    await LoadGroupedCourses();
+                }
+                else
+                {
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    ShowNotification($"❌ Failed to delete subject: {errorContent}", "error", "bi-x-circle");
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowNotification($"❌ Error deleting subject: {ex.Message}", "error", "bi-x-circle");
+            }
+        }
+    }
+
+    // Response classes
+    public class ApiResponse
+    {
+        public string Message { get; set; }
+    }
+
+    public class ApiErrorResponse
+    {
+        public string Message { get; set; }
+        public string Error { get; set; }
+    }
+
+    public class BulkCreateRequest
+    {
+        public int GradeLevel { get; set; }
+        public List<string> SubjectNames { get; set; }
+    }
+
+    // DTO classes
+    public class CurriculumCourseDto
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Subject name is required")]
+        [StringLength(100, ErrorMessage = "Subject name cannot exceed 100 characters")]
+        public string SubjectName { get; set; }
+
+        [Required]
+        [Range(9, 12, ErrorMessage = "Invalid grade level")]
+        public int GradeLevel { get; set; }
+    }
+
+    public class CurriculumCoursesByGradeDto
+    {
+        public int GradeLevel { get; set; }
+        public List<CurriculumCourseDto> Courses { get; set; } = new();
+    }
+}

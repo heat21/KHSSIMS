@@ -1,0 +1,118 @@
+﻿@page "/VMS/letter-Services"
+@using BlazorBootstrap
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+
+
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>@localizer["LetterService"]</h5>
+	<a href="/VMS/letter-Services/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+</div>
+<div class="search-box">
+	<select @bind="selectedSearchAttribute">
+		<option value="LetterRequester">@localizer["LetterRequester"]</option>
+		<option value="TransferedTo">@localizer["TransferedTo"]</option>
+		<option value="LetterRequestDate">@localizer["LetterRequestDate"]</option>
+	</select>
+	<i class="fa fa-search"></i>
+	<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search ..." />
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+
+	<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+		<PropertyColumn Property="@(c => c.LetterRequester)" Sortable="true" Title="@localizer["LetterRequester"]" Class="main-info-col" />
+		<PropertyColumn Property="@(c => c.TransferedTo)" Sortable="true" Title="@localizer["TransferedTo"]" Class="main-info-col" />
+		<PropertyColumn Property="@(c => c.LetterRequestDate)" Sortable="true" Title="@localizer["LetterRequestDate"]" Class="main-info-col" />
+		<TemplateColumn>
+			<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+			<button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+
+		</TemplateColumn>
+	</QuickGrid>
+
+	<Paginator State="@pagination" />
+}
+
+@code {
+	QuickGrid<LetterService> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	private List<LetterService>? apiItemResponse;
+
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	string nameFilter = string.Empty;
+
+
+	private string selectedSearchAttribute = " Code";
+
+	private IQueryable<LetterService>? FilteredItems =>
+		apiItemResponse?.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? true)
+		.AsQueryable();
+	
+
+	protected override async Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		apiItemResponse = await Http.GetFromJsonAsync<List<LetterService>>(baseUrl + "Letter-Service/list");
+	}
+
+	void Edit(LetterService p)
+	{
+		NavManager.NavigateTo($"/VMS/letter-Services/edit/{p.LetterServiceId}");
+	}
+
+	
+
+	
+
+	async Task Delete(LetterService p)
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.LetterResponseNumber}?");
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"Letter-Service?id={p.LetterServiceId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			//await grid.RefreshDataAsync();
+			await InvokeAsync(StateHasChanged);
+			//NavManager.NavigateTo("/setting/accident-types/add");
+			//NavManager.NavigateTo("/setting/accident-types");
+		}
+	}
+	private object? GetPropertyValue(LetterService letterService, string propertyName)
+	{
+		var property = typeof(LetterService).GetProperty(propertyName);
+		return property?.GetValue(letterService, null);
+	}
+
+}

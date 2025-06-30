@@ -1,0 +1,253 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+@if (IsLoggedInUser)
+{
+	<h5>
+		<span class="fa fa-circle text-success"></span>
+		Basic Information
+		<small class="text-info">(you)</small>
+	</h5>
+}
+else
+{
+	<h5>
+		<span class="fa fa-info-circle"></span>
+		Basic Information
+	</h5>
+}
+<div class="row">
+	<div class="col-5 col-md-4 text-end">User Name :</div>
+	<div class="col-7 col-md-8">@user?.UserName</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">First Name :</div>
+	<div class="col-7 col-md-8">@user?.FirstName</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Middle Name :</div>
+	<div class="col-7 col-md-8">@user?.MiddleName</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Last Name :</div>
+	<div class="col-7 col-md-8">@user?.LastName</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Phone No :</div>
+	<div class="col-7 col-md-8">@user?.PhoneNumber</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Email :</div>
+	<div class="col-7 col-md-8">@user?.Email</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Status :</div>
+	<div class="col-7 col-md-8">
+		@if (user?.IsLocked == true)
+		{
+			<label class="bg-danger-subtle px-1"> Not Active</label>
+		}
+		else
+		{
+			<label class="bg-success-subtle px-1"> Active</label>
+		}
+	</div>
+</div>
+<h5><span class="fa fa-users"></span> Roles</h5>
+@if (user?.Permissions != null && user.Permissions.Any())
+{
+	<ol>
+		@foreach (var role in user.Permissions)
+		{
+			<li>@role</li>
+		}
+	</ol>
+}
+else
+{
+	<label>No roles assigned</label>
+	<br />
+	<br />
+}
+@if (IsLoggedInUser)
+{
+	<Button Color="ButtonColor.Primary" @onclick="OpenProfile"> <i class="fa fa-user-pen"></i> Profile</Button>
+	<Button Color="ButtonColor.Primary" @onclick="ChangePassword"> <i class="fa fa-lock-open"></i> Change Password</Button>
+}
+else
+{
+	@if (user != null && user!.IsLocked)
+	{
+		<Button Color="ButtonColor.Success" @onclick="ActivateUser"> <i class="fa fa-toggle-on"></i> Activate</Button>
+	}
+	<label>&nbsp;</label>
+	@if (user != null && !user.IsLocked)
+	{
+		<Button Color="ButtonColor.Danger" @onclick="DeactivateUser"> <i class="fa fa-toggle-off"></i> Deactivate</Button>
+	}
+	<label>&nbsp;</label>
+	<Button Color="ButtonColor.Primary" @onclick="ResetPassword"> <i class="fa fa-lock-open"></i> Reset Password</Button>
+}
+<Offcanvas @ref="PasswordMgmtOffCanvas">
+</Offcanvas>
+@* <Offcanvas @ref="PasswordChangeOffCanvas">
+</Offcanvas> *@
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] 
+	public bool IsLoggedInUser { get; set; } = false;
+	[Parameter]
+	public UserReadModel UserParameter { get; set; } = default!;
+	private UserReadModel user { get; set; } = default!;
+	private string _userName = string.Empty;
+	[Parameter]
+	public string UserName { get; set; } = default!;
+	string baseUrl = string.Empty;
+	private Offcanvas PasswordMgmtOffCanvas = default!;
+	//private Offcanvas PasswordChangeOffCanvas = default!;
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+	}
+	protected override async Task OnParametersSetAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+			//var baseUrl = Configuration["BaseApiUrl"];
+			using (var response = await Http.GetAsync(baseUrl + $"users/{UserName}"))
+			{
+				if (response.IsSuccessStatusCode)
+				{
+					var u = await response.Content.ReadFromJsonAsync<UserReadModel>();
+					if (u is not null)
+					{
+						user = u;
+					}
+				}
+			}
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+
+	private async Task OpenProfile()
+	{
+		NavManager.NavigateTo("/setting/profile");
+	}
+	private async Task ChangePassword()
+	{
+		var prm = new Dictionary<string, object>();
+		prm.Add("User", user);
+		prm.Add("UserName", UserName!);
+		await PasswordMgmtOffCanvas.ShowAsync<ChangePasswordComponent>(title: "Change Password", parameters: prm);
+	}
+	private async Task ActivateUser()
+	{
+		try
+		{
+			PreloadService.Show();
+			using (var response = await Http.PutAsJsonAsync(baseUrl + $"users/unlock?username={UserName}", new { }))
+			{
+				if (response.IsSuccessStatusCode)
+				{
+					user.IsLocked = false;
+					UserParameter.IsLocked = user.IsLocked;
+					var msg = await response.Content.ReadFromJsonAsync<ResultMessage>();
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Success,
+							Title = "Operation Completed",
+							Message = msg?.Message,
+						});
+				}
+				else
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Danger,
+							Title = "Error",
+							Message = $"Unable to activate user: {response.ReasonPhrase}",
+						});
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"Unable to activate user: {ex.Message}",
+				});
+			//throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private async Task DeactivateUser()
+	{
+		try
+		{
+			PreloadService.Show();
+			using (var response = await Http.PutAsJsonAsync(baseUrl + $"users/lock?username={UserName}", new { }))
+			{
+				if (response.IsSuccessStatusCode)
+				{
+					user.IsLocked = true;
+					UserParameter.IsLocked = user.IsLocked;
+					var msg = await response.Content.ReadFromJsonAsync<ResultMessage>();
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Success,
+							Title = "Operation Completed",
+							Message = msg?.Message,
+						});
+				}
+				else
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Danger,
+							Title = "Error",
+							Message = $"Unable to deactivate user: {response.ReasonPhrase}",
+						});
+				}
+			}
+		}
+		catch (Exception ex)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"Unable to deactivate user: {ex.Message}",
+				});
+			//throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private async Task ResetPassword()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("User", user);
+		await PasswordMgmtOffCanvas.ShowAsync<ResetPasswordComponent>(title: "Reset Password", parameters: parameters);
+	}
+}

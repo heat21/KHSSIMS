@@ -1,0 +1,96 @@
+﻿@page "/Settings/LetterRequesting_Registration/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Letter Requesting Body Registration</h5><hr/>
+
+    <div class="col-md-4">
+
+        <label class="form-label">Code:</label>
+        <InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Code)" />
+    </div>
+    <br />
+    <div class="col-md-4">
+        <label class="form-label">Name:</label>
+        <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Description)" />
+    </div>
+    <br />
+    <div class="col-md-4">
+        <label class="form-label">Local Name:</label>
+        <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+    </div>
+    <br />
+
+    <div class="form-group">
+        <a href="/Settings/LetterRequesting_Registration" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public LetterRequestingRegistration? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    [Parameter]
+    public string? id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new LetterRequestingRegistration { Description = string.Empty };
+        var response = await Http.GetAsync(baseUrl + $"LetterRequesting-Registration/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LetterRequestingRegistration>>();
+        Model = detailResponse?.Data;
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "LetterRequesting-Registration", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else{
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            });
+        }
+        NavManager.NavigateTo("/Settings/LetterRequesting_Registration");
+    }
+} 

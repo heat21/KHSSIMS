@@ -1,0 +1,124 @@
+﻿@using DAV.Client.Helpers
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.Settings
+@using QuestPDF.Previewer
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@using System.IO;
+@using QuestPDF.Drawing;
+@using QuestPDF.Fluent;
+@using QuestPDF.Infrastructure;
+@using DAV.Client.Models.PaymentMgmt;
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Payment Order</PageTitle>
+
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (apiItemResponse != null && !apiItemResponse.Any())
+{
+    <p><em>No payments found</em></p>
+}
+else
+{
+    <div class="grid-container-card">
+        <QuickGrid Items="apiItemResponse?.AsQueryable()" Pagination="@pagination" @ref="grid" Theme="dark" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.PaymentOrderId.ToString("D7") )" Sortable="true" Title="Order No." />
+            <PropertyColumn Property="@(c => c.PaymentReference )" Sortable="true" Title="Reference" />
+            <PropertyColumn Property="@(c => GetOrderType(c.PaymentOrderTypeId ))" Sortable="true" Title="Reason" />
+            <PropertyColumn Property="@(c => c.Amount)" Format="N2" Sortable="true" Title="Amount" />
+            <TemplateColumn>
+                @if (context.IsPaid)
+                {
+                    <div class="bg-success-subtle">
+                        <i class="fa fa-check"></i> Paid
+                    </div>
+                }
+                else
+                {
+                    <div class="bg-info-subtle">
+                        <i class="fa fa-clock"></i> Waiting
+                    </div>
+                }
+            </TemplateColumn>
+            <TemplateColumn>
+                @if (!context.IsPaid)
+                {
+                    <button @onclick="@(() => PrintOrder(context))" title="Preview" class="btn btn-link"><i class="fa fa-print"></i></button>
+                }
+            </TemplateColumn>
+
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    [Inject] protected PreloadService PreloadService { get; set; } = default!;
+
+    QuickGrid<PaymentOrder> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private List<PaymentOrderType>? orderTypes = new List<PaymentOrderType>();
+    private List<PaymentOrder>? apiItemResponse;
+
+    [Parameter] public PaymentCategory PaymentCategory { get; set; }
+    [Parameter] public string? SourceId { get; set; } = string.Empty;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string baseUrl = string.Empty;
+
+
+    protected override async Task OnParametersSetAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"]!;
+        var response = await Http.GetAsync(baseUrl + $"payment-order/list-by-source/{PaymentCategory}/{SourceId}");
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<List<PaymentOrder>>();
+        }
+
+        using (var res = await Http.GetAsync(baseUrl + "payment-order-type"))
+        {
+            if (res.IsSuccessStatusCode && res.Content != null)
+            {
+                orderTypes = await res.Content.ReadFromJsonAsync<List<PaymentOrderType>>();
+            }
+        }
+    }
+
+
+    private string GetOrderType(int registrationId)
+    {
+        var registration = orderTypes?.FirstOrDefault(i => i.PaymentOrderTypeId == registrationId);
+        return $"{registration?.LocalLanguageDescription}-{registration?.Description}" ?? "Unknown";
+    }
+    async Task PrintOrder(PaymentOrder payment)
+    {
+        PreloadService.Show();
+        var response = await Http.GetAsync(baseUrl + $"payment-order/order-print/{payment.PaymentOrderId}");
+        if (response.IsSuccessStatusCode)
+        {
+            var fileBytes = await response.Content.ReadAsByteArrayAsync();
+            var base64String = Convert.ToBase64String(fileBytes);
+            await JsRuntime.InvokeVoidAsync("printPdf", fileBytes);
+            PreloadService.Hide();
+        }
+        else
+        {
+            PreloadService.Hide();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+                });
+        }
+    }
+}

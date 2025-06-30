@@ -1,0 +1,432 @@
+﻿@page "/VMS/Annual-Inspections33/print/{id}"
+@inject ILogger<Add> Logger
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using BlazorBootstrap
+@using System.Text.Json
+@using NetBarcode
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@using System.Globalization
+
+<PageTitle>Print Annual Inspection Detail</PageTitle>
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+    <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+    <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+</div>
+<br />
+<page id="printableDiv">
+    <hr />
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        @if (selectedHeader != null)
+        {
+            <div class="header-container">
+                <div class="header-circle">
+                    <img src="/Images/logo.jpeg" alt="Logo" class="logo">
+                    <div class="header-text">@selectedHeader.LocalLanguageTitle</div>
+                    <div class="header-text">2017 EC</div>
+                </div>
+            </div>
+        }
+
+        <div class="card-body">
+
+            <div class="right-corner-container">
+                <div class="inspection-details">
+                    <h6>
+                        <strong>ቁጥር: @Model.AnnualInspectionId \ @Model.VehicleRegistrationId</strong>
+                    </h6>
+                    <span class="underline"></span>
+                </div>
+
+                <div class="date-section">
+                    <h6>
+                        <i>
+                            <strong>ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) ዓ/ም</strong>
+                        </i>
+                    </h6>
+                    <span class="underline"></span>
+                </div>
+            </div>
+
+            <hr />
+            <div class="main-title">
+                <h4 style="text-align: center; margin-left: -90px;">
+                    <u>ለሚመለከተው ሁሉ</u>
+                </h4>
+            </div>
+
+            <br />
+
+            <div class="inspection-info" style="margin-left: 120px;">
+                <div class="one-row-container">
+                    <h6>
+                        የሰሌዳ ቁጥር&nbsp; <u>@issuance?.FullPlateNumber</u>&nbsp;
+                        ሁኖ &nbsp;<u>@VehicleTypes?.FirstOrDefault(v => v.VehicleTypeId == Model.VehicleTypeId)?.LocalLanguageDescription</u>&nbsp;
+                        የሆነ ተሽከርካሪ
+                        <u>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.InspectionDate.Day, Model.InspectionDate.Month, Model.InspectionDate.Year)</u>&nbsp;
+
+                        ዓ/ም የቴክኒክ ምርመራ
+                    </h6>
+                </div>
+
+                <h6>
+                    ኣስፈላጊውን ሁሉ ኣሟልተው ከ
+                    ኣስፈላጊውን ሁሉ ኣሟልተው ከ
+                    <u>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.InspectionDate.Day, Model.InspectionDate.Month, Model.InspectionDate.Year)</u>&nbsp;
+                    ዓ/ም እስከ&nbsp;
+                    <u>@XAPI.EthiopicDateTime.GetEthiopicDate(Model.InspectionDate.AddYears(1).Day, Model.InspectionDate.AddYears(1).Month, Model.InspectionDate.AddYears(1).Year)</u>&nbsp;
+                    ዓ/ም
+                </h6>
+                <h6>
+                    የተሽከርካሪ ምርመራና የተክኒክ ምዝገባ ኣገልግሎት ክፍያ ያጠናቀቁ ሲሆኑ ተለጣፊ ቦሎ ታትሞ እስኪ መጣ
+                </h6>
+                <h6>
+                    ድረስ ይህ ደብዳቤ የተሰጣቸው መሆኑ ታውቆ የሚመለከተው ሁሉ ኣስፈላጊውን ትብብር እንዲያደርግላቸው እናሳስባለን።
+                </h6>
+            </div>
+
+            <br />
+
+            <div class="closing-section" style="width: 70%; margin: 0; display: flex; flex-direction: column; align-items: flex-end;">
+                <div class="greeting">
+                    <h6>
+                        <strong>ከሰላምታ ጋር</strong>
+                    </h6>
+                    <span class="underline"></span>
+                </div>
+                <br /><br />
+                <div class="signature">
+                    <h6>
+                        <strong>ላ/ኪ/ም/ሕ/ኣሽ/ተሽ</strong>
+                    </h6>
+                </div>
+            </div>
+
+        </div>
+        <br />
+
+        <br />
+        <br />
+
+        <table class="inspection-table">
+            <tr>
+                <td>1.900</td>
+                <td>2</td>
+                <td>PWNR 4TC 3-255239</td>
+                <td>ኢት</td>
+            </tr>
+            <tr>
+                <td>3</td>
+                <td>РЭЗ ФФС 1.000.D.</td>
+                <td>P</td>
+            </tr>
+            <tr>
+                <td>4</td>
+                <td>የሞተር ቁጥር.</td>
+                <td>NIN</td>
+            </tr>
+            <tr>
+                <td>5</td>
+                <td>የተሰ/ዓይነት</td>
+            </tr>
+            <tr>
+                <td>12</td>
+                <td>የጥነት an..</td>
+                <td>2005</td>
+            </tr>
+            <tr>
+                <td>№ 183432</td>
+                <td>2365343</td>
+                <td>421</td>
+            </tr>
+            <tr>
+                <td>30/5/2017-29/5/2018</td>
+                <td colspan="2">@selectedHeader?.Title</td>
+            </tr>
+            <tr>
+                <td colspan="3">FRDE MINISTRY OF TRANSPORT & LOGISTICS</td>
+            </tr>
+        </table>
+
+        <div class="footer">
+            Remember the current location is Addis Ababa, Addis Ababa, Ethiopia.
+        </div>
+
+        <style>
+            .header-container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+
+            .header-circle {
+                width: 200px;
+                height: 200px;
+                border-radius: 50%;
+                border: 2px solid black;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            }
+
+            .logo {
+                width: 80px;
+                height: 80px;
+            }
+
+            .header-text {
+                font-size: 14px;
+                margin: 5px 0;
+            }
+
+            .inspection-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+                .inspection-table td {
+                    border: 1px solid black;
+                    padding: 5px;
+                    text-align: center;
+                }
+
+            .footer {
+                text-align: center;
+                margin-top: 20px;
+            }
+
+            .right-corner-container {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-end;
+                margin: 10px;
+                margin-right: 30px;
+            }
+
+            .inspection-details,
+            .date-section {
+                text-align: left;
+                margin-bottom: 5px;
+            }
+
+            .underline {
+                border-bottom: 1px solid black;
+                padding-bottom: 2px;
+            }
+
+            .header-section, .main-title, .inspection-info, .closing-section {
+                /* Add your styles here */
+            }
+        </style>
+
+    }
+</page>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private AnnualInspection Model { get; set; }
+    private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+    private List<Major>? majors = new List<Major>();
+    private PlateNumberIssuance? issuance = new PlateNumberIssuance();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private List<InspectionInstitutionRegistration>? Institutions = new List<InspectionInstitutionRegistration>();
+    private List<Models.GMS.InspectorTechnicianRegistration>? technicians = new List<Models.GMS.InspectorTechnicianRegistration>();
+    private LetterHeader selectedHeader; // Store selected letter header
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadVehicleInspectionDetail();
+        await LoadRelatedData();
+    }
+
+    private async Task LoadVehicleInspectionDetail()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Annual_Inspection/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<AnnualInspection>>();
+            Model = detailResponse?.Data;
+        }
+
+    }
+
+    private async Task LoadRelatedData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        await LoadAnnualInspections();
+        //await LoadVehicleRegistrations();
+        await LoadTechnicians();
+        await LoadServices();
+        await LoadMajors();
+        await LoadPlateNumber();
+        await LoadVehicleTypes();
+        await LoadVehiclePlateCategories();
+        await LoadInspectionInstitution();
+        await GetLetterHeader();
+    }
+
+    private async Task LoadVehiclePlateCategories()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-PlateCategory/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehiclePlateCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>();
+        }
+    }
+
+    private async Task LoadAnnualInspections()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Annual_Inspection/{id}");
+
+
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<AnnualInspection>>();
+        Model = detailResponse?.Data;
+    }
+
+    private async Task LoadInspectionInstitution()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "InspectionInstitution_Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Institutions = await response.Content.ReadFromJsonAsync<List<InspectionInstitutionRegistration>>();
+        }
+    }
+
+    private async Task LoadMajors()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Major/list");
+        if (response.IsSuccessStatusCode)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>();
+        }
+    }
+
+
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            selectedHeader = detailResponse;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+
+    private async Task LoadVehicleTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+
+    private async Task LoadPlateNumber()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var apiUrl = $"{baseUrl}PlateNumber-Issuance/current-Plate/{Model?.VehicleRegistrationId}";
+
+        try
+        {
+            var response = await Http.GetAsync(apiUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+                if (plate != null)
+                {
+                    issuance = plate; // Store the current plate number
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                // Handle not found
+            }
+            else
+            {
+                // Handle other errors
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            // Handle HTTP request exceptions
+        }
+        catch (Exception ex)
+        {
+            // Handle general exceptions
+        }
+    }
+
+    // private async Task LoadVehicleRegistrations()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync(baseUrl + "Vehicle-Registration/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         registrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+    //     }
+    // }
+
+    private async Task LoadServices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.GetAsync(baseUrl + "Service-Type/list");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+        }
+    }
+
+    private async Task LoadTechnicians()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "InspectorTechnician_Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            technicians = await response.Content.ReadFromJsonAsync<List<Models.GMS.InspectorTechnicianRegistration>>();
+        }
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/Annual-Inspections");
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}

@@ -1,0 +1,1045 @@
+﻿@page "/VMS/vehicleOwnership-Certificates/print/{id}"
+
+@inject ILogger<Add> Logger
+
+@using BlazorBootstrap
+@using System.Text.Json
+@using NetBarcode
+@using DAV.Client.Models.PaymentMgmt
+
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using QRCoder
+@* @using System.Drawing *@
+    <h5>@localizer["LibreDetail"]</h5>
+
+    <h5>
+       <link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="d-flex justify-content-end mb-3">
+    <div class="button-group">
+        <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+        
+      @*  @if (payment != null && payment.Any(p => p.IsPaid))
+        {  *@
+   @if (Model != null && (registrations == null || !registrations.Any()))
+            {
+                <div class="text-danger fw-bold mb-2" style="animation: blink 1s infinite;">
+                    መኪናው ወደ ሌላ ተዘዋውሯል።
+                </div>
+
+                <button class="btn btn-secondary no-print" disabled>
+                    <i class="fa fa-print"></i> አትችልም (Transferred)
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-primary no-print" @onclick="printSelectedDoc">
+                    <i class="fa fa-print"></i> Print
+                </button>
+            }
+      @*  }
+        else
+        {
+            <button class="btn btn-secondary no-print" disabled><i class="fa fa-print"></i> Print</button>
+            <p class="text-danger">Payment is required before printing.</p>
+        } *@
+    </div>
+</div>
+
+    </h5>
+    
+
+    <page id="printableDiv">
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+     
+       <div class="card-body">
+
+         <table>
+          <tr>
+              
+      <td width="40%">
+           <table style="margin-left: 20px;">
+                    
+                     <tbody>
+                     
+
+
+<div class="text-center">
+    <h5> የባለ ንብረት መረጃ</h5>
+    <h10> Owner Description</h10>
+                         @{
+    var owner = owners?.FirstOrDefault(o => o.OwnerId == o.OwnerId && o.VehicleRegistrationId == Model.VehicleRegistrationId);
+}
+
+    @if (owner != null)
+    {
+        
+        @if (!string.IsNullOrEmpty(owner.OwnerPhoto))
+        {
+<img src="@($"{serverUrl}{owner.OwnerPhoto.Replace("\\", "/")}")" width="100" height="150" class="float-right img-fluid img-thumbnail" style="border-radius: 15%;" />
+        }
+        else
+        {
+            
+        }
+    }
+    else
+    {
+    }
+</div>
+<br/>
+<br />
+<br/>
+<br />
+<br />
+<br />
+<br />
+<tr>
+    <th>@localizer["Name"]</th>
+    <td style="border-bottom: 1px solid black;">
+        @{
+            var Owner = owners?.FirstOrDefault(k => k.OwnerId == k.OwnerId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+            string middleName = "";
+
+            if (Owner != null)
+            {
+                switch (Owner.OwnerType) // Assuming Owner has an OwnerType property
+                {
+                    case OwnerType.Individual:
+                        middleName = string.IsNullOrWhiteSpace(Owner.MiddleName) ? "" : $" {Owner.MiddleName}";
+                        break;
+                    case OwnerType.Company:
+                        middleName = string.IsNullOrWhiteSpace(Owner.OrganizationName) ? "" : $" {Owner.OrganizationName}";
+                        break;
+                    case OwnerType.Government:
+                        middleName = string.IsNullOrWhiteSpace(Owner.GovernmentBodyOwnerName) ? "" : $" {Owner.GovernmentBodyOwnerName}";
+                        break;
+                    case OwnerType.Group:
+                        middleName = string.IsNullOrWhiteSpace(Owner.GroupName) ? "" : $" {Owner.GroupName}";
+                        break;
+                }
+            }
+        }
+        <text>@Owner?.FristName @middleName @Owner?.LastName</text>
+    </td>
+</tr>
+
+<tr>
+    <th>@localizer["Gender"]</th>
+    <td style="border-bottom: 1px solid black;">
+    @{
+        var gender = owners?.FirstOrDefault(o => o.VehicleRegistrationId == Model.VehicleRegistrationId)?.Gender;
+        var genderText = gender == Gender.Male ? localizer["Gender_Male"] : 
+                         gender == Gender.Female ? localizer["Gender_Female"] : 
+                         localizer["Gender_Unknown"];
+    }
+    @genderText
+</td>
+
+</tr>
+
+                   <tr>
+                    <th>@localizer["Nationality"]</th>
+<td style="border-bottom: 1px solid black;">
+                @country?.FirstOrDefault(vm => owners.Any(ins => ins.CountryId == vm.CountryId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.CountryLocalLanguageDescription
+
+                    </td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["Region"]</th>
+<td style="border-bottom: 1px solid black;">
+                @regions?.FirstOrDefault(vm => owners.Any(ins => ins.RegionId == vm.RegionId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+
+                    </td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["Zone"]</th>
+<td style="border-bottom: 1px solid black; width: 200px;">
+                @zones?.FirstOrDefault(vm => owners.Any(ins => ins.ZoneId == vm.ZoneId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+
+</td>
+
+                     </tr>
+                    <tr>
+                    <th>@localizer["Wereda"]</th>
+<td style="border-bottom: 1px solid black;">
+                @weredas?.FirstOrDefault(vm => owners.Any(ins => ins.WeredaId == vm.WeredaId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+
+                    </td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["Kebele"]</th>
+<td style="border-bottom: 1px solid black;">
+                @owners?.FirstOrDefault(vm => owners.Any(ins => ins.OwnerId == vm.OwnerId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.KebeleName
+
+                    </td>
+                     </tr>
+                            
+                     <tr>
+                    <th>@localizer["HouseNumber"]</th>
+<td style="border-bottom: 1px solid black;">
+                @owners?.FirstOrDefault(vm => owners.Any(ins => ins.OwnerId == vm.OwnerId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.HouseNumber
+
+                    </td>
+                     </tr>
+                    <tr>
+                    <th>@localizer["PhoneNumber"]</th>
+<td style="border-bottom: 1px solid black;">
+                @owners?.FirstOrDefault(vm => owners.Any(ins => ins.OwnerId == vm.OwnerId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.PhoneNumber
+
+                    </td>
+                     </tr>
+
+                                
+                      
+                     <tr>
+                    <th>@localizer["PlateNumber"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @issuances?.FirstOrDefault(k => k.PlateNumberIssuanceId == k.PlateNumberIssuanceId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.FullPlateNumber</td>
+                     </tr>
+                    
+                   <tr>
+                        <th>@localizer["OldPlateNumber"]</th>
+    <td style="border-bottom: 1px solid black;">
+    @{
+        var issuanceRecord = issuancess?.FirstOrDefault(k => k.PlateNumberIssuanceId == k.PlateNumberIssuanceId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+        var registrationRecord = registrations?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId);
+
+        string? fullPlateNumber = issuanceRecord?.FullPlateNumber;
+        string? oldPlateNumber = registrationRecord?.OldPlateNumber;
+        bool isPlateChange = registrationRecord?.IsItReturnByChangePlate ?? false;
+
+        // Check if both values exist
+        if (!string.IsNullOrEmpty(oldPlateNumber) && !string.IsNullOrEmpty(fullPlateNumber) &&
+             isPlateChange ==true)
+        {
+            @oldPlateNumber
+        }
+        else if (!string.IsNullOrEmpty(fullPlateNumber))
+        {
+            @fullPlateNumber
+        }
+        else if (!string.IsNullOrEmpty(oldPlateNumber))
+        {
+            // If only old plate exists, display it
+            @oldPlateNumber
+        }
+    }
+</td>
+
+</tr>
+
+     
+                   </tbody>
+                                     </table>
+
+                    </td>
+                    <br/>
+@*                    
+<br/>
+ <div style="display: flex; flex-wrap: nowrap; width: 100%;">
+    <div style="flex: 0 0 40%; max-width: 40%;">
+    </div>
+
+    <div style="flex: 0 0 20%; max-width: 20%; display: flex; align-items: center; justify-content: center;">
+        <div style="margin-left: -15px;"> <!-- Added negative margin to shift left -->
+            <img src="data:image/png;base64,@qrCodeBase64" 
+                 style="width: 50px; height: 50px; opacity: 0.8;" />
+        </div>
+    </div>
+
+    <div style="flex: 0 0 40%; max-width: 40%;">
+    </div>
+</div>
+
+<style>
+    @@media print {
+        div[style*="display: flex"] {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+        }
+        
+        div[style*="flex: 0 0 20%"] {
+            flex: 0 0 16.666667% !important;
+            max-width: 16.666667% !important;
+        }
+        
+        div[style*="flex: 0 0 40%"] {
+            flex: 0 0 41.666667% !important;
+            max-width: 41.666667% !important;
+        }
+        
+        .d-flex {
+            display: flex !important;
+        }
+    }
+</style> *@
+     <br/>
+     <td width="40%">
+          <table style="margin-left: 20px;">
+
+        <tr>
+        <td>
+            <h5>የተሽከርካሪ መረጃ</h5>
+            <h10>Vehicle Description</h10>
+        </td>
+       <td style="text-align: left; margin-left: 40px;">
+    <h5 style="font-size: 12px;">
+        @(
+            registrations?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.DutyFree == true 
+            ? localizer["noduty"] 
+            : localizer["duty"]
+        )
+    </h5>
+</td>
+
+
+    </tr>
+                    <tbody>
+
+                     <tr>
+                     <th>@localizer["VehicleType"]</th>
+                    <td style="border-bottom: 1px solid black; width :170px">
+                      @vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.VehicleTypeId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+
+                        </td>
+                     </tr>
+                     <tr>
+                     <th>@localizer["CountryMade"]</th>
+                        <td style="border-bottom: 1px solid black;">
+                        @countries?.FirstOrDefault(vm => inspections.
+                            Any(ins => ins.CountryMadeId == vm.CountryMadeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.CountryMadeLocalName 
+                        - @companyMades?.FirstOrDefault(vm => inspections.
+                            Any(ins => ins.CompanyMadeId == vm.CompanyMadeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId)).CompanyMadeLocalName</td>
+
+                     </tr>
+                     <tr>
+                    <th>@localizer["VehicleModel"]</th>
+<td style="border-bottom: 1px solid black;">
+                @VehicleModels?.FirstOrDefault(vm => inspections.Any(ins => ins.VehicleModelId == vm.VehicleModelId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.Model
+</td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["ManufactureYear"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.ManufacturerYear</td
+                     </tr>
+                     
+
+                                           <th>Chassis Number</th>
+
+                    <tr>
+
+                    <th>@localizer["ChassisNumber"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @registrations?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.ChassisNumber</td
+                     </tr>
+                     <th>Engine Number</th>
+
+                     <tr>
+                    <th>@localizer["EngineNumber"]</th>
+
+<td style="border-bottom: 1px solid black;">
+                        @registrations?.FirstOrDefault(k =>  k.VehicleRegistrationId == Model.VehicleRegistrationId)?.EngineNumber</td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["BodyType"]</th>
+<td style="border-bottom: 1px solid black;">
+                                        @vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.BodyTypeId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.BodyType</td>
+
+                     </tr>
+                     <tr>
+                    <th>@localizer["VehicleColor"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.VehicleColor</td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["FuelType"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.FuelType</td>
+                     </tr>
+                       <tr>
+                    <th>@localizer["HorsePower"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.HorsePower</td>
+                     </tr>
+                       <tr>
+                    <th>@localizer["Totalweight"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.Totalweight</td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["UnitWeight"]</th>
+                    <td style="border-bottom: 1px solid black;">
+@inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.Unitweight</td>
+                     </tr>
+        <tr>
+    <th>@localizer["LicensedService"]</th>
+    <td colspan="2" style="border-bottom: 1px solid black;">
+
+        @if (inspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.LoadSize == 0)
+        {
+        }
+        else
+        {
+            <span style="font-weight: normal; margin-left: 15px;">
+                @inspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.LoadSize
+            </span> 
+            <span style="font-weight: normal; margin-left: 5px;">ሰው</span>
+        }
+
+       
+
+        @if (inspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.LoadAmount == 0)
+        {
+        }
+        else
+        {
+            <span style="font-weight: normal; margin-left: 15px;">
+                @inspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId)?.LoadAmount
+            </span> 
+           <span style="font-weight: normal; margin-left: 3px;">
+
+    @((vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.UnitMeasurementId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.UnitPOfMeasurement
+ ?? "ኩንታል"))
+</span>
+            
+        }
+
+    </td>
+</tr>
+
+                       <tr>
+                    <th>@localizer["EngineCapacity"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.EngineCapacity</td>
+                     </tr>
+                                                  <tr>
+                    <th>@localizer["CylinderQuantity"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.CylinderQuantity</td>
+                     </tr>
+                     <tr>
+                    <th>@localizer["VerifiedService"]</th>
+<td style="border-bottom: 1px solid black;">
+                        @inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId )?.VerifiedService</td>
+                     </tr>
+                       <tr>
+                    <th>@localizer["AxleFrontQuantity"]/@localizer["Rare"]</th>
+<td style="border-bottom: 1px solid black;">
+@{
+    var inspection = inspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId);
+    var axleFrontQuantity = inspection?.AxleFrontQuantity ?? 0;  // Default to 0 if null
+    var axleRearQuantity = inspection?.AxleRearQuantity ?? 0;    // Default to 0 if null
+}
+@axleFrontQuantity -  @axleRearQuantity
+
+                        </td>
+                     </tr>
+                    </tbody>
+                    </table>
+
+       </td>
+      
+
+       </tr>
+
+       </table>
+        <table style="margin: 0 auto; margin-left: 30px">
+                <tr>
+                    <td width="60%">
+                        <table class=" ">
+                            <thead>
+                                <tr><th>የሰጠው ኣካል ____________________________________________________</th>
+                                <br/>
+                            
+                                  <th>ፊርማ______________________________</th>
+                                  </tr>
+                            </thead>
+
+                        </table>
+                    </td>
+                </tr>
+            </table>
+                
+                   
+<table border="0" cellpadding="5" cellspacing="0" style="margin-left: 40px;">
+                <tr>
+                    <td>
+                                <img src="data:image/png;base64, @barcodeBase64" style="width: 180px; height: auto;" />
+ </td>
+                    <td>
+                        <i> <strong>ህትመት ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) ዓ/ም </strong></i>
+                        <i> <strong>Print on: @DateTime.Today.ToShortDateString() G.C </strong></i>
+                    </td>
+                     <td>
+            <img src="data:image/png;base64,@qrCodeBase64" style="width: 100px; height: 45px;" />
+
+                     </td>
+                </tr>
+
+            </table>
+<footer class="text-center mt-4">
+    Powered by Exceed IT Systems.
+</footer>
+           
+        </div>
+
+        
+
+
+
+    }
+    </page>
+   
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    	// [Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private VehicleOwnershipCertificate Model { get; set; }
+    private List<VehicleRegistration>? registrations = new List<VehicleRegistration>();
+    private List<PaymentOrder>? payment = new List<PaymentOrder>();
+    private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+        private VehicleModel? Modelss = new VehicleModel();
+
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<VehicleType>? vehicleTypes = new List<VehicleType>();
+    private List<CompanyMade>? companyMades = new List<CompanyMade>();
+    private List<Major>? majors = new List<Major>();
+    private List<PlateNumberIssuance>? issuances = new List<PlateNumberIssuance>();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private List<Owner> owners = new List<Owner>();
+    private List<VehicleInspection>? inspections = new List<VehicleInspection>();
+    private bool isServiceNumberUnique = true;
+    private List<Country>? country = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private PaymentCategory PaymentCategory { get; set; }
+    private string serverUrl = "";
+    private string? barcodeBase64 = string.Empty;
+    private int vehicleId =0;
+        private List<PlateNumberIssuance>? issuancess = new List<PlateNumberIssuance>();
+            private VehicleInspection? Inspectionss = new VehicleInspection();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOwnershipCertificateDetail();
+        await LoadVehicleRegistrations();
+        await LoadOwners();
+        await LoadVehicleTypes();
+        await LoadPlateNumber();
+        await LoadPlateNumbers();
+
+        await LoadInspections();
+       //  await LoadPayment();
+        await LoadCountryMade();
+        await LoadCountries();
+        await LoadRegions();
+        await LoadZones();
+        await LoadWeredas();
+        await LoadKebeles();
+        await GenerateBarCode();
+        await Loadservices();
+        //await LoadVehicleModels();
+        await LoadCompanyMade();
+        await GenerateQRCode();
+
+    }
+    private async Task LoadVehicleModels()
+    {        var baseUrl = Configuration["BaseApiUrl"];
+
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Model/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>();
+        }
+    }
+    private async Task LoadOwnershipCertificateDetail()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}VehicleOwnership-Certificate/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleOwnershipCertificate>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            Logger.LogError("Failed to fetch vehicle ownership certificate details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                (int)response.StatusCode, response.ReasonPhrase);
+
+            // You can handle error notification or logging here
+        }
+    }
+
+    private async Task Loadservices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+            }
+        }
+    }
+
+
+  private async Task LoadVehicleRegistrations()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list-by-id/{Model?.VehicleRegistrationId}");
+
+    if (response.IsSuccessStatusCode)
+    {
+        try
+        {
+            var vehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>(); // Expecting a list now
+
+            if (vehicleRegistrations != null && vehicleRegistrations.Count > 0)
+            {
+                registrations.AddRange(vehicleRegistrations); // Add all returned registrations to the list
+                foreach (var registration in vehicleRegistrations)
+                {
+                  //  Logger.LogInformation($"Registration found: {registration.VehicleRegistrationId}, OldPlateNumber: {registration.OldPlateNumber}");
+                }
+            }
+        }
+        catch (JsonException ex)
+        {
+            Logger.LogError("Deserialization Error: {Message}", ex.Message);
+            var jsonResponse = await response.Content.ReadAsStringAsync();
+            Logger.LogError("API Response: {JsonResponse}", jsonResponse);
+        }
+    }
+    else
+    {
+        var errorResponse = await response.Content.ReadAsStringAsync();
+        Logger.LogError("Failed to load vehicle registrations. Status: {StatusCode}, Response: {ErrorResponse}", response.StatusCode, errorResponse);
+    }
+}
+
+
+
+
+
+//   private async Task LoadPayment() 
+// {
+//     var baseUrl = Configuration["BaseApiUrl"];
+//     var response = await Http.GetAsync($"{baseUrl}VehicleOwnership-Certificate/list-by-source/{PaymentCategory.Vehicle}/{Model?.VehicleRegistrationId}");
+
+//     if (response.IsSuccessStatusCode)
+//     {
+//         try
+//         {
+//             var certificatepayment = await response.Content.ReadFromJsonAsync<PaymentOrder>(); // Expecting a single object now
+
+//             if (certificatepayment != null)
+//             {
+//                 payment.Add(certificatepayment); // Add the single object to the list
+//             }
+//         }
+//         catch (JsonException ex)
+//         {
+//             Logger.LogError("Deserialization Error: {Message}", ex.Message);
+//             var jsonResponse = await response.Content.ReadAsStringAsync();
+//             Logger.LogError("API Response: {JsonResponse}", jsonResponse);
+//         }
+//     }
+//     else
+//     {
+//         var errorResponse = await response.Content.ReadAsStringAsync();
+//         Logger.LogError("Failed to load vehicle registrations. Status: {StatusCode}, Response: {ErrorResponse}", response.StatusCode, errorResponse);
+//     }
+// }
+
+
+
+
+    private async Task  LoadCountryMade()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country-Made/list");
+
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+        }
+    }
+     private async Task  LoadCompanyMade()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Company-Made/list");
+
+        if (response.IsSuccessStatusCode)
+        {
+            companyMades = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+        }
+    }
+  
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            country = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+
+
+    private async Task LoadRegions()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Region/list");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Zone/list");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+    private async Task LoadWeredas()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Wereda/list");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+    }
+
+    private async Task LoadKebeles()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Kebele/list/{Model.WeredaId}");
+            if (response.IsSuccessStatusCode)
+            {
+                kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+            }
+        }
+    }
+
+private async Task LoadOwners()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    var response = await Http.GetAsync($"{baseUrl}Owner/current-owner/{Model?.VehicleRegistrationId}");
+
+    var jsonResponse = await response.Content.ReadAsStringAsync(); // Read response as string
+   // Logger.LogInformation("API Response: {JsonResponse}", jsonResponse); // Log the raw response
+
+    if (response.IsSuccessStatusCode)
+    {
+        try
+        { 
+            var owner = await response.Content.ReadFromJsonAsync<Owner>();
+            if (owner != null)
+            {
+                owners.Add(owner);
+               // Logger.LogInformation($"Owner fetched: {owner.OwnerId}, Photo: {owner.OwnerPhoto}");
+            }
+        }
+        catch (JsonException ex)
+        {
+            Logger.LogError("Error deserializing Owner: {Message}", ex.Message);
+        }
+    }
+    else
+    {
+        Logger.LogError($"Failed to fetch owner details. Status code: {response.StatusCode}, Error: {jsonResponse}");
+    }
+}
+
+
+    private async Task LoadVehicleTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            vehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+
+ private async Task LoadPlateNumber()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    var apiUrl = $"{baseUrl}PlateNumber-Issuance/current-Plate/{Model?.VehicleRegistrationId}";
+    Logger.LogInformation("Requesting plate information from: {ApiUrl}", apiUrl);
+
+    try
+    {
+        var response = await Http.GetAsync(apiUrl);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response
+
+            if (string.IsNullOrWhiteSpace(jsonResponse))
+            {
+                Logger.LogWarning("The API returned an empty response. No data to deserialize.");
+                return;
+            }
+
+            try
+            {
+                // Deserialize the response into a PlateNumberIssuance object
+                var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+                if (plate != null)
+                {
+                    issuances.Add(plate); // Add the returned plate to the list
+                    Logger.LogInformation($"Plate information found: {plate.PlateNumberIssuanceId}, Full Plate Number: {plate.FullPlateNumber}");
+                }
+                else
+                {
+                    Logger.LogWarning("No plate information found in the response.");
+                }
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogError("Deserialization Error: {Message}", ex.Message);
+                Logger.LogError("Raw API Response: {JsonResponse}", jsonResponse);
+            }
+        }
+        else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            Logger.LogWarning("No plate information found for VehicleRegistrationId: {VehicleRegistrationId}. Endpoint returned 404.", Model?.VehicleRegistrationId);
+        }
+        else
+        {
+            var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+            Logger.LogError("Failed to load plate numbers. Status: {StatusCode}, Response: {JsonResponse}", response.StatusCode, jsonResponse);
+        }
+    }
+    catch (HttpRequestException httpEx)
+    {
+        Logger.LogError("HTTP Request Error: {Message}", httpEx.Message);
+    }
+    catch (Exception ex)
+    {
+        Logger.LogError("An unexpected error occurred: {Message}", ex.Message);
+    }
+}
+private async Task LoadPlateNumbers()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    var apiUrl = $"{baseUrl}PlateNumber-Issuance/Old-Plate/{Model?.VehicleRegistrationId}";
+    Logger.LogInformation("Requesting plate information from: {ApiUrl}", apiUrl);
+
+    try
+    {
+        var response = await Http.GetAsync(apiUrl);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response
+
+            if (string.IsNullOrWhiteSpace(jsonResponse))
+            {
+                Logger.LogWarning("The API returned an empty response. No data to deserialize.");
+                return;
+            }
+
+            try
+            {
+                // Deserialize the response into a PlateNumberIssuance object
+                var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+                if (plate != null)
+                {
+                    issuancess.Add(plate); // Add the returned plate to the list
+                    Logger.LogInformation($"Plate information found: {plate.PlateNumberIssuanceId}, Full Plate Number: {plate.FullPlateNumber}");
+                }
+                else
+                {
+                    Logger.LogWarning("No plate information found in the response.");
+                }
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogError("Deserialization Error: {Message}", ex.Message);
+                Logger.LogError("Raw API Response: {JsonResponse}", jsonResponse);
+            }
+        }
+        else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            Logger.LogWarning("No plate information found for VehicleRegistrationId: {VehicleRegistrationId}. Endpoint returned 404.", Model?.VehicleRegistrationId);
+        }
+        else
+        {
+            var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+            Logger.LogError("Failed to load plate numbers. Status: {StatusCode}, Response: {JsonResponse}", response.StatusCode, jsonResponse);
+        }
+    }
+    catch (HttpRequestException httpEx)
+    {
+        Logger.LogError("HTTP Request Error: {Message}", httpEx.Message);
+    }
+    catch (Exception ex)
+    {
+        Logger.LogError("An unexpected error occurred: {Message}", ex.Message);
+    }
+}
+
+
+  private async Task LoadInspections()
+{
+    var baseUrl = Configuration["BaseApiUrl"];
+    
+    // Fetch inspections
+    var inspectionResponse = await Http.GetAsync($"{baseUrl}Vehicle-Inspection/current-vehicle/{Model.VehicleRegistrationId}");
+    Logger.LogInformation($"Inspection API Response Status: {inspectionResponse.StatusCode}");
+
+    if (inspectionResponse.IsSuccessStatusCode && inspectionResponse.Content != null)
+    {
+        Inspectionss = await inspectionResponse.Content.ReadFromJsonAsync<VehicleInspection>();
+        Logger.LogInformation($"InspectionData retrieved: {@Inspectionss}");
+
+        if (Inspectionss != null)
+        {
+            inspections.Add(Inspectionss);
+
+            if (Inspectionss.VehicleModelId > 0) // Ensure ID is valid
+            {
+                var vehicleModels = await SearchVehicleModelById(Inspectionss.VehicleModelId.ToString());
+                
+                if (vehicleModels != null && vehicleModels.Any())
+                {
+                    Modelss = vehicleModels.First(); 
+                    Logger.LogInformation($"VehicleModel found: {Modelss.Model}");
+                }
+                else
+                {
+                    Logger.LogWarning($"No VehicleModel found for ID: {Inspectionss.VehicleModelId}");
+                }
+            }
+        }
+    }
+}
+   private async Task<IEnumerable<VehicleModel>> GetVehicleModelById(int id)
+{ var baseUrl = Configuration["BaseApiUrl"];
+    var models = new List<VehicleModel>();
+    using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Model/list-by-id/{id}"))
+    {
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>() ?? new List<VehicleModel>();
+        }
+    }
+    return VehicleModels;
+}
+
+// Optional: Keep the original method if other parts of the app use text-based search
+private async Task<IEnumerable<VehicleModel>> SearchVehicleModelById(string searchText)
+{
+    int.TryParse(searchText, out int id);
+    return await GetVehicleModelById(id);
+}
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/vehicleOwnership-Certificates");
+    }
+
+
+    private async Task printSelectedDoc()
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to print this Certificate?");
+		if (confirmed)
+		{
+			
+			Model.IsPrintApproved = true;
+			var baseUrl = Configuration["BaseApiUrl"]!;
+			using var response = await Http.PutAsJsonAsync(baseUrl + "VehicleOwnership-Certificate", Model);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+				await InvokeAsync(StateHasChanged);
+			}
+			
+		}
+                await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+
+    }
+
+
+    private async Task GenerateBarCode()
+    {
+        var combinedText = $"{Model!.VehicleRegistrationId:D5} {Model!.OwnerId:D5} {Model!.VehicleOwnershipCertificateId:D5}";
+        var barcode = new Barcode(combinedText, 300, 50);
+       barcodeBase64 =  barcode.GetBase64Image();
+    }
+    private string? qrCodeBase64;
+
+private async Task GenerateQRCode()
+{
+    var combinedText = $"{Model!.VehicleRegistrationId}-{Model!.VehicleOwnershipCertificateId}";
+    
+    // Using QRCoder (requires NuGet package)
+    using var qrGenerator = new QRCodeGenerator();
+    var qrCodeData = qrGenerator.CreateQrCode(combinedText, QRCodeGenerator.ECCLevel.L);
+    var qrCode = new PngByteQRCode(qrCodeData);
+    var qrCodeBytes = qrCode.GetGraphic(4);
+    qrCodeBase64 = Convert.ToBase64String(qrCodeBytes);
+}
+}

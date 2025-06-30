@@ -1,0 +1,90 @@
+﻿@page "/VMS/VehiclePriceEstimation-Reasons/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using global::Models.VMS
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<h5> Price Estimation Reason</h5><hr/>
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<div class="row">
+	<div class="form-group col-md-6">
+		<label class="form-label">Price Estimation Reason</label>
+		<InputText @bind-Value="Model!.PriceEstimationReason" class="form-control" />
+	</div>
+	</div
+	<br/>
+	<div class="row">
+	<div class="form-group col-md-6">
+		<label class="form-label">Description</label>
+		<InputText @bind-Value="Model!. Description" class="form-control" placeholder="  " />
+	</div>
+	<div class="form-group col-md-6">
+		<label class="form-label"> Local Description</label>
+		<InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" />
+	</div>
+	</div
+	<br/>
+	<div class="form-group">
+		<a href="/VMS/vehiclePriceEstimation-Reasons" type="button" class="btn btn-secondary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public VehiclePriceEstimationReason? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+    [Parameter]
+    public string? id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new VehiclePriceEstimationReason
+            {
+                PriceEstimationReason = string.Empty
+            };
+        var response = await Http.GetAsync(baseUrl + $"Vehicle-PriceEstimationReason/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehiclePriceEstimationReason>>();
+        Model = detailResponse?.Data;
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Vehicle-PriceEstimationReason", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            });
+        NavManager.NavigateTo("/VMS/VehiclePriceEstimation-Reasons");
+    }
+}

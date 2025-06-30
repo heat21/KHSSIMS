@@ -1,0 +1,520 @@
+﻿ @page "/Settings/Owner"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS
+@using global::Models.VMS
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IConfiguration Configuration
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Owner"]</h5>
+
+    <div class="d-flex justify-content-start">
+        <AuthorizeView Roles="@VehicleManagementRoles.OwnereChange" Context="editContext">
+
+            <a href="/Settings/Owner/ChangeOwner" class="btn btn-primary me-2">
+                <i class="fa fa-edit"></i> @localizer["OwnerChange"]
+            </a>
+        </AuthorizeView>
+           <AuthorizeView Roles="@VehicleManagementRoles.OwnerRegistration" Context="editContext">
+
+            <a href="/Settings/Owner/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+        </AuthorizeView>
+
+</div>
+</div>
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+
+        <option value="FristName">@localizer["FristName"]</option>
+        <option value="LocalLanguageFristName">@localizer["LocalFristName"]</option>
+        <option value="CreatedBy">@localizer["CreatdeBy"]</option>
+        <option value="FullName">@localizer["FullName"]</option>
+        <option value="Gender">@localizer["Gender"]</option>
+        <option value="WeredaName">@localizer["Wereda"]</option>
+        <option value="KebeleName">@localizer["Kebele"]</option>
+    </select>
+    &nbsp; &nbsp;&nbsp; &nbsp;&nbsp;
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["SearchOwner"]" />
+
+        <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+
+    </div>
+  
+</div>
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (showNotFoundMessage)
+{
+    <p class="text-danger fw-bold"><em>Record not found/ሪከርዱ ኣልተገኘም.</em></p>
+}
+else
+{
+      <div class="card" style="overflow:scroll">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => VehcleRegistrationIdGenerate(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+           <TemplateColumn Sortable="true" Title="@localizer["IsActive"]">
+    
+        @if (context.IsActive.HasValue)
+        {
+            if (context.IsActive==true)
+            {
+                <div style="color: green; font-weight: bold;">
+                            @localizer["ActiveOwner"]
+                </div>
+            }
+            else
+            {
+                <div style="background-color: #FF0000; color: white; font-weight: bold; font-size: 1.5em; padding: 10px; border-radius: 5px;">
+                            @localizer["InactiveOwner"]
+                </div>
+            }
+        }
+        else
+        {
+            <div style="color: gray; font-weight: bold;">
+                @localizer["Unknown"]
+            </div>
+        }
+    
+</TemplateColumn>
+
+
+
+        <PropertyColumn Property="@(c => c.FristName)" Sortable="true" Title="@localizer["FristName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.MiddleName)" Sortable="true" Title="@localizer["MiddleName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.LastName)" Sortable="true" Title="@localizer["LastName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.GroupName)" Sortable="true" Title="@localizer["GroupName"]" Class="main-info-col" />
+
+        <PropertyColumn Property="@(c => c.OrganizationName)" Sortable="true" Title="@localizer["CompanyName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.GovernmentBodyOwnerName)" Sortable="true" Title="@localizer["GovernmentName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.PhoneNumber)" Sortable="true" Title="@localizer["Phone"]" Class="main-info-col" />
+        @* <PropertyColumn Property="@(c => GetWeredaName(c.WeredaId))" Sortable="true" Title="@localizer["Wereda"]" Class="main-info-col" /> *@
+        <PropertyColumn Property="@(c => c.KebeleName)" Sortable="true" Title="@localizer["Kebele"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.CreatedBy)" Sortable="true" Title="@localizer["CreatedBy"]" Class="main-info-col" />
+
+
+            <TemplateColumn>
+                <AuthorizeView Roles="@VehicleManagementRoles.OwnerEdit" Context="editContext">
+                    <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                </AuthorizeView>
+                <AuthorizeView Roles="@VehicleManagementRoles.OwnerRegistration" Context="editContext">
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info-circle"></i></button>
+                </AuthorizeView>
+@*                 <button @onclick="@(() => Print(context))" class="btn btn-link"><i class="fa fa-print"></i></button>
+
+ *@               
+@*       <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@            </TemplateColumn>
+        </QuickGrid>
+        </div>
+        <Paginator State="@pagination" />
+ 
+
+}
+
+@code {
+    QuickGrid<Owner> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private List<Owner>? apiItemResponse;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "VehicleRegistrationId";
+    private string? loggedInUserName;
+    IQueryable<Owner>? FilteredItems => apiItemResponse?.AsQueryable();
+    private bool showNotFoundMessage = false;
+
+
+
+    // Helper method to retrieve property value by name
+    
+
+
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model = new Owner
+            {
+                PhoneNumber = string.Empty,
+                EmailAddress = string.Empty
+            };
+        
+        //await LoadOwners();
+        await LoadWeredas();
+        await LoadKebeles();
+        //await LoadVehicleRegistrations();
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            loggedInUserName = user.Identity.Name;
+        }
+        else
+        {
+            loggedInUserName = null;
+            NavManager.NavigateTo("/login");
+        }
+
+        // Always call LoadDefaultData on initialization
+        await LoadDefaultData();
+    
+}
+
+    public string Id { get; set; }
+
+    Owner Model { get; set; } = new Owner
+        {
+          
+            PhoneNumber = string.Empty,
+            EmailAddress=string.Empty
+        };
+
+    // private async Task LoadOwners()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync(baseUrl + "Owner/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         apiItemResponse = await response.Content.ReadFromJsonAsync<List<Owner>>();
+    //         StateHasChanged();
+    //     }
+    //     else
+    //     {
+    //         ToastService.Notify(new ToastMessage
+    //             {
+    //                 Type = ToastType.Danger,
+    //                 Title = "Error",
+    //                 Message = response.ReasonPhrase,
+    //             });
+    //     }
+    // }
+
+    private async Task LoadWeredas()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Wereda/list");
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>() ?? new List<Wereda>();
+        }
+    }
+    private async Task LoadKebeles()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Kebele/list");
+        if (response.IsSuccessStatusCode)
+        {
+            kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>() ?? new List<Kebele>();
+        }
+    }
+    // private async Task LoadVehicleRegistrations()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>() ?? new List<VehicleRegistration>();
+    //     }
+    // }
+    
+    private async Task LoadData()
+    {
+        showNotFoundMessage = false;
+
+        var searchDto = new VehicleRegistrationSearchDto
+            {
+                VehicleRegistrationId = selectedSearchAttribute == "VehicleRegistrationId" && int.TryParse(nameFilter, out var id) ? id : (int?)null,
+                KebeleName = selectedSearchAttribute == "KebeleName" ? nameFilter : null,
+                FullName = selectedSearchAttribute == "FullName" ? nameFilter : null,
+                LocalLanguageFristName = selectedSearchAttribute == "LocalLanguageFristName" ? nameFilter : null,
+                FristName = selectedSearchAttribute == "FristName" ? nameFilter : null,
+                CreatedBy = selectedSearchAttribute == "CreatedBy" ? nameFilter : null,
+              //  EntryDate = selectedSearchAttribute == "EntryDate" && FilteredItems.HasValue ? FilteredItems : null
+            };
+
+        var queryString = new QueryStringBuilder(searchDto).ToString();
+        var baseUrl = Configuration["BaseApiUrl"];
+        var fullUrl = $"{baseUrl}Owner/search{queryString}";
+
+        try
+        {
+            Console.WriteLine("Request URL: " + fullUrl);
+            apiItemResponse = await Http.GetFromJsonAsync<List<Owner>>(fullUrl);
+
+            if (apiItemResponse == null || !apiItemResponse.Any())
+            {
+                showNotFoundMessage = true;
+            }
+        }
+        catch
+        {
+            showNotFoundMessage = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private string GetFullName(Owner owner)
+    {
+        // Combine FirstName, MiddleName, and LastName to form a full name
+        return $"{owner.FristName} {owner.MiddleName} {owner.LastName}".Trim();
+    }
+
+    public class QueryStringBuilder
+    {
+        private readonly VehicleRegistrationSearchDto _searchDto;
+        public QueryStringBuilder(VehicleRegistrationSearchDto searchDto) => _searchDto = searchDto;
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            if (_searchDto.VehicleRegistrationId.HasValue)
+                queryParams.Add($"VehicleRegistrationId={_searchDto.VehicleRegistrationId.Value}");
+
+            if (!string.IsNullOrEmpty(_searchDto.KebeleName))
+                queryParams.Add($"KebeleName={Uri.EscapeDataString(_searchDto.KebeleName)}");
+
+            if (!string.IsNullOrEmpty(_searchDto.FullName))
+                queryParams.Add($"FullName={Uri.EscapeDataString(_searchDto.FullName)}");
+
+            if (!string.IsNullOrEmpty(_searchDto.LocalLanguageFristName))
+                queryParams.Add($"LocalLanguageFristName={Uri.EscapeDataString(_searchDto.LocalLanguageFristName)}");
+
+            if (!string.IsNullOrEmpty(_searchDto.FristName))
+                queryParams.Add($"FristName={Uri.EscapeDataString(_searchDto.FristName)}");
+
+            if (!string.IsNullOrEmpty(_searchDto.CreatedBy))
+                queryParams.Add($"CreatedBy={Uri.EscapeDataString(_searchDto.CreatedBy)}");
+
+            // if (_searchDto.EntryDate.HasValue)
+            //     queryParams.Add($"EntryDate={_searchDto.EntryDate.Value:yyyy-MM-dd}");
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+
+   
+    private async Task Search()
+    {
+        // Create the search DTO to include all possible filter values
+        var searchDto = new VehicleRegistrationSearchDto();
+
+
+        if (!string.IsNullOrEmpty(selectedSearchAttribute))
+        {
+            int regId = 0;
+
+            // Handle validation for VehicleRegistrationId before the switch
+            if (selectedSearchAttribute == "VehicleRegistrationId")
+            {
+                var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+                // Allow "V" at the beginning and digits after
+                if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+                {
+                    nameFilter = trimmed.Substring(1); // Remove the 'V'
+                }
+                else if (!trimmed.All(char.IsDigit))
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Format",
+                            Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+                        });
+                    return;
+                }
+
+                int.TryParse(nameFilter, out regId);
+            } // Handling different search attributes
+            switch (selectedSearchAttribute)
+            {
+                case "VehicleRegistrationId":
+                    searchDto.VehicleRegistrationId = regId;
+                    break;
+                case "FristName":
+                    searchDto.FristName = nameFilter;
+                    break;
+                case "LocalLanguageFristName":
+                    searchDto.LocalLanguageFristName = nameFilter;
+                    break;
+                case "FullName":
+                    searchDto.FullName = nameFilter;
+                    break;
+                
+            }
+        }
+
+        // If nameFilter has a value (for general search), apply it to all attributes
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData(); // Perform the search with filters
+        }
+        else
+        {
+            await LoadDefaultData(); // Load default data if no filters are applied
+        }
+    }
+
+  
+
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<Owner>>(baseUrl + "Owner/ListS");
+        await InvokeAsync(StateHasChanged);
+        //await LoadOwners();
+        // Ensure UI updates
+    }
+    private string DetermineIdentifier(Owner vehicle)
+    {
+        if (!string.IsNullOrEmpty(vehicle.ServiceNumber))
+        {
+            return vehicle.FullName;
+        }
+        if (!string.IsNullOrEmpty(vehicle.FullName))
+        {
+            return vehicle.FullName;
+        }
+        else if (!string.IsNullOrEmpty(vehicle.KebeleName))
+        {
+            return vehicle.KebeleName;
+        }
+        else if (!string.IsNullOrEmpty(vehicle.LocalLanguageFristName))
+        {
+            return vehicle.LocalLanguageFristName;
+        }
+
+        
+        else
+        {
+            return "unknown vehicle";
+        }
+    }
+    
+
+    // private async Task Print(Owner p)
+    // {
+    //     try
+    //     {
+    //         var baseUrl = Configuration["BaseApiUrl"].TrimEnd('/');
+    //         var apiUrl = $"{baseUrl}Owner/GeneratePdf/{p.OwnerId}";
+    //         var response = await Http.GetAsync(apiUrl);
+
+    //         response.EnsureSuccessStatusCode();
+
+    //         // If the server responds with a PDF file directly
+    //         var pdfBytes = await response.Content.ReadAsByteArrayAsync();
+    //         var base64String = Convert.ToBase64String(pdfBytes);
+    //         await JSRuntime.InvokeVoidAsync("printPdf", base64String);
+
+    //         // If the server responds with a URL to the PDF
+    //         // var pdfUrl = await response.Content.ReadAsStringAsync();
+    //         // await JSRuntime.InvokeVoidAsync("window.open", pdfUrl);
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Logger.LogError(ex, "Error while printing the PDF.");
+    //     }
+    // }
+
+    void Edit(Owner p)
+    {
+        NavManager.NavigateTo($"/Settings/Owner/edit/{p.OwnerId}");
+    }
+    void Detail(Owner p)
+    {
+        NavManager.NavigateTo($"/Settings/Owner/detail/{p.OwnerId}");
+    }
+    // void Print(Owner p)
+    // {
+    //     NavManager.NavigateTo($"/Settings/Owner/print/{p.OwnerId}");
+    // }
+
+    async Task Delete(Owner p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.FristName}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Owner?id={p.OwnerId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            //await LoadOwners();
+        }
+    }
+
+    private object? GetPropertyValue(Owner owner, string propertyName)
+    {
+        return owner.GetType().GetProperty(propertyName)?.GetValue(owner);
+    }
+    private object? GetServiceNumber(Owner owner, string propertyName)
+    {
+        if (propertyName == "VehicleRegistrationId")
+        {
+            return VehcleRegistrationIdGenerate(owner.VehicleRegistrationId);
+        }
+        var property = typeof(Owner).GetProperty(propertyName);
+        return property?.GetValue(owner);
+    }
+
+    string VehcleRegistrationIdGenerate(int Id)
+    {
+        return 'V' + Id.ToString().PadLeft(5, '0');
+    }
+    private string GetWeredaName(int weredaId)
+    {
+        var wereda = weredas.FirstOrDefault(c => c.WeredaId == weredaId);
+        return wereda?.Description ?? "Unknown";
+    }
+    private string GetKebeleName(int? kebeleId)
+    {
+        var kebele = kebeles.FirstOrDefault(r => r.KebeleId == kebeleId);
+        return kebele?.Description ?? "Unknown";
+    }
+    private string GetServiceNumber(int kebeleId)
+    {
+        var kebele = VehicleRegistrations.FirstOrDefault(r => r.VehicleRegistrationId == kebeleId);
+        return kebele?.ServiceNumber ?? "Unknown";
+    }
+}

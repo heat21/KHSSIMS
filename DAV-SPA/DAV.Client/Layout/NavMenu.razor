@@ -1,0 +1,1403 @@
+﻿@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+
+<div class="top-row ps-4 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">
+            <i class="fa fa-car me-2"></i>D & V
+        </a>
+        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="flex-column">
+
+        <AuthorizeView Roles="@($"{VehicleInformationRoles.VehicleInformation}")">
+           @*  <div class="nav-item">
+                <NavLink class="nav-link px-3" @onclick="()=>expandingMenus=!expandingMenus">
+					<span class="fas fa-car me-2" aria-hidden="true"></span>@localizer["VehcileInfo"]
+					<div class="link-toggler-container ms-auto">
+                        <span class="fa @(expandingMenus ? "fa-angle-up" : "fa-angle-down")"></span>
+                    </div>
+                </NavLink>
+                @if (expandingMenus)
+                {
+                    <AuthorizeView Roles="@VehicleInformationRoles.VehicleInformation" Context="Info">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Vehicle-Info/detail">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["DetailInformation"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                }
+            </div> *@
+        </AuthorizeView>
+
+@*         <AuthorizeView Roles="@($"{VehicleInformationRoles.VehicleInformation}")">
+            <div class="nav-item">
+                <NavLink class="nav-link px-3" @onclick="()=>expandingMenuss=!expandingMenuss">
+					<span class="fas fa-id-card me-2" aria-hidden="true"></span>@localizer["OwnerInformation"]
+                    <div class="link-toggler-container ms-auto">
+                        <span class="fa @(expandingMenuss ? "fa-angle-up" : "fa-angle-down")"></span>
+                    </div>
+                </NavLink>
+                @if (expandingMenuss)
+                {
+                    <AuthorizeView Roles="@VehicleInformationRoles.VehicleInformation" Context="Info">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Owner-Info/detail">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["DetailInformation"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                }
+            </div>
+        </AuthorizeView>
+ *@
+@*         <AuthorizeView Roles="@($"{GlobalOperationRoles.GlobalOperation}")">
+            <div class="nav-item">
+                <NavLink class="nav-link px-3" @onclick="()=>expandingsMenusss=!expandingsMenusss">
+                    <span class="fas fa-car-crash me-2" aria-hidden="true"></span>@localizer["GlobalOperation"]
+                    <div class="link-toggler-container ms-auto">
+                        <span class="fa @(expandingsMenusss ? "fa-angle-up" : "fa-angle-down")"></span>
+                    </div>
+                </NavLink>
+                @if (expandingsMenusss)
+                {
+                    <AuthorizeView Roles="@GlobalOperationRoles.GlobalOperation" Context="Info">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation?category=0&categoryDesc=Vehicle">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["VhicleOperations"]
+                            </NavLink>
+                        </div>
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation2?category=3&categoryDesc=Vehicle">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["DriverOperations"]
+                            </NavLink>
+                        </div>
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation3?category=2&categoryDesc=Vehicle">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["ExamOperations"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                }
+            </div>
+        </AuthorizeView>
+ *@
+@*         <AuthorizeView Roles=@allVehicleManagementRoles>
+            <div class="nav-item sub-menu-wrapper">
+                <NavLink class="nav-link px-3" @onclick="()=>expandVMSMenu=!expandVMSMenu">
+                    <span class="fas fa-shuttle-van me-2" aria-hidden="true"></span>@localizer["VehicleManagement"]
+                    <div class="link-toggler-container ms-auto">
+                        <span class="fa @(expandVMSMenu ? "fa-angle-up" : "fa-angle-down")"></span>
+                    </div>
+                </NavLink>
+                @if (expandVMSMenu)
+                {
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.VehicleRegistration},{VehicleManagementRoles.VehicleRegistrationEdit}")" Context="vehicleRegistration">
+						<div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehicle-Registration">
+                                <span class="fas fa-car-side me-2" aria-hidden="true"></span>@localizer["Registration"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.OwnerRegistration},{VehicleManagementRoles.OwnerEdit}")" Context="OwnerRegistration">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="Settings/Owner">
+                                <span class="fas fa-user-alt me-2" aria-hidden="true"></span>@localizer["Owner"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+
+
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.PlateNumberIssue},{VehicleManagementRoles.PlateNumberIssuanceEdit}")" Context="PlateNumberIssue">
+						<div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/plateNumber-Issuances">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["PlateNumberIssuance"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@($"{VehicleManagementRoles.VehicleInspection},{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover}")" Context="vehicleInspection">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehicle-Inspections">
+                                <span class="fa fa-check-square me-2" aria-hidden="true"></span>@localizer["Inspection"]
+                            </NavLink>
+                        </div>
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Inspector_Registration">
+                                <span class="fa fa-check-square me-2" aria-hidden="true"></span>@localizer["Inspector"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.AnnualVehicleInspection},{VehicleManagementRoles.AnualInspectionEdit}")" Context="AnnualVehicleInspection">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Annual-Inspections">
+                                <span class="fa fa-check-square me-2" aria-hidden="true"></span>@localizer["AnnualInspection"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.OwnershipCertificate},{VehicleManagementRoles.OwnerShipCertificateEdit}")" Context="OwnershipCertificate">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehicleOwnership-Certificates">
+                                <span class="fas fa-certificate me-2" aria-hidden="true"></span>@localizer["OwnershipCertificate"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.VehicleInjunction},{VehicleManagementRoles.InjunctionEdit}")" Context="VehicleInjunction">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehicle-Injunctions">
+                                <span class="fa fa-ban me-2" aria-hidden="true"></span>@localizer["Injunction"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.OwnershipTransfer},{VehicleManagementRoles.OwnerShipTransferEdit}")" Context="OwnershipTransfer">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehicleOwnership-Transfers">
+                                <span class="fas fa-arrow-alt-circle-right me-2" aria-hidden="true"></span>@localizer["OwnershipTransfer"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+					<AuthorizeView Roles="@($"{VehicleManagementRoles.PriceEstimation},{VehicleManagementRoles.PriceIstimationEdit}")" Context="PriceEstimation">
+
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/vehiclePrice-Estimations">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["PriceEstimation"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@VehicleManagementRoles.LetterService" Context="letterService">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/letter-Services">
+                                <span class="fa fa-list me-2" aria-hidden="true"></span>@localizer["LetterService"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="@($"{VehicleManagementRoles.SpecialCaseVehicle}")" Context="annualSpecialVehicleInspection">
+                        <div class="nav-item">
+                            <NavLink class="nav-link ps-5 pe-2" href="VMS/Annual-Inspections-specialcase">
+                                <span class="fa fa-check-square me-2" aria-hidden="true"></span>@localizer["SpecialCase"]
+                            </NavLink>
+                        </div>
+                    </AuthorizeView>
+                }
+            </div>
+        </AuthorizeView>
+ *@
+@* 		<AuthorizeView Roles="@($"{VehicleManagementRoles.VehicleInspection}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-3" @onclick="()=>expandingreportinspectionMenuss=!expandingreportinspectionMenuss">
+					<span class="fas fa-car-crash me-2" aria-hidden="true"></span>@localizer["InspectionReport"]
+					<div class="link-toggler-container ms-auto">
+						<span class="fa @(expandingreportinspectionMenuss ? "fa-angle-up" : "fa-angle-down")"></span>
+					</div>
+				</NavLink>
+				@if (expandingreportinspectionMenuss)
+				{
+					<AuthorizeView Roles="@VehicleManagementRoles.VehicleInspection" Context="VehicleReport">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-5 pe-2" href="/VehicleReport/enspection-vehicle-report">
+								<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@
+
+@* 		<AuthorizeView Roles="@($"{VehicleManagementRoles.VehicleReport},{VehicleManagementRoles.VehicleReport}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-3" @onclick="()=>expandSubRepoMenu=!expandSubRepoMenu">
+					<span class="fas fa-car-crash me-2" aria-hidden="true"></span>@localizer["VehicleReport"]
+					<div class="link-toggler-container ms-auto">
+						<span class="fa @(expandSubRepoMenu ? "fa-angle-up" : "fa-angle-down")"></span>
+					</div>
+				</NavLink>
+				@if (expandSubRepoMenu)
+				{
+					<div class="sub-menu">
+						<!-- Letter Report Section -->
+						<NavLink class="nav-link px-3 ps-4" @onclick="()=>expandingreportLetterBasedMenuss=!expandingreportLetterBasedMenuss">
+							<span class="fas fa-car-crash me-2" aria-hidden="true"></span>@localizer["LetterReport"]
+							<div class="link-toggler-container ms-auto">
+								<span class="fa @(expandingreportLetterBasedMenuss ? "fa-angle-up" : "fa-angle-down")"></span>
+							</div>
+						</NavLink>
+
+						@if (expandingreportLetterBasedMenuss)
+						{
+							<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="LibreLostReport">
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/VehicleReport/OwnesrhipCertificate_Lost/report">
+										<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["LibreLostReport"]
+									</NavLink>
+								</div>
+							</AuthorizeView>
+							<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="PlateLostReport">
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/VehicleReport/PlateNumber_Lost/report">
+										<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["PlateLost"]
+									</NavLink>
+								</div>
+							</AuthorizeView>
+						}
+
+						<!-- Service Report Section -->
+						<NavLink class="nav-link px-3 ps-4" @onclick="()=>expandingreportserviceMenuss=!expandingreportserviceMenuss">
+							<span class="fas fa-car-crash me-2" aria-hidden="true"></span>@localizer["ServiceReport"]
+							<div class="link-toggler-container ms-auto">
+								<span class="fa @(expandingreportserviceMenuss ? "fa-angle-up" : "fa-angle-down")"></span>
+							</div>
+						</NavLink>
+
+						@if (expandingreportserviceMenuss)
+						{
+							<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="ServiceReport">
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/VehicleReport/Service/report">
+										<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["TotalService"]
+									</NavLink>
+								</div>
+							</AuthorizeView>
+							<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="ServicebasedReport">
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/VehicleReport/ServiceBased/report">
+										<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["usingdifferentattribute"]
+									</NavLink>
+								</div>
+							</AuthorizeView>
+						}
+
+						<!-- Standard Reports -->
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="VehicleReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/new-Vehicle-report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["NewVehicleReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="TransferVehicleReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/vehicleTransfer-report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["TransferedVehicleReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="PlateReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/PlateNumber/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["NewPlateNumberReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="PlateChabgeReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/PlateChange/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["PlateChangeReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="NewOwnerReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/NewOwner/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["NewOwnerReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="OwnerChabgeReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/OwnerChange/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["OwnerChangeReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="OwnerTransferReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/OwnerTransfer/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["OwnerTransferReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="OwnesrhipCertificateReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/OwnesrhipCertificate/report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["OwnnershipReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="InjunctionReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/VehicleInjunction-report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["InjunctionReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="AnnualInspectionReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/AnnualInspection-report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["AnnualInspectionReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+
+						<AuthorizeView Roles="@VehicleManagementRoles.VehicleReport" Context="EstimationReport">
+							<div class="nav-item">
+								<NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/EstimationVehiclePrice-report">
+									<span class="fa fa-chart-bar me-2" aria-hidden="true"></span>@localizer["EstimationReport"]
+								</NavLink>
+							</div>
+						</AuthorizeView>
+					</div>
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@*  <AuthorizeView Roles="@($"{GarageManagementRoles.GarageTechnician},{GarageManagementRoles.GarageInstitution}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandSubMenu=!expandSubMenu">
+					<span class="fas fa-car-crash" aria-hidden="true"></span> @localizer["QualityAssurance"]
+					@if (expandSubMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandSubMenu)
+
+				{
+					<AuthorizeView Roles="@GarageManagementRoles.GarageTechnician" Context="garageTechnician">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="gms/tc_registration">
+								<span class="fas fa-person-booth" aria-hidden="true"></span>@localizer["TCRegistration"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@GarageManagementRoles.GarageInstitution" Context="garageInstitution">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="GMS/InspectionInstitution_Registration">
+
+								<span class="fas fa-car-crash" aria-hidden="true"></span>@localizer["GarageManagement"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					@* <AuthorizeView Roles="@GarageManagementRoles.GarageTechnician" Context="garageTechnician">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="GMS/InspectionTechnician_Registration">
+								<span class="fas fa-person-booth" aria-hidden="true"></span>@localizer["Technician"]
+							</NavLink>
+						</div>
+					</AuthorizeView> 	
+					
+				}
+			</div>
+		</AuthorizeView>
+ *@
+
+@* 		<AuthorizeView Roles="@($"{LicenseManagementRoles.Applicant},{LicenseManagementRoles.TrainingCenter}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandLMSMenu=!expandLMSMenu">
+					<span class="fas fa-graduation-cap" aria-hidden="true"></span> @localizer["TrainingCenter"]
+					@if (expandLMSMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandLMSMenu)
+				{
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.Applicant},{LicenseManagementRoles.ApplicantEdit}")" Context="applicant">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/applicants">
+								<span class="fas fa-female" aria-hidden="true"></span>  @localizer["Applicants"]
+							</NavLink>
+						</div>
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/notifications">
+								<span class="fa fa-bell" aria-hidden="true"></span> @localizer["Notifications"]
+
+							</NavLink>
+						</div>	
+					
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/add-license">
+								<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] @localizer["Add"]
+
+							</NavLink>
+						</div>	<div class="nav-item">
+							@* <NavLink class="nav-link ps-4 pe-2" href="/VehicleReport/enspection-vehicle-report">
+								<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["Enspection"] @localizer["Report"]
+
+							</NavLink> 
+						</div>
+						
+					</AuthorizeView>
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.TrainingCenter},{LicenseManagementRoles.TrainingCenterEdit}")" Context="trainingCenter">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/training-centers">
+								<span class="fas fa-graduation-cap" aria-hidden="true"></span> @localizer["TrainingCenter"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@LicenseManagementRoles.TrainingCenter" Context="trainingCenter">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/reports/ApplicantReport/new-applicant-report">
+								<span class="fas fa-graduation-cap" aria-hidden="true"></span> @localizer["Applicant"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@LicenseManagementRoles.TrainingCenter" Context="trainingCenter">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/reports/PracticalExamReport/practical-exam-report">
+								<span class="fas fa-graduation-cap" aria-hidden="true"></span> @localizer["Single"]@localizer["Applicant"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@
+@* 		<AuthorizeView Roles="@LicenseManagementRoles.License">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandLicenseMenu=!expandLicenseMenu">
+					<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"]
+					@if (expandLicenseMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandLicenseMenu)
+				{
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.License},{LicenseManagementRoles.LicenseEdit}")" Context="license">
+					<div class="nav-item">
+						<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/driving-licenses/licenses">
+							<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] 
+						</NavLink>
+					</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.License},{LicenseManagementRoles.LicenseInjunctionEdit}")" Context="license">
+					<div class="nav-item">
+						<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/driving-licenses/licenses-injunction">
+							<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] @localizer["Injunction"] 
+						</NavLink>
+					</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.License},{LicenseManagementRoles.AdditionalLicenseEdit}")" Context="license">
+					<div class="nav-item">
+						<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/examinations/additional-license">
+							<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] @localizer["Type"] @localizer["Add"]
+						</NavLink>
+					</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@($"{LicenseManagementRoles.License},{LicenseManagementRoles.LicenseRenewalEdit}")" Context="license">
+					<div class="nav-item">
+						<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/driving-licenses/license-renewal">
+							<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] @localizer["Renewal"]
+						</NavLink>
+					</div>
+					</AuthorizeView>
+
+					<div class="nav-item">
+						<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/driving-licenses/licenses/detailInfo">
+							<span class="fa fa-drivers-license" aria-hidden="true"></span> @localizer["License"] @localizer["Information"]
+						</NavLink>
+					</div>
+
+
+
+
+
+				
+			
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@*  <AuthorizeView Roles="@($"{LicenseReportRoles.NewLicenseReport},{LicenseReportRoles.LincenseInjunctionReport},{LicenseReportRoles.NewLicenseRenewalReport},{LicenseReportRoles.LicensereportByLevel}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandTMSMenu=!expandTMSMenu">
+					<span class="fas fa-traffic-light" aria-hidden="true"></span> @localizer["License"] @localizer["Report"]
+					@if (expandTMSMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandTMSMenu)
+				{
+					<AuthorizeView Roles="@LicenseReportRoles.NewLicenseReport" Context="newlicensereport">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/reports/LicenseReport/new-license-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span> @localizer["New"] @localizer["License"] @localizer["Print"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@LicenseReportRoles.LincenseInjunctionReport" Context="lincenseinjunctionreport">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/reports/LicenseReport/new-license-injunction-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span> @localizer["License"]  @localizer["Injunction"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+
+					<AuthorizeView Roles="@LicenseReportRoles.NewLicenseRenewalReport" Context="newlicenseRenewalreport">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/reports/LicenseReport/new-license-renewal-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>  @localizer["License"]@localizer["Renewal"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@LicenseReportRoles.LicensereportByLevel" Context="licensereportbyLevel">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/reports/LicenseReport/license-level-eport">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>  @localizer["License"]@localizer["Level"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@LicenseReportRoles.AllLicensereportBy" Context="AllLicensereportBy">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/reports/LicenseReport/alllicense-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>  @localizer["New"]@localizer["License"] @localizer["Report"]
+							</NavLink>
+
+						</div>
+					</AuthorizeView>	
+					<AuthorizeView Roles="@LicenseReportRoles.AllLicensereportBy" Context="AllLicensereportBy">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/reports/LicenseReport/payment-license-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>  @localizer["License"] @localizer["Payment"] @localizer["Report"]
+							</NavLink>
+
+						</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@*  <AuthorizeView Roles="@($"{LicenseManagementRoles.Exam},{LicenseManagementRoles.ExamStart},{LicenseManagementRoles.Question},{LicenseManagementRoles.Schedule}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandExamMenu=!expandExamMenu">
+					<span class="fa fa-pencil-square" aria-hidden="true"></span> @localizer["Examination"]
+					@if (expandExamMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandExamMenu)
+				{
+					<AuthorizeView Roles="@LicenseManagementRoles.ExamResult" Context="examcontext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/examinations/exams">
+								<span class="fa fa-question-circle" aria-hidden="true"></span> @localizer["Exam"] @localizer["Result"]
+							</NavLink>
+						</div>
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/examinations/practical-exam">
+								<span class="fa fa-question-circle" aria-hidden="true"></span> @localizer["PracticalExam"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+
+<AuthorizeView Roles="@($"{LicenseManagementRoles.Exam},{LicenseManagementRoles.ExamScheduleEdit}")" Context="license">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/examinations/exam-schedules">
+								<span class="fas fa-calendar-alt" aria-hidden="true"></span> @localizer["Schedules"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+
+					<AuthorizeView Roles="@LicenseManagementRoles.Question" Context="questioncontext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="lms/applicant-registration/examinations/questions">
+								<span class="fa fa-question" aria-hidden="true"></span>  @localizer["Questions"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+
+
+					<AuthorizeView Roles="@LicenseManagementRoles.ExamStart" Context="examstartContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/examinations/exam-start">
+								<span class="fa fa-plane fa fa-plug" aria-hidden="true"></span> @localizer["ExamStart"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+@* 				<AuthorizeView Roles="@LicenseManagementRoles.ExamApproval" Context="examstartContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/examinations/exam-approval">
+								<span class="fa fa-plane fa fa-plug" aria-hidden="true"></span> @localizer["ExamApproval"]
+							</NavLink>
+						</div>
+					</AuthorizeView>	 
+					<AuthorizeView Roles="@LicenseManagementRoles.ExamApproval" Context="examstartContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/examinations/exam-approved">
+								<span class="fa fa-plane fa fa-plug" aria-hidden="true"></span> @localizer["ExamApproved"]
+							</NavLink>
+						</div>
+					</AuthorizeView>   
+					<AuthorizeView Roles="@LicenseManagementRoles.Exam" Context="ExamContext">
+					<div class="nav-item">
+						@* <NavLink class="nav-link px-2" @onclick="()=>expandExamReportMenu=!expandExamReportMenu">
+								<span class="fa fa-file-alt  me-2" aria-hidden="true"></span>@localizer["Report"]
+
+							@if (expandExamReportMenu)
+							{
+								<div class="link-toggler-container">
+									<span class="fa fa-angle-up"></span>
+								</div>
+							}
+							else
+							{
+								<div class="link-toggler-container">
+									<span class="fa fa-angle-down"></span>
+								</div>
+							}
+						</NavLink> 
+						@if (expandExamReportMenu)
+						{
+							
+							
+
+							
+
+							
+
+								
+
+
+						
+					}
+					</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@* 		<AuthorizeView Roles="@($"{ExamReportRoles.ExamReportByTrainingCenter},{ExamReportRoles.ExamReportByGender},{ExamReportRoles.ExamReportMonthly},{ExamReportRoles.ExamReportPassAndFail},{ExamReportRoles.ExamReportExamFinish},{ExamReportRoles.ExamReportExamNotFinish}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandTMSMenu=!expandTMSMenu">
+					<span class="fas fa-traffic-light" aria-hidden="true"></span> @localizer["Exam"] @localizer["Report"]
+					@if (expandTMSMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandTMSMenu)
+				{
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportByGender" Context="examreportbygendercontext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/gender-report">
+								<span class="fa fa-file-invoice  me-2" aria-hidden="true"></span>@localizer["By"] @localizer["Gender"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportByTrainingCenter" Context="examreportbytrainingCenterContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/training-center">
+								<span class="fa fa-file-invoice  me-2" aria-hidden="true"></span>@localizer["By"] @localizer["TrainingCenter"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportMonthly" Context="examreportmonthly">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/Month-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span> @localizer["Monthly"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportPassAndFail" Context="examreportpassAndfail">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/pass-fail-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>@localizer["Pass"] @localizer["And"] @localizer["Fail"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportExamFinish" Context="examreportexamFinish">
+
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/Finsh-report">
+								<span class="fa fa-chart-bar  me-2" aria-hidden="true"></span>@localizer["Finish"] @localizer["Report"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportExamNotFinish" Context="examreportrxamNotFinish">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/applicant-registration/report/not-finish-report">
+								<span class="fa fa-file-invoice me-2" aria-hidden="true"></span>@localizer["NotFinish"]
+							</NavLink>
+						</div>
+					</AuthorizeView>	
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportExamNotFinish" Context="examreportrxamNotFinish">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/reports/exam/gender-report-pdf">
+								<span class="fa fa-file-invoice me-2" aria-hidden="true"></span>@localizer["GenderPdf"]
+							</NavLink>
+						</div>
+					</AuthorizeView>	
+					<AuthorizeView Roles="@ExamReportRoles.ExamReportExamNotFinish" Context="examreportrxamNotFinish">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/lms/reports/exam/TrainingCenter-report-pdf">
+								<span class="fa fa-file-invoice me-2" aria-hidden="true"></span>@localizer["TrainingCenterPdf"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@*  <AuthorizeView Roles="@($"{TrafficManagementRoles.Incident},{TrafficManagementRoles.Penality},{TrafficManagementRoles.WantedDriver},{TrafficManagementRoles.WantedVehicle}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandTMSMenu=!expandTMSMenu">
+					<span class="fas fa-traffic-light" aria-hidden="true"></span> @localizer["TraficManagment"]
+					@if (expandTMSMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandTMSMenu)
+				{
+					<AuthorizeView Roles="@TrafficManagementRoles.Incident" Context="incident">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="tms/incidents">
+								<span class="fas fa-car-crash" aria-hidden="true"></span> @localizer["Incidents"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@TrafficManagementRoles.Penality" Context="penality">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="tms/penaltys">
+								<span class="fas fa-balance-scale-left" aria-hidden="true"></span>  @localizer["Penalties"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@TrafficManagementRoles.WantedDriver" Context="wantedDriver">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="tms/wanted-driver">
+								<span class="fa fa-id-card-o" aria-hidden="true"></span> @localizer["WantedDriver"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@TrafficManagementRoles.WantedVehicle" Context="wantedVehicle">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="tms/wanted-vehicle">
+								<span class="fa fa-car" aria-hidden="true"></span>  @localizer["WantedVehicle"]
+							</NavLink>
+						</div>
+					</AuthorizeView>
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+@*  <AuthorizeView Roles="@($"{PaymentRoles.DriverPayment},{PaymentRoles.VehiclePayment},{PaymentRoles.LicensePayment}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandPaymentMgmtMenu=!expandPaymentMgmtMenu">
+					<span class="fa fa-money-bill" aria-hidden="true"></span> @localizer["Payment"]
+					@if (expandPaymentMgmtMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandPaymentMgmtMenu)
+				{
+					<AuthorizeView Roles="@PaymentRoles.VehiclePayment" Context="VehiclePaymentContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="payment-mgmt/payment-order?category=0&categoryDesc=Vehicle Payment">
+								<span class="fa fa-money-bill" aria-hidden="true"></span> Vehicle Payment
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@PaymentRoles.DriverPayment" Context="DriverPaymentContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="payment-mgmt/payment-order?category=1&categoryDesc=Driver Payment">
+								<span class="fa fa-money-bill" aria-hidden="true"></span> Driver Payment
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@PaymentRoles.LicensePayment" Context="LicensePaymentContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="payment-mgmt/payment-order?category=2&categoryDesc=License Payment">
+								<span class="fa fa-money-bill" aria-hidden="true"></span> License Payment
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@PaymentRoles.VehiclePayment" Context="LicensePaymentContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="payment-mgmt/payment-order?category=3&categoryDesc=Quality Assurance Payment">
+								<span class="fa fa-money-bill" aria-hidden="true"></span> Quantity Assurance
+							</NavLink>
+						</div>
+					</AuthorizeView>
+					<AuthorizeView Roles="@PaymentRoles.VehiclePayment" Context="LicensePaymentContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="payment-mgmt/payment-order?category=4&categoryDesc=Special Case Vehicle Annual Inspection Payment">
+								<span class="fa fa-money-bill" aria-hidden="true"></span> Spacial Case
+							</NavLink>
+						</div>
+					</AuthorizeView>
+
+				}
+			</div>
+		</AuthorizeView>
+ *@
+@* 		<AuthorizeView Roles="@($"{GarageManagementRoles.GMSSetting},{GarageManagementRoles.GMSSetting},{GarageManagementRoles.GMSSetting}")" Context="GmsAndInstituionSettingContext">
+			<div class="nav-item">
+				<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandMenus=!expandMenus">
+					<span class="fa fa-cog" aria-hidden="true"></span>@localizer["GMSSetting"]
+					@if (expandMenus)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandMenus)
+				{
+					<div class="nav-item">
+						<NavLink class="nav-link ps-5 pe-2" href="GMS/GMSetting/Area-work/">
+							<span class="fa fa-list" aria-hidden="true"></span>@localizer["Area of Work"]
+						</NavLink>
+					</div>
+					<div class="nav-item">
+						<NavLink class="nav-link ps-5 pe-2" href="GMS/GMSetting/Garage-Type/">
+							<span class="fa fa-list" aria-hidden="true"></span>@localizer["Garage Type"]
+						</NavLink>
+					</div>
+					<div class="nav-item">
+						<NavLink class="nav-link ps-5 pe-2" href="GMS/GMSetting/Material/">
+							<span class="fa fa-list" aria-hidden="true"></span>@localizer["Material"]
+						</NavLink>
+					</div>
+					<div class="nav-item">
+						<NavLink class="nav-link ps-5 pe-2" href="GMS/GMSetting/Man-Power/">
+							<span class="fa fa-list" aria-hidden="true"></span>@localizer["Man Power"]
+						</NavLink>
+					</div>
+
+
+				}
+			</div>
+		</AuthorizeView>
+ *@		
+ <AuthorizeView Roles="@($"{GlobalRoles.Admin},{GlobalRoles.GlobalSetting},{GlobalRoles.VMSSetting},{VehicleManagementRoles.VehicleInspection},{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover},{GlobalRoles.LicenseSetting},{GlobalRoles.ExamSetting},{GlobalRoles.UserSetting}")">
+			<div class="nav-item">
+				<NavLink class="nav-link px-2" @onclick="()=>expandSettingMenu=!expandSettingMenu">
+					<span class="fa fa-cog" aria-hidden="true"></span> @localizer["Settings"]
+					@if (expandSettingMenu)
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-up"></span>
+						</div>
+					}
+					else
+					{
+						<div class="link-toggler-container">
+							<span class="fa fa-angle-down"></span>
+						</div>
+					}
+				</NavLink>
+				@if (expandSettingMenu)
+				{
+					<AuthorizeView Roles="@($"{GlobalRoles.GlobalSetting},{GlobalRoles.Admin}")" Context="GlobalSettingContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandGlobalSettingMenu=!expandGlobalSettingMenu">
+								<span class="fa fa-cog" aria-hidden="true"></span>  @localizer["GlobalSetting"]
+								@if (expandGlobalSettingMenu)
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-up"></span>
+									</div>
+								}
+								else
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-down"></span>
+									</div>
+								}
+							</NavLink>
+							@if (expandGlobalSettingMenu)
+							{
+								@* <div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/LetterType">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["LetterType"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/LetterHeader">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["LetterHeader"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/education-level">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["EducationLevel"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/LetterTemplates">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["LetterTemplate"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/LetterRequesting_Registration">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["LetterRequestingRegistration"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Country">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Country"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Region">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Region"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Zone">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Zone"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Wereda">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Wereda"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Kebele">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Kebele"]
+									</NavLink>
+								</div>
+						 *@
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/fiscalyears">
+										<span class="fas fa-calendar-alt me-2" aria-hidden="true"></span> Academic Calendar
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/curriculum-management">
+										<span class="fas fa-book-open me-2" aria-hidden="true"></span> Curriculum Course
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="/policy-management">
+										<span class="fas fa-level-up-alt me-2" aria-hidden="true"></span> Promotion Policy
+									</NavLink>
+								</div>
+								
+
+								@* <div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation?category=0&categoryDesc=Vehicle ">
+										<span class="fa fa-list" aria-hidden="true"></span> Vhicle Operations
+									</NavLink>
+								</div><div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation2?category=3&categoryDesc=Vehicle ">
+										<span class="fa fa-list" aria-hidden="true"></span> Driver Operations
+									</NavLink>
+								</div> *@
+								@* <div class="nav-item">
+						<NavLink class="nav-link ps-5 pe-2" href="payment-mgmt/payment-order">
+						<span class="fa fa-list" aria-hidden="true"></span>Payment Order
+						</NavLink>
+						</div> *@
+							@* 	<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="payment-mgmt/payment-order-type">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["paymentOrderType"]
+									</NavLink>
+								</div>
+							}
+						</div> *@
+							}
+						</div>
+					</AuthorizeView>
+
+
+@* 					<AuthorizeView Roles="@($"{GlobalRoles.VMSSetting},{VehicleManagementRoles.VehicleInspection},{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover},{GlobalRoles.Admin}")" Context="VmsAndInspectionSettingContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandMenu=!expandMenu">
+								<span class="fa fa-cog" aria-hidden="true"></span>@localizer["VMSSetting"]
+								@if (expandMenu)
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-up"></span>
+									</div>
+								}
+								else
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-down"></span>
+									</div>
+								}
+							</NavLink>
+							@if (expandMenu)
+							{
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Vehicle_Model">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["VehicleModel"]
+									</NavLink>
+								</div>
+
+								<AuthorizeView Roles="@GlobalRoles.VMSSetting" Context="VmsSettingContext">
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/VehiclePlate_Category">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["VehiclePlateCategory"]
+									</NavLink>
+								</div>
+
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Vehicle_Type">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["VehicleType"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Service_Type">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["ServiceType"]
+									</NavLink>
+								</div>
+
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Major">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Major"]
+									</NavLink>
+								</div>
+
+								
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/vehicleInspection-Reasons">
+										<span class="fa fa-list" aria-hidden="true"></span> @localizer["VehicleInspectionReason"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Inspection_CheckList">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["InspectionCheckList"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/vehiclePriceEstimation-Reasons">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["VehiclePriceEstimationReason"]
+									</NavLink>
+								</div>
+
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/vehicleInjunction-Reasons">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["VehicleInjunctionReason"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/ThirdParty_Registration">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["ThirdPartyRegistration"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/ThirdParty_Category">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["ThirdPartyCategory"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Plate_Size">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["PlateSize"]
+									</NavLink>
+									</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Inflation_Adjustment">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["InflationAdjustment"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Depreciation_Adjustment">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["DepreciationAdjustment"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Country_Made">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["CountryMade"]
+									</NavLink>
+								</div>	<div class="nav-item">
+										<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/inspection-institution">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Inspection"] @localizer["Institution"]
+									</NavLink>
+								</div>	
+								<div class="nav-item">
+										<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/inspection-technician">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Inspection"] @localizer["Technician"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="VMS/VMSSetting/Company_Made">
+
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["CompanyMade"]
+									</NavLink>
+								</div>
+								</AuthorizeView>
+							}
+						</div>
+					</AuthorizeView>
+ *@
+					
+
+@* 					<AuthorizeView Roles="@($"{GlobalRoles.LicenseSetting},{GlobalRoles.Admin}")" Context="LicenseSettingContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandLicenseSettingMenu=!expandLicenseSettingMenu">
+								<span class="fa fa-cog" aria-hidden="true"></span>@localizer["LicenseSetting"]
+								@if (expandLicenseSettingMenu)
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-up"></span>
+									</div>
+								}
+								else
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-down"></span>
+									</div>
+								}
+							</NavLink>
+							@if (expandLicenseSettingMenu)
+							{
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/driving-licenses/license-levels">
+										<span class="fa fa-level-up" aria-hidden="true"></span>@localizer["Level"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/driving-licenses/license-types">
+										<span class="fa fa-id-card" aria-hidden="true"></span> @localizer["Type"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/driving-licenses/injunction-types">
+										<span class="fa fa-id-card" aria-hidden="true"></span> @localizer["Injunction"] @localizer["Type"]
+									</NavLink>
+								</div>
+							}
+
+						</div>
+					</AuthorizeView>
+ *@
+@* 					<AuthorizeView Roles="@($"{GlobalRoles.ExamSetting},{GlobalRoles.Admin}")" Context="ExamSettingContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandExamSettingMenu=!expandExamSettingMenu">
+								<span class="fa fa-cog" aria-hidden="true"></span> @localizer["ExamSettings"]
+								@if (expandExamSettingMenu)
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-up"></span>
+									</div>
+								}
+								else
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-down"></span>
+									</div>
+								}
+							</NavLink>
+							@if (expandExamSettingMenu)
+							{
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examination/exam-settings">
+										<span class="fa fa-gear" aria-hidden="true"></span>@localizer["Settings"]
+									</NavLink>
+									<div class="nav-item">
+										<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/question-category">
+											<span class="fa fa-question" aria-hidden="true"></span>  @localizer["QuestionCategry"]
+										</NavLink>
+									</div>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/exam-setting-category">
+										<span class="fa fa-gear" aria-hidden="true"></span> @localizer["SettingCategry"]
+									</NavLink>
+
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/schedule/exam-shift">
+										<span class="fas fa-calendar-alt" aria-hidden="true"></span>@localizer["Shift"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/schedule/examiner">
+										<span class="fas fa-calendar-alt" aria-hidden="true"></span>@localizer["Examiner"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/schedule/examiner-two">
+										<span class="fas fa-calendar-alt" aria-hidden="true"></span>@localizer["ExaminerTwo"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="lms/applicant-registration/examinations/exam-place">
+										<span class="fas fa-calendar-alt" aria-hidden="true"></span>@localizer["Exam"] @localizer["Place"]
+									</NavLink>
+								</div>
+
+							}	
+						</div>
+					</AuthorizeView>
+ *@				
+@*  <AuthorizeView Roles="@($"{GlobalRoles.GlobalSetting},{GlobalRoles.Admin}")" Context="UserSettingContext">
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" @onclick="()=>expandUserMgmtSettingMenu=!expandUserMgmtSettingMenu">
+								<span class="fa fa-user" aria-hidden="true"></span> @localizer["UserManagment"]
+								@if (expandUserMgmtSettingMenu)
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-up"></span>
+									</div>
+								}
+								else
+								{
+									<div class="link-toggler-container">
+										<span class="fa fa-angle-down"></span>
+									</div>
+								}
+							</NavLink>
+							@if (expandUserMgmtSettingMenu)
+							{
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="setting/users">
+										<span class="fa fa-user" aria-hidden="true"></span>@localizer["Users"]
+									</NavLink>
+								</div>
+
+							}
+
+						</div>
+					</AuthorizeView>
+ *@				}
+
+			</div>
+		</AuthorizeView>
+	</nav>
+</div>
+@code {
+	private string allVehicleManagementRoles = $"{VehicleManagementRoles.VehicleRegistration},{VehicleManagementRoles.OwnerRegistration},{VehicleManagementRoles.PlateNumberIssue}"
+													+ $",{VehicleManagementRoles.VehicleInspection},{VehicleManagementRoles.OwnershipCertificate},{VehicleManagementRoles.VehicleInjunction}"
+													+ $",{VehicleManagementRoles.OwnershipTransfer},{VehicleManagementRoles.PriceEstimation},{VehicleManagementRoles.LetterService}"
+												    + $",{VehicleManagementRoles.VehicleRegistrationEdit},{VehicleManagementRoles.OwnerEdit},{VehicleManagementRoles.PlateNumberIssuanceEdit}"
+												    + $",{VehicleManagementRoles.AnualInspectionEdit},{VehicleManagementRoles.OwnerShipCertificateEdit},{VehicleManagementRoles.InjunctionEdit}"
+												    + $",{VehicleManagementRoles.OwnerShipTransferEdit},{VehicleManagementRoles.PriceIstimationEdit}"
+
+													+ $",{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover},{VehicleManagementRoles.AnnualVehicleInspection}";
+	private bool collapseNavMenu = true;
+	private bool expandVMSMenu = false;
+	private bool expandSubMenu;
+	private bool expandSubsubMenu;
+	private bool expandMenu;
+	private bool expandMenus;
+	private bool expandingMenus;
+	private bool expandingMenuss;
+	private bool expandingsMenusss;
+
+	private bool expandSettingMenu;
+	private bool expandGlobalSettingMenu;
+	private bool expandLMSMenu;
+	private bool expandingreportinspectionMenuss;
+	private bool expandingreportserviceMenuss;
+	private bool expandingreportLetterBasedMenuss;
+	private bool expandTMSMenu;
+	private bool expandExamMenu;
+	private bool expandLicenseMenu;
+	private bool expandLicenseSettingMenu;
+	private bool expandExamSettingMenu;
+	private bool expandUserMgmtSettingMenu;
+	private bool expandPaymentMgmtMenu;
+	private bool expandExamReportMenu;
+	private bool expandNewVehicleReportMenu;
+	private bool expandSubRepoMenu;
+	private bool expandTodoPlanvehicleReportMenu;
+
+	private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+	private void ToggleNavMenu()
+	{
+		collapseNavMenu = !collapseNavMenu;
+	}
+}

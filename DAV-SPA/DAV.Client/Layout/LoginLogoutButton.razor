@@ -1,0 +1,44 @@
+﻿@using Blazored.LocalStorage
+@inject NavigationManager NavigationManager
+@inject ILocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthStateProvider
+
+<AuthorizeView>
+    <Authorized>
+        <section>
+            <a href="/setting/profile" style="text-decoration:none;color:black"><span class="fa fa-user" title="Go to profile"> </span> @fullName</a>
+            @* <span class="fa fa-user"> </span> @fullName *@
+            <span> &nbsp;&nbsp; </span>
+            <button @onclick="Logout" class="btn btn-outline-danger"><span class="fa fa-sign-out"></span> @localizer["Logout"]</button>
+        </section>
+            
+    </Authorized>
+    <NotAuthorized>
+        <button @onclick="Login" class="btn btn-primary">Login</button>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private string? fullName = string.Empty;
+
+    protected async override Task OnInitializedAsync()
+    {
+
+        fullName = await LocalStorage.GetItemAsync<string?>("full-name");
+    }
+    void Login()
+    {
+        NavigationManager.NavigateTo("login");
+    }
+
+    async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("token");
+        await LocalStorage.RemoveItemAsync("refresh-token");
+        await LocalStorage.RemoveItemAsync("full-name");
+        await LocalStorage.RemoveItemAsync("user-name");
+        await AuthStateProvider.GetAuthenticationStateAsync();
+
+        NavigationManager.NavigateTo("/login");
+    }
+}

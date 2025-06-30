@@ -1,0 +1,118 @@
+﻿
+
+::deep tbody .main-info-col {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 0;
+    text-overflow: ellipsis;
+}
+
+/* Stop the last page from collapsing to the number of rows on it */
+::deep tr {
+    height: 1.8rem;
+}
+/* ::deep tr:nth-child(even) {
+        background: #f2f2f2;
+    }*/
+
+/* Custom CSS for grid columns */
+/* Custom CSS for grid columns */
+/* Custom CSS for grid columns */
+/* Custom CSS for grid columns */
+.main-info-col {
+    text-align: center; /* Center align text in all columns */
+}
+
+.flex-table {
+    width: 100%;
+    table-layout: auto; /* Allow table to adjust column widths based on content */
+}
+
+    .flex-table th, .flex-table td {
+        padding: 10px;
+        text-align: center;
+        white-space: nowrap; /* Prevent text wrapping for columns */
+    }
+
+.col1 {
+    min-width: 150px; /* Minimum width for First Name column */
+}
+
+.col2 {
+    min-width: 150px; /* Minimum width for User Name column */
+}
+
+.col3 {
+    min-width: 100px; /* Minimum width for Phone Number column */
+}
+
+.col4 {
+    min-width: 150px; /* Minimum width for Registration Code column */
+}
+
+.col5 {
+    min-width: 200px; /* Minimum width for Institution column */
+}
+
+
+
+/* Example: Styling for template column buttons */
+.template-column {
+    text-align: center;
+}
+
+    .template-column button {
+        margin-right: 5px; /* Example: Space between template column buttons */
+    }
+
+
+
+/* Adjust other styles as needed */
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .search-box input[type="search"] {
+        padding: 12px 12px 12px 40px; /* Adjust padding to accommodate the icon */
+        font-size: 16px; /* Adjust font size */
+        height: 40px; /* Adjust height */
+        width: 350px; /* Adjust width */
+        box-sizing: border-box;
+    }
+
+    .search-box .fa-search {
+        position: absolute;
+        margin-left: -35px; /* Adjust the position relative to the input field */
+        font-size: 18px; /* Adjust icon size */
+        color: #aaa; /* Adjust color as needed */
+    }
+
+    .search-box select {
+        height: 42px; /* Adjust height */
+        width: 200px; /* Adjust width */
+        font-size: 16px; /* Adjust font size */
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 10px;
+        cursor: pointer;
+    }
+
+.select-search-box {
+    display: inline-block;
+    position: relative;
+}
+
+    .select-search-box::after {
+        content: "\f002"; /* Unicode character for search icon (e.g., magnifying glass) */
+        font-family: "Font Awesome 5 Free"; /* Adjust the font family */
+        font-weight: 900; /* Ensure the correct font weight is used */
+        position: absolute;
+        top: 40%;
+        right: 10px;
+        transform: translateY(-50%);
+        pointer-events: none;
+        font-size: 16px; /* Adjust icon size */
+    }

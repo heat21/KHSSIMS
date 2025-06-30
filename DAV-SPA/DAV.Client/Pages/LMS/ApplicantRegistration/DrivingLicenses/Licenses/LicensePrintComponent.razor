@@ -1,0 +1,109 @@
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.PaymentMgmt
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using global::Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">@localizer["LicenseNumber"] :</div>
+	<div class="col-7 col-md-8"> 'D'+ @Inspection?.LicenseId.ToString("D7")</div>
+
+</div>
+@* <div class="row">
+	<div class="col-5 col-md-4 text-end">Return Date :</div>
+	<div class="col-7 col-md-8">@Inspection?.returnDate</div>
+</div> *@
+
+	
+	<br />
+	<br />
+	
+
+	
+		
+		<text>&nbsp;&nbsp;</text>
+<AuthorizeView Roles="@LicenseManagementRoles.License">
+			<Button Color="ButtonColor.Primary" @onclick="PrintTransfer"> <i class="fa fa-print"></i> Print Transfer</Button>
+			<Button Color="ButtonColor.Success" @onclick="ApproveInspection"> <i class="fa fa-check"></i> Reteurn</Button>
+		</AuthorizeView>
+	
+	
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] public License Inspection { get; set; } = default!;
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	protected override async Task OnParametersSetAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private void PrintTransfer()
+	{
+		NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses/transfer/{Inspection.LicenseId}");
+
+	}
+	async Task ApproveInspection()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to return this License?");
+		if (confirmed)
+		{
+			PreloadService.Show();
+			Inspection.IsTransfered = false;
+			Inspection.returnDate = DateTime.Now;
+			using var response = await Http.PutAsJsonAsync(baseUrl + "license", Inspection);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+
+				// Navigate to the edit page of the inspection after the operation completes
+				NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses");
+
+				await InvokeAsync(StateHasChanged);
+			}
+			PreloadService.Hide();
+		}
+	}
+}
+	

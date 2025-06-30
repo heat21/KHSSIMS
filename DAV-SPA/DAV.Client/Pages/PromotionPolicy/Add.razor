@@ -1,0 +1,926 @@
+﻿@page "/policy-management"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject IConfiguration Configuration
+@inject IJSRuntime JSRuntime
+@using System.ComponentModel.DataAnnotations
+
+<div class="container-fluid p-4">
+    <div class="header bg-primary text-white p-3 mb-4 rounded-top">
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="h3 mb-0">Acade - Promotion Policy Management</h1>
+            <div class="d-flex align-items-center">
+                <div class="avatar bg-white text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Search Policies</h2>
+            @if (hasActiveSearch)
+            {
+                <button class="btn btn-sm btn-outline-secondary" @onclick="ClearSearch">
+                    <i class="bi bi-x-circle me-1"></i>Clear Search
+                </button>
+            }
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">From Grade</label>
+                    <InputSelect @bind-Value="searchParams.FromGrade" class="form-select">
+                        <option value="">All Grades</option>
+                        @foreach (var grade in Enumerable.Range(9, 4))
+                        {
+                            <option value="@grade">Grade @grade</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Grade</label>
+                    <InputSelect @bind-Value="searchParams.ToGrade" class="form-select">
+                        <option value="">All Grades</option>
+                        @foreach (var grade in Enumerable.Range(10, 4))
+                        {
+                            <option value="@grade">Grade @grade</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Status</label>
+                    <InputSelect @bind-Value="searchParams.Status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Inactive">Inactive</option>
+                    </InputSelect>
+                </div>
+                <div class="col-md-3 d-flex align-items-end gap-2">
+                    <button class="btn btn-primary flex-grow-1" @onclick="SearchPolicies">
+                        <i class="bi bi-search me-2"></i>Search
+                    </button>
+                    <button class="btn btn-outline-primary" @onclick="RefreshData" title="Refresh">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h4 mb-0">Promotion Policies</h2>
+        <div class="d-flex gap-2">
+            <div class="d-flex align-items-center badge bg-success rounded-pill px-3 py-2">
+                <i class="bi bi-check-circle me-1"></i> Active: @activeCount
+            </div>
+            <div class="d-flex align-items-center badge bg-warning text-dark rounded-pill px-3 py-2">
+                <i class="bi bi-pencil me-1"></i> Draft: @draftCount
+            </div>
+            <button class="btn btn-primary" @onclick="AddNewPolicy">
+                <i class="bi bi-plus-circle me-2"></i>Add New Policy
+            </button>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading policies...</p>
+        </div>
+    }
+    else if (showSearchError)
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            @searchErrorMessage
+            <button class="btn btn-sm btn-link" @onclick="RefreshData">Try again</button>
+        </div>
+    }
+    else if (!currentPagePolicies.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            @(hasActiveSearch ? "No policies match your search criteria." : "No policies found. Create a new policy to get started.")
+            @if (hasActiveSearch)
+            {
+                <button class="btn btn-sm btn-link" @onclick="ClearSearch">Clear search</button>
+            }
+        </div>
+    }
+    else
+    {
+        <!-- Changed to grid layout like fiscal years -->
+        <div class="policy-grid">
+            <div class="grid-header">
+                <div class="col-grade">Grade Transition</div>
+                <div class="col-passmark">Overall Pass Mark</div>
+                <div class="col-status">Status</div>
+                <div class="col-actions">Actions</div>
+            </div>
+
+            @foreach (var policy in currentPagePolicies)
+            {
+                <div class="grid-row">
+                    <div class="col-grade">
+                        <div class="transition">Grade @policy.FromGrade ➔ Grade @policy.ToGrade</div>
+                    </div>
+                    <div class="col-passmark">
+                        <div class="passmark-value">@policy.OverallPassMark.ToString("0.##")%</div>
+                    </div>
+                    <div class="col-status">
+                        <span class="status-badge @policy.Status.ToLower()">@policy.Status</span>
+                    </div>
+                    <div class="col-actions">
+                        <button class="btn-icon" @onclick="() => Edit(policy)" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-icon" @onclick="() => ToggleDetails(policy)"
+                        title="@(policy.ShowDetails ? "Hide details" : "View details")">
+                            <i class="fas @(policy.ShowDetails ? "fa-chevron-up" : "fa-chevron-down")"></i>
+                        </button>
+                        <button class="btn-icon text-danger" @onclick="() => DeletePolicy(policy.Id)" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                @if (policy.ShowDetails)
+                {
+                    <div class="policy-details">
+                        <div class="requirements-container">
+                            <div class="requirements-header">
+                                <i class="fas fa-book me-2"></i> Subject Requirements
+                            </div>
+                            <div class="subject-badges">
+                                @foreach (var subject in policy.SubjectPassMarks)
+                                {
+                                    <div class="subject-badge">
+                                        <span class="subject-name">@subject.SubjectName</span>
+                                        <span class="pass-mark">@subject.PassMark.ToString("0.##")%</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- Pagination -->
+            <div class="d-flex justify-content-between align-items-center mt-4">
+                <div>
+                    Showing @((currentPage - 1) * pageSize + 1) to @Math.Min(currentPage * pageSize, totalPolicies) of @totalPolicies policies
+                </div>
+                <div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                <button class="page-link" @onclick="() => ChangePage(currentPage - 1)">
+                                    Previous
+                                </button>
+                            </li>
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                <li class="page-item @(i == currentPage ? "active" : "")">
+                                    <button class="page-link" @onclick="() => ChangePage(i)">@i</button>
+                                </li>
+                            }
+                            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                <button class="page-link" @onclick="() => ChangePage(currentPage + 1)">
+                                    Next
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (showEditModal)
+    {
+        <div class="modal-backdrop show" @onclick="CloseModal"></div>
+        <div class="modal show d-block" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="fas @(selectedPolicy.Id > 0 ? "fa-edit" : "fa-plus") me-2"></i>
+                            @(selectedPolicy.Id > 0 ? "Edit Policy" : "New Policy")
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" @onclick="CloseModal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <EditForm Model="selectedPolicy" OnValidSubmit="SavePolicy">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+
+                            <div class="form-section mb-4 p-3 border rounded">
+                                <h6 class="fw-bold mb-3">Grade Transition</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">From Grade</label>
+                                        <InputSelect @bind-Value="selectedPolicy.FromGrade"
+                                                     @bind-Value:after="OnFromGradeChanged"
+                                                     class="form-select">
+                                            <option value="">Select Grade</option>
+                                            @foreach (var grade in Enumerable.Range(9, 4))
+                                            {
+                                                <option value="@grade">Grade @grade</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => selectedPolicy.FromGrade)" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">To Grade</label>
+                                        <InputSelect @bind-Value="selectedPolicy.ToGrade" class="form-select">
+                                            <option value="">Select Grade</option>
+                                            @foreach (var grade in Enumerable.Range(10, 4))
+                                            {
+                                                <option value="@grade">Grade @grade</option>
+                                            }
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => selectedPolicy.ToGrade)" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section mb-4 p-3 border rounded">
+                                <h6 class="fw-bold mb-3">Pass Mark Requirements</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Overall Pass Mark (%)</label>
+                                        <InputNumber @bind-Value="selectedPolicy.OverallPassMark" class="form-control" step="0.1" min="0" max="100" />
+                                        <ValidationMessage For="@(() => selectedPolicy.OverallPassMark)" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Status</label>
+                                        <InputSelect @bind-Value="selectedPolicy.Status" class="form-select">
+                                            <option value="Active">Active</option>
+                                            <option value="Draft">Draft</option>
+                                            <option value="Inactive">Inactive</option>
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => selectedPolicy.Status)" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-section p-3 border rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="fw-bold mb-0">Subject Pass Marks</h6>
+                                    <button type="button" class="btn btn-sm btn-primary"
+                                            @onclick="AddSubject"
+                                            disabled="@(selectedPolicy.FromGrade == 0 || availableSubjects.Count == 0)">
+                                        <i class="bi bi-plus-circle me-1"></i> Add Subject
+                                    </button>
+                                </div>
+
+                                @if (availableSubjects.Count == 0 && selectedPolicy.FromGrade > 0)
+                                {
+                                    <div class="alert alert-info">
+                                        <i class="bi bi-info-circle me-2"></i>
+                                        No subjects found for Grade @selectedPolicy.FromGrade.
+                                        <a href="/curriculum-management" class="alert-link">Add subjects first</a>
+                                    </div>
+                                }
+
+                                @foreach (var subject in selectedPolicy.SubjectPassMarks)
+                                {
+                                    <div class="row g-3 mb-2 align-items-center">
+                                        <div class="col-md-5">
+                                            <InputSelect @bind-Value="subject.CurriculumCourseId" class="form-select">
+                                                <option value="0">Select Subject</option>
+                                                @foreach (var course in availableSubjects)
+                                                {
+                                                    <option value="@course.Id">@course.SubjectName</option>
+                                                }
+                                            </InputSelect>
+                                            <ValidationMessage For="@(() => subject.CurriculumCourseId)" />
+                                        </div>
+                                        <div class="col-md-5">
+                                            <InputNumber @bind-Value="subject.PassMark" class="form-control"
+                                                         placeholder="Pass Mark %" step="0.1" min="0" max="100" />
+                                            <ValidationMessage For="@(() => subject.PassMark)" />
+                                        </div>
+                                        <div class="col-md-2 d-flex justify-content-center">
+                                            <button type="button" class="btn btn-sm btn-danger" @onclick="() => RemoveSubject(subject)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="modal-footer mt-4">
+                                <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
+                                <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                                    @if (isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                    }
+                                    Save Policy
+                                </button>
+                            </div>
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (showSuccessMessage)
+    {
+        <div class="toast-container position-fixed bottom-0 end-0 p-3">
+            <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="toast-header bg-success text-white">
+                    <strong class="me-auto"><i class="bi bi-check-circle me-2"></i> Success</strong>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => showSuccessMessage = false"></button>
+                </div>
+                <div class="toast-body">
+                    @successMessage
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    /* Existing styles */
+    .header {
+    background: linear-gradient(120deg, #4361ee, #3f37c9);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .subject-badge {
+    background-color: #e9ecef;
+    color: #212529;
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 0.2s;
+    }
+
+    .subject-badge:hover {
+    background-color: #dee2e6;
+    }
+
+    .subject-badge .pass-mark {
+    background-color: #4cc9f0;
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    }
+
+    .form-section {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    }
+
+    .badge-Active {
+    background-color: #28a745;
+    }
+
+    .badge-Draft {
+    background-color: #ffc107;
+    color: #212529;
+    }
+
+    .badge-Inactive {
+    background-color: #6c757d;
+    }
+
+    .modal-backdrop {
+    opacity: 0.5;
+    }
+
+    .toast {
+    z-index: 1050;
+    }
+
+    /* New grid styles matching fiscal years */
+    .policy-grid {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+    }
+
+    .grid-header {
+    display: flex;
+    background: #f8f9fa;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    border-bottom: 1px solid #dee2e6;
+    }
+
+    .col-grade {
+    flex: 3;
+    }
+
+    .col-passmark {
+    flex: 2;
+    }
+
+    .col-status {
+    flex: 1;
+    }
+
+    .col-actions {
+    flex: 1;
+    text-align: right;
+    }
+
+    .grid-row {
+    display: flex;
+    padding: 1rem;
+    border-bottom: 1px solid #eee;
+    transition: background-color 0.2s;
+    align-items: center;
+    }
+
+    .grid-row:hover {
+    background-color: #f8f9fa;
+    }
+
+    .btn-icon {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    margin-left: 0.5rem;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+    }
+
+    .btn-icon:hover {
+    background-color: #e9ecef;
+    }
+
+    .status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    }
+
+    .status-badge.active {
+    background-color: #d4edda;
+    color: #155724;
+    }
+
+    .status-badge.draft {
+    background-color: #fff3cd;
+    color: #856404;
+    }
+
+    .status-badge.inactive {
+    background-color: #f8d7da;
+    color: #721c24;
+    }
+
+    .policy-details {
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-top: 1px solid #eee;
+    }
+
+    .requirements-container {
+    background: white;
+    border-radius: 8px;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .requirements-header {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #3498db;
+    }
+
+    .subject-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    }
+
+    .pass-mark {
+    background-color: #4cc9f0;
+    color: white;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    }
+</style>
+
+
+@code {
+    private List<PromotionPolicyDto>? policies;
+    private bool showEditModal = false;
+    private PromotionPolicyDto? selectedPolicy;
+    private SearchParameters searchParams = new();
+    private int currentPage = 1;
+    private int pageSize = 4;
+    private int totalPolicies = 0;
+    private int totalPages = 1;
+    private List<PromotionPolicyDto> currentPagePolicies = new();
+    private bool isLoading = true;
+    private bool isSaving = false;
+    private bool showSuccessMessage = false;
+    private string successMessage = "";
+    private bool showSearchError = false;
+    private string searchErrorMessage = "";
+    private bool hasActiveSearch = false;
+    private string baseUrl = string.Empty;
+    private int activeCount = 0;
+    private int draftCount = 0;
+
+    // NEW: Store available curriculum courses
+    private List<CurriculumCourseDto> availableSubjects = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        if (!baseUrl.EndsWith("/"))
+        {
+            baseUrl += "/";
+        }
+        await LoadPolicies();
+    }
+
+    private async Task OnFromGradeChanged()
+    {
+        if (selectedPolicy.FromGrade > 0)
+        {
+            await LoadSubjectsForGrade(selectedPolicy.FromGrade);
+        }
+        else
+        {
+            availableSubjects.Clear();
+        }
+    }
+
+    private async Task LoadSubjectsForGrade(int gradeLevel)
+    {
+        try
+        {
+            var response = await Http.GetAsync(
+                $"{baseUrl}course/by-grade/{gradeLevel}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                availableSubjects = await response.Content
+                    .ReadFromJsonAsync<List<CurriculumCourseDto>>()
+                    ?? new List<CurriculumCourseDto>();
+            }
+            else
+            {
+                Console.WriteLine($"Error: {response.StatusCode}");
+                availableSubjects = new List<CurriculumCourseDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Exception: {ex.Message}");
+            availableSubjects = new List<CurriculumCourseDto>();
+        }
+    }
+
+    private async Task LoadPolicies()
+    {
+        try
+        {
+            isLoading = true;
+            showSearchError = false;
+            StateHasChanged();
+
+            var response = await Http.GetFromJsonAsync<List<PromotionPolicyDto>>(baseUrl + "promotion-policies/all");
+            policies = response ?? new List<PromotionPolicyDto>();
+
+            // Update status counts
+            activeCount = policies.Count(p => p.Status == "Active");
+            draftCount = policies.Count(p => p.Status == "Draft");
+
+            ApplySearchFilters();
+        }
+        catch (Exception ex)
+        {
+            policies = new List<PromotionPolicyDto>();
+            showSearchError = true;
+            searchErrorMessage = $"Failed to load policies: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    private void CloseModal()
+    {
+        showEditModal = false;
+        selectedPolicy = null;
+        availableSubjects.Clear();
+    }
+
+
+
+    private void ApplySearchFilters()
+    {
+        if (policies == null) return;
+
+        var filtered = policies.AsQueryable();
+
+        if (searchParams.FromGrade > 0)
+        {
+            filtered = filtered.Where(p => p.FromGrade == searchParams.FromGrade);
+            hasActiveSearch = true;
+        }
+
+        if (searchParams.ToGrade > 0)
+        {
+            filtered = filtered.Where(p => p.ToGrade == searchParams.ToGrade);
+            hasActiveSearch = true;
+        }
+
+        if (!string.IsNullOrEmpty(searchParams.Status))
+        {
+            filtered = filtered.Where(p => p.Status == searchParams.Status);
+            hasActiveSearch = true;
+        }
+
+        totalPolicies = filtered.Count();
+        totalPages = (int)Math.Ceiling(totalPolicies / (double)pageSize);
+
+        if (currentPage > totalPages && totalPages > 0)
+        {
+            currentPage = totalPages;
+        }
+        else if (totalPages == 0)
+        {
+            currentPage = 1;
+        }
+
+        UpdateCurrentPagePolicies(filtered.ToList());
+    }
+
+    private void UpdateCurrentPagePolicies(List<PromotionPolicyDto>? filteredList = null)
+    {
+        var source = filteredList ?? policies ?? new List<PromotionPolicyDto>();
+
+        currentPagePolicies = source
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private void ChangePage(int page)
+    {
+        currentPage = page;
+        ApplySearchFilters();
+    }
+
+    private async Task Edit(PromotionPolicyDto policy)
+    {
+        if (policy == null) return;
+        selectedPolicy = policy.Clone();
+
+        // NEW: Load subjects for the policy's grade
+        if (selectedPolicy.FromGrade > 0)
+        {
+            await LoadSubjectsForGrade(selectedPolicy.FromGrade);
+        }
+
+        showEditModal = true;
+    }
+
+    private void AddNewPolicy()
+    {
+        selectedPolicy = new PromotionPolicyDto
+            {
+                Status = "Draft",
+                SubjectPassMarks = new List<SubjectPassMarkDto>()
+            };
+        availableSubjects.Clear();
+        showEditModal = true;
+    }
+
+    private async Task SavePolicy()
+    {
+        if (selectedPolicy == null) return;
+
+        isSaving = true;
+        try
+        {
+            // NEW: Validate that all subjects have curriculum IDs
+            if (selectedPolicy.SubjectPassMarks.Any(s => s.CurriculumCourseId == 0))
+            {
+                ShowErrorMessage("All subjects must be selected from the curriculum.");
+                isSaving = false;
+                return;
+            }
+
+            if (selectedPolicy.Id == 0)
+            {
+                var response = await Http.PostAsJsonAsync(baseUrl + "promotion-policies", selectedPolicy);
+                response.EnsureSuccessStatusCode();
+                successMessage = "Policy created successfully!";
+            }
+            else
+            {
+                var response = await Http.PutAsJsonAsync(baseUrl + $"promotion-policies/{selectedPolicy.Id}", selectedPolicy);
+                response.EnsureSuccessStatusCode();
+                successMessage = "Policy updated successfully!";
+            }
+
+            showEditModal = false;
+            showSuccessMessage = true;
+            await LoadPolicies();
+
+            // Auto hide success message
+            await Task.Delay(3000);
+            showSuccessMessage = false;
+        }
+        catch (Exception ex)
+        {
+            ShowErrorMessage($"Error saving policy: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+
+    private async Task DeletePolicy(int id)
+    {
+        if (await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this policy?"))
+        {
+            try
+            {
+                var response = await Http.DeleteAsync(baseUrl + $"promotion-policies/{id}");
+                response.EnsureSuccessStatusCode();
+                successMessage = "Policy deleted successfully!";
+                showSuccessMessage = true;
+                await LoadPolicies();
+
+                // Auto hide success message
+                await Task.Delay(3000);
+                showSuccessMessage = false;
+            }
+            catch (Exception ex)
+            {
+                ShowErrorMessage($"Error deleting policy: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task SearchPolicies()
+    {
+        currentPage = 1;
+        await LoadPolicies();
+    }
+
+    private void AddSubject()
+    {
+        if (availableSubjects.Count > 0)
+        {
+            selectedPolicy?.SubjectPassMarks.Add(new SubjectPassMarkDto
+                {
+                    CurriculumCourseId = availableSubjects.First().Id,
+                    SubjectName = availableSubjects.First().SubjectName,
+                    PassMark = 50 // Default pass mark
+                });
+        }
+    }
+
+   
+
+
+    private async Task RefreshData()
+    {
+        currentPage = 1;
+        searchParams = new SearchParameters();
+        hasActiveSearch = false;
+        await LoadPolicies();
+    }
+
+    private void ClearSearch()
+    {
+        searchParams = new SearchParameters();
+        hasActiveSearch = false;
+        currentPage = 1;
+        ApplySearchFilters();
+    }
+
+    private void ToggleDetails(PromotionPolicyDto policy)
+    {
+        policy.ShowDetails = !policy.ShowDetails;
+        StateHasChanged();
+    }
+
+    private void ShowErrorMessage(string message)
+    {
+        searchErrorMessage = message;
+        showSearchError = true;
+    }
+    private void RemoveSubject(SubjectPassMarkDto subject)
+    {
+        selectedPolicy?.SubjectPassMarks.Remove(subject);
+    }
+    private class SearchParameters
+    {
+        public int FromGrade { get; set; }
+        public int ToGrade { get; set; }
+        public string Status { get; set; } = "";
+    }
+
+    public class PromotionPolicyDto
+    {
+        public int Id { get; set; }
+        public bool ShowDetails { get; set; }
+
+        [Required]
+        [Range(1, 12, ErrorMessage = "Grade must be between 1 and 12")]
+        public int FromGrade { get; set; }
+
+        [Required]
+        [Range(1, 12, ErrorMessage = "Grade must be between 1 and 12")]
+        public int ToGrade { get; set; }
+
+        [Required]
+        [Range(0, 100, ErrorMessage = "Pass mark must be between 0 and 100")]
+        public double OverallPassMark { get; set; }
+
+        public List<SubjectPassMarkDto> SubjectPassMarks { get; set; } = new();
+
+        [Required]
+        public string Status { get; set; } = "Draft";
+
+        public PromotionPolicyDto Clone()
+        {
+            return new PromotionPolicyDto
+                {
+                    Id = Id,
+                    FromGrade = FromGrade,
+                    ToGrade = ToGrade,
+                    OverallPassMark = OverallPassMark,
+                    Status = Status,
+                    SubjectPassMarks = SubjectPassMarks.Select(s => new SubjectPassMarkDto
+                    {
+                        Id = s.Id,
+                        CurriculumCourseId = s.CurriculumCourseId,
+                        SubjectName = s.SubjectName,
+                        PassMark = s.PassMark
+                    }).ToList()
+                };
+        }
+    }
+    private string GetStatusClass(string status)
+    {
+        return status switch
+        {
+            "Active" => "active",
+            "Draft" => "draft",
+            "Inactive" => "inactive",
+            _ => ""
+        };
+    }
+    public class SubjectPassMarkDto
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Subject is required")]
+        [Range(1, int.MaxValue, ErrorMessage = "Subject is required")]
+        public int CurriculumCourseId { get; set; }
+
+        public string SubjectName { get; set; } = string.Empty;
+
+        [Required]
+        [Range(0, 100, ErrorMessage = "Pass mark must be between 0 and 100")]
+        public double PassMark { get; set; }
+    }
+
+    public class CurriculumCourseDto
+    {
+        public int Id { get; set; }
+        public string SubjectName { get; set; } = string.Empty;
+        public int GradeLevel { get; set; }
+    }
+}

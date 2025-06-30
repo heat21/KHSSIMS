@@ -1,0 +1,224 @@
+﻿@page "/lms/applicant-registration/examinations/exam-schedules/print/{id}"
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using Microsoft.Extensions.Configuration
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using BlazorBootstrap
+@using global::Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ToastService ToastService
+
+<PageTitle>Exam Schedule Details</PageTitle>
+
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<page id="printableDiv">
+    <div class="container">
+        <div class="container">
+            <h5>
+                @localizer["Exam"] @localizer["Schedules"] @localizer["Detail"]
+                <button class="btn btn-primary no-print" style="position: absolute; top: 20px; right: 20px;" @onclick="printSelectedDoc">
+                    <i class="fa fa-print"></i> @localizer["Print"]
+                </button>
+            </h5>
+        </div>
+        @if (Model == null)
+        {
+            <p><em>@localizer["Loading..."]</em></p>
+        }
+        else
+        {
+            <div class="card-body">
+                <h3>ዝኾነ ተፈታነ፦</h3>
+                <p>1) ናይ ፈተና መዓልትና ስዓትን ከኽብር አለዎ!</p>
+                <p>2) አገልግሎት ምርካብ ዝክኣል ዝሸታ እዩ!</p>
+                <p>3) ናይ ከተማ ፈተና ምስ ሓለፈ በውሽጢ 30 ቀሪቡ እንተዘይወሲዱ በእትም ክበል ይጅምር!</p>
+
+                <div class="row d-flex">
+        <th>@localizer["Date"]</th> <td>@Model.ExamDate</td>
+        </div>
+
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>@localizer["Date"]</th>
+                    <th>@localizer["Place"]</th>
+                    <th>@localizer["StartingTime"]</th>
+                    <th>@localizer["EndingTime"]</th>
+                    <th>@localizer["Shift"]</th>
+                    <th>@localizer["Examiner"]</th>
+                    <th>@localizer["Exam"]@localizer["Type"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>@Model.ExamDay/@Model.ExamMonth/@Model.ExamYear</td>
+                    <td>@shifts?.FirstOrDefault(s => s.ExamShiftId == Model.ExamShiftId)?.Name</td>
+                    <td>@Model.StartTime</td>
+                    <td>@Model.EndTime</td>
+                    <td>@shifts?.FirstOrDefault(s => s.ExamShiftId == Model.ExamShiftId)?.Name</td>
+                    <td>@GetExaminerName(Model.ExaminerId)</td>
+                    <td>@Model.ExamType</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+        }
+    </div>
+
+    <div class="card mt-4">
+        <h5>@localizer["Exam"] @localizer["Takers"] @localizer["List"]</h5>
+        <div class="card-body">
+            @if (applicantExamSchedules == null)
+            {
+                <p><em>Loading...</em></p>
+            }
+            else
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th class="table-header" style="width:30px">Roll Number</th>
+                            <th class="table-header">@localizer["RegistrationNumber"]</th>
+                            <th class="table-header">@localizer["Name"]</th>
+                            <th class="table-header">@localizer["TrainingCenter"]</th>
+                            <th class="table-header">@localizer["License"]@localizer["Type"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var applicantSchedule in applicantExamSchedules.Select((value, index) => new { value, index }))
+                        {
+                            var applicant = AllApplicants?.FirstOrDefault(s => s.ApplicantId == applicantSchedule.value.ApplicantId);
+                            var center = trainingCenters?.FirstOrDefault(s => s.TrainingCenterId == applicant?.TrainingCenterId);
+
+                            // Get license type from ApplicantExamSchedule's LicenseTypeId
+                            var licenseType = licenseTypes?
+                            .FirstOrDefault(lt => lt.LicenseTypeId == applicantSchedule.value.LicenseTypeId);
+
+                            if (applicant != null)
+                            {
+                                <tr>
+                                    <td style="width:30px"><span>@(applicantSchedule.index + 1)</span></td>
+                                    <td><span>@ApplicantIdGenerate(applicantSchedule.value.ApplicantId)</span></td>
+                                    <td><span>@GetApplicantName(applicantSchedule.value.ApplicantId)</span></td>
+                                    <td>@(center?.TradeName ?? "N/A")</td>
+                                    <td>@(licenseType?.Name ?? "N/A")</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="5">Applicant data is missing or invalid.</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</page>
+
+@code {
+    [Parameter]
+    public string id { get; set; } = null!;
+    private ExamSchedule? ExamSchedule { get; set; }
+    private Applicant? Applicant { get; set; }
+    private int applicantId;
+    private ExamSchedule? Model { get; set; }
+    private List<Applicant>? AllApplicants { get; set; } = new();
+    private List<ExamShift>? shifts { get; set; } = new();
+    private List<ExamPLace>? examPlaces { get; set; } = new();
+    private List<Examiner>? examiners { get; set; } = new();
+    private List<ApplicantExamSchedule>? applicantExamSchedules = new List<ApplicantExamSchedule>();
+    private List<LicenseType>? licenseTypes { get; set; } = new();
+    private List<TrainingCenter>? trainingCenters { get; set; } = new();
+    private ApplicantExamSchedule? specificApplicantSchedule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Initialize static data
+        shifts = await Http.GetFromJsonAsync<List<ExamShift>>(baseUrl + "exam-shift/list");
+        examiners = await Http.GetFromJsonAsync<List<Examiner>>(baseUrl + "examiner/list");
+        examPlaces = await Http.GetFromJsonAsync<List<ExamPLace>>(baseUrl + "exam-place/list");
+        trainingCenters = await Http.GetFromJsonAsync<List<TrainingCenter>>(baseUrl + "training-center/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+
+        // Load main exam schedule
+        var response = await Http.GetAsync($"{baseUrl}exam-schedule/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var examScheduleResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<ExamSchedule>>();
+            Model = examScheduleResponse?.Data;
+        }
+
+        // Load applicant exam schedules with LicenseTypeId
+        response = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/schedule-list/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            applicantExamSchedules = await response.Content.ReadFromJsonAsync<List<ApplicantExamSchedule>>();
+        }
+
+        // Load applicants specific to this exam schedule
+        response = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/applicants/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            AllApplicants = await response.Content.ReadFromJsonAsync<List<Applicant>>();
+        }
+
+        // Load specific schedule context
+        var appExamScheduleResponse = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/{id}");
+        if (appExamScheduleResponse.IsSuccessStatusCode)
+        {
+            var scheduleResponse = await appExamScheduleResponse.Content.ReadFromJsonAsync<ApiDetailResponse<ApplicantExamSchedule>>();
+            specificApplicantSchedule = scheduleResponse?.Data;
+
+            if (specificApplicantSchedule != null)
+            {
+                applicantId = specificApplicantSchedule.ApplicantId;
+
+                // Load related exam schedule details
+                var scheduleRes = await Http.GetAsync($"{baseUrl}exam-schedule/{specificApplicantSchedule.ExamScheduleId}");
+                if (scheduleRes.IsSuccessStatusCode)
+                {
+                    var schedResp = await scheduleRes.Content.ReadFromJsonAsync<ApiDetailResponse<ExamSchedule>>();
+                    ExamSchedule = schedResp?.Data;
+                }
+
+                // Load applicant details from filtered list
+                Applicant = AllApplicants?.FirstOrDefault(a => a.ApplicantId == specificApplicantSchedule.ApplicantId);
+            }
+        }
+    }
+
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+
+    private string GetApplicantName(int applicantId)
+    {
+        var applicant = AllApplicants?.FirstOrDefault(a => a.ApplicantId == applicantId);
+        return applicant != null ? $"{applicant.FirstName} {applicant.MiddleName} {applicant.LastName}" : "Unknown";
+    }
+
+    private string GetExaminerName(int examinerId)
+    {
+        var examiner = examiners?.FirstOrDefault(i => i.ExaminerId == examinerId);
+        return examiner?.Name ?? "Unknown";
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}

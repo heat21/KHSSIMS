@@ -1,0 +1,128 @@
+﻿@page "/Settings/Kebele/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+        
+            Kebele Registration
+        
+    </h5>
+    <hr />
+    <br />
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.KebeleCode" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.KebeleCode)" />
+        </div>
+        <div class="col-md-4">
+            
+                <label class="form-label">Name:</label>
+                <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+                <ValidationMessage For="@(() => Model.Description)" />
+            </div>
+        </div>
+        <br />
+        <div class="row">
+            <div class="col-md-4">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Wereda</label>
+            <select class="form-control" @bind="Model!.WeredaId">
+
+                <option value="">Select Wereda</option>
+                @foreach (var country in weredas!)
+                {
+                    <option value="@country.WeredaId">@country.Description</option>
+                }
+            </select>
+
+            <ValidationMessage For="@(() =>SelectedRegionId )" />
+        </div>
+    </div>
+
+    <br />
+   
+    <div class="form-group">
+        <a href="/Settings/Kebele" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+
+</EditForm>
+
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    Kebele Model { get; set; } = new Kebele();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private int? SelectedRegionId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRegions();
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Kebele/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Kebele>>();
+        Model = detailResponse?.Data;
+    }
+    private async Task LoadRegions()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Wereda/list");
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+        }
+    }
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync(baseUrl + "Kebele", Model);
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "Kebele updated successfully."
+                });
+            NavigationManager.NavigateTo("/Settings/Kebele");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+}

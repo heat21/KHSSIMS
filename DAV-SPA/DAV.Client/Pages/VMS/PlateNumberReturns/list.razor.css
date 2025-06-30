@@ -1,0 +1,136 @@
+﻿
+
+::deep tbody .main-info-col {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 0;
+    text-overflow: ellipsis;
+}
+
+/* Stop the last page from collapsing to the number of rows on it */
+::deep tr {
+    height: 1.8rem;
+}
+/* ::deep tr:nth-child(even) {
+        background: #f2f2f2;
+    }*/
+
+::deep .main-info-col .col-options-button {
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"> <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> </svg>');
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .search-box input[type="search"] {
+        padding: 12px 12px 12px 40px; /* Adjust padding to accommodate the icon */
+        font-size: 16px; /* Adjust font size */
+        height: 40px; /* Adjust height */
+        width: 350px; /* Adjust width */
+        box-sizing: border-box;
+    }
+
+    .search-box .fa-search {
+        position: absolute;
+        margin-left: -35px; /* Adjust the position relative to the input field */
+        font-size: 18px; /* Adjust icon size */
+        color: #aaa; /* Adjust color as needed */
+    }
+
+    .search-box select {
+        height: 42px; /* Adjust height */
+        width: 200px; /* Adjust width */
+        font-size: 16px; /* Adjust font size */
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 10px;
+        cursor: pointer;
+    }
+
+.select-search-box {
+    display: inline-block;
+    position: relative;
+}
+
+    .select-search-box::after {
+        content: "\f002"; /* Unicode character for search icon (e.g., magnifying glass) */
+        font-family: "Font Awesome 5 Free"; /* Adjust the font family */
+        font-weight: 900; /* Ensure the correct font weight is used */
+        position: absolute;
+        top: 40%;
+        right: 10px;
+        transform: translateY(-50%);
+        pointer-events: none;
+        font-size: 16px; /* Adjust icon size */
+    }
+
+
+::deep tbody .main-info-col {
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 0;
+    text-overflow: ellipsis;
+}
+
+/* Stop the last page from collapsing to the number of rows on it */
+::deep tr {
+    height: 1.8rem;
+}
+/* ::deep tr:nth-child(even) {
+        background: #f2f2f2;
+    }*/
+
+::deep .main-info-col .col-options-button {
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"> <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /> </svg>');
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .search-box input[type="search"] {
+        padding: 12px 12px 12px 40px; /* Adjust padding to accommodate the icon */
+        font-size: 16px; /* Adjust font size */
+        height: 40px; /* Adjust height */
+        width: 350px; /* Adjust width */
+        box-sizing: border-box;
+    }
+
+    .search-box .fa-search {
+        position: absolute;
+        margin-left: -35px; /* Adjust the position relative to the input field */
+        font-size: 18px; /* Adjust icon size */
+        color: #aaa; /* Adjust color as needed */
+    }
+
+    .search-box select {
+        height: 42px; /* Adjust height */
+        width: 200px; /* Adjust width */
+        font-size: 16px; /* Adjust font size */
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 10px;
+        cursor: pointer;
+    }
+
+.select-search-box {
+    display: inline-block;
+    position: relative;
+}
+
+    .select-search-box::after {
+        content: "\f002"; /* Unicode character for search icon (e.g., magnifying glass) */
+        font-family: "Font Awesome 5 Free"; /* Adjust the font family */
+        font-weight: 900; /* Ensure the correct font weight is used */
+        position: absolute;
+        top: 40%;
+        right: 10px;
+        transform: translateY(-50%);
+        pointer-events: none;
+        font-size: 16px; /* Adjust icon size */
+    }

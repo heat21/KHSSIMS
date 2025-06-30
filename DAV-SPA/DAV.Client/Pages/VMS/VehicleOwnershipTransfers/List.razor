@@ -1,0 +1,332 @@
+﻿@page "/VMS/vehicleOwnership-Transfers"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@using DAV.Client.Models.Auth
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5 class="text-center">@localizer["VehicleOwnershipTransfer"]</h5>
+    <AuthorizeView Roles="@VehicleManagementRoles.OwnershipTransfer" Context="editContext">
+        <a href="/VMS/vehicleOwnership-Transfers/add" class="btn btn-primary">
+            <i class="fa fa-add"></i>@localizer["Add"]
+        </a>
+    </AuthorizeView>
+   
+</div>
+<br />
+
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        @*         <option value="OrderNumber">@localizer["OrderNumber"]</option>
+ *@        <option value="createdDate">@localizer["Date"]</option>
+            <option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+
+        <option value="CreatedBy">@localizer["CreatedBy"]</option>
+            <!-- Add more options here as needed -->
+        </select>
+        <i class="fa fa-search"></i>
+    @if (selectedSearchAttribute == "createdDate")
+        {
+            <InputDate @bind-Value="createdDateFilter" placeholder="Select Date..." />
+        }
+        else
+        {
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+    }
+
+    <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+</div>
+    <br />
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (showNotFoundMessage)
+{
+    <p class="text-danger fw-bold"><em>Record not found/ሪከርዱ ኣልተገኘም.</em></p>
+}
+else
+
+{ <div class="card" style="overflow:scroll">
+    <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => VehcleRegistrationIdGenerate(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+
+        <PropertyColumn Property="@(c => c.FristName)" Sortable="true" Title="@localizer["FirstName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.GroupName)" Sortable="true" Title="@localizer["GroupName"]" Class="main-info-col" />
+
+        <PropertyColumn Property="@(c => c.OrganizationName)" Sortable="true" Title="@localizer["CompanyName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.GovernmentBodyOwnerName)" Sortable="true" Title="@localizer["GovernmentName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.PhoneNumber)" Sortable="true" Title="@localizer["Phone"]" Class="main-info-col" />
+        @* <PropertyColumn Property="@(c => GetWeredaName(c.WeredaId))" Sortable="true" Title="@localizer["Wereda"]" Class="main-info-col" /> *@
+        <PropertyColumn Property="@(c => c.KebeleName)" Sortable="true" Title="@localizer["Kebele"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.CreatedBy)" Sortable="true" Title="@localizer["CreatedBy"]" Class="main-info-col" />
+
+
+           
+        <TemplateColumn>
+            <AuthorizeView Roles="@VehicleManagementRoles.OwnerShipTransferEdit" Context="editContext">
+                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+            </AuthorizeView>
+                        <AuthorizeView Roles="@VehicleManagementRoles.OwnershipTransfer" Context="editContext">
+
+            <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+                </AuthorizeView>
+        </TemplateColumn>
+    </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    private QuickGrid<VehicleOwnershipTransfer> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<VehicleOwnershipTransfer> apiItemResponse = new();
+    private PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    private string nameFilter = string.Empty;
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+    private bool showNotFoundMessage = false;
+
+
+   
+    string selectedSearchAttribute = "VehicleRegistrationId";
+
+    private DateTime? createdDateFilter;
+    private string? loggedInUserName;
+    private IQueryable<VehicleOwnershipTransfer>? FilteredItems =>
+       apiItemResponse?.Where(x =>
+       string.IsNullOrWhiteSpace(nameFilter) // Apply default filter if no search input
+       ? x.CreatedBy == loggedInUserName
+       : selectedSearchAttribute == "createdDate" // Check if the search is for createdDate
+           ? x.CreatedDate == createdDateFilter?.Date // Compare the date without checking for HasValue
+           : GetPropertyValue(x, selectedSearchAttribute)?
+               .ToString().Contains(nameFilter, StringComparison.OrdinalIgnoreCase) ?? false
+       )
+       .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            loggedInUserName = user.Identity.Name;
+        }
+        else
+        {
+            loggedInUserName = null;
+            NavManager.NavigateTo("/login");
+        }
+
+
+        await LoadDefaultData();        //await LoadVehicleRegistrations();
+
+    }
+
+     private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<VehicleOwnershipTransfer>>(baseUrl + "VehicleOwnership-Transfer/defaultList");
+        //StateHasChanged();
+
+       
+
+    }
+    private async Task Search()
+    {
+        // Create the search DTO to include all possible filter values
+        var searchDto = new VehicleRegistrationSearchDto();
+
+        if (!string.IsNullOrEmpty(selectedSearchAttribute))
+        {
+            int regId = 0;
+
+            // Handle validation for VehicleRegistrationId before the switch
+            if (selectedSearchAttribute == "VehicleRegistrationId")
+            {
+                var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+                // Allow "V" at the beginning and digits after
+                if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+                {
+                    nameFilter = trimmed.Substring(1); // Remove the 'V'
+                }
+                else if (!trimmed.All(char.IsDigit))
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Format",
+                            Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+                        });
+                    return;
+                }
+
+                int.TryParse(nameFilter, out regId);
+            }
+            // Handling different search attributes
+            switch (selectedSearchAttribute)
+            {
+                case "VehicleRegistrationId":
+                  
+                        searchDto.VehicleRegistrationId = regId;
+                    
+                    break;
+              
+                case "CreatedBy":
+                    searchDto.CreatedBy = nameFilter;
+                    break;
+                case "createdDate":
+                    if (createdDateFilter.HasValue)
+                    {
+                        searchDto.CreatedDate = createdDateFilter.Value;
+                    }
+                    break;
+            }
+        }
+
+        // If nameFilter has a value (for general search), apply it to all attributes
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            await LoadData(); // Perform the search with filters
+        }
+        else
+        {
+            await LoadDefaultData(); // Load default data if no filters are applied
+        }
+    }
+
+
+    private async Task LoadData()
+    {
+        showNotFoundMessage = false;
+
+     
+            var searchDto = new VehicleRegistrationSearchDto
+                {
+                    CreatedBy = selectedSearchAttribute == "CreatedBy" ? nameFilter : null,
+                    VehicleRegistrationId = selectedSearchAttribute == "VehicleRegistrationId" && int.TryParse(nameFilter, out var id) ? id : (int?)null,
+                    CreatedDate = selectedSearchAttribute == "createdDate" && createdDateFilter.HasValue ? createdDateFilter : null
+                };
+
+            var queryString = new QueryStringBuilder(searchDto).ToString();
+            var baseUrl = Configuration["BaseApiUrl"];
+            var fullUrl = $"{baseUrl}VehicleOwnership-Transfer/search{queryString}";
+        try
+        {
+            Console.WriteLine("Request URL: " + fullUrl);
+            apiItemResponse = await Http.GetFromJsonAsync<List<VehicleOwnershipTransfer>>(fullUrl);
+
+            if (apiItemResponse == null || !apiItemResponse.Any())
+            {
+                showNotFoundMessage = true;
+            }
+        }
+        catch
+        {
+            showNotFoundMessage = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+
+    public class QueryStringBuilder
+    {
+        private readonly VehicleRegistrationSearchDto _searchDto;
+        public QueryStringBuilder(VehicleRegistrationSearchDto searchDto) => _searchDto = searchDto;
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+            if (_searchDto.VehicleRegistrationId.HasValue) queryParams.Add($"VehicleRegistrationId={_searchDto.VehicleRegistrationId.Value}");
+            if (!string.IsNullOrEmpty(_searchDto.CreatedBy)) queryParams.Add($"CreatedBy={Uri.EscapeDataString(_searchDto.CreatedBy)}");
+
+            if (_searchDto.CreatedDate.HasValue)
+            {
+                queryParams.Add($"CreatedDate={_searchDto.CreatedDate.Value:MM-dd-yyyy}");
+            }
+
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+    // private async Task LoadVehicleRegistrations()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>() ?? new List<VehicleRegistration>();
+    //     }
+    // }
+
+    private void Edit(VehicleOwnershipTransfer p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicleOwnership-Transfers/edit/{p.VehicleOwnershipTransferId}");
+    }
+
+    private async Task Delete(VehicleOwnershipTransfer p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.VehicleOwnershipTransferId}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"VehicleOwnership-Transfer?id={p.VehicleOwnershipTransferId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage?.Message,
+                    });
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+    private object? GetPropertyValue(VehicleOwnershipTransfer owner, string propertyName)
+    {
+        return propertyName switch
+        {
+            
+            "ServiceNumber" => GetServiceNumber(owner.VehicleRegistrationId),
+            _ => typeof(VehicleOwnershipTransfer).GetProperty(propertyName)?.GetValue(owner)
+        };
+    }
+    private string GetServiceNumber(int? vehicleRegistrationId)
+    {
+        return vehicleRegistrationId.HasValue
+            ? VehcleRegistrationIdGenerate(vehicleRegistrationId.Value)
+            : "Unknown";
+    }
+
+    private string VehcleRegistrationIdGenerate(int id)
+    {
+        return 'V' + id.ToString().PadLeft(5, '0');
+    }
+    
+}

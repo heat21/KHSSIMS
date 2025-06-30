@@ -1,0 +1,208 @@
+﻿@page "/payment-mgmt/payment-order-type"
+@using BlazorPagination
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.Settings
+@using global::Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Payment Order Type</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>Payment Order Types</h5>
+    <a href="/payment-mgmt/payment-order-type/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br />
+<div style="display:flex; gap:8px">
+    <select @bind="selectedSearchAttribute" class="form-select" style="width:200px;">
+        @* <option value="Code">Code</option> *@
+        <option value="PaymentCategory">Category</option>
+        <option value="Description">Description</option>
+    </select>
+    @if(selectedSearchAttribute == "PaymentCategory")
+    {
+        <select @bind="@textSearchValue" type="search" class="form-select" style="width:200px;">
+            <option value="">Select Payment Category...</option>
+            @foreach (var state in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+            {
+                <option value="@((int)state)">@state.ToString()</option>
+            }
+        </select>
+    }
+    else
+    {
+        <input type="search" autofocus @bind="textSearchValue" @bind:event="oninput" class="form-control" style="width:200px;" />
+    }
+    @if (!string.IsNullOrWhiteSpace(textSearchValue))
+    {
+        <Button Color="ButtonColor.Light" @onclick="OnSearch"><i class="fa fa-search"></i> Search</Button>
+        <Button Color="ButtonColor.Light" @onclick="OnRemoveFilter"><i class="fa fa-filter-circle-xmark"></i> Clear Filter</Button>
+    }
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="grid-container-card">
+        <QuickGrid Items="FilteredItems" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            @*  <PropertyColumn Property="@(c => c.Code )" Sortable="true" Title="Code" Class="main-info-col" /> *@
+            <PropertyColumn Property="@(c => c.PaymentCategory)" Sortable="true" Title="Category" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.PaymentSubCategory)" Sortable="true" Title="Sub Category" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c. Description)" Sortable="true" Title="Description" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c. LocalLanguageDescription)" Sortable="true" Title="Local Description" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c. Amount)" Sortable="true" Title="Amount" Class="main-info-col" />
+
+            <TemplateColumn>
+                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                @if (!context.HasReference)
+                {
+                    <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+                }
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    @* <Paginator State="@pagination" /> *@
+    <br />
+    <div style="display: flex; flex-direction:row; justify-content: space-between;">
+        <div style="display: flex; flex-direction:row;">
+            <BlazorPager CurrentPage="@CurrentPage"
+            PageCount="@apiItemResponse.Meta.Pagination.TotalPages"
+            OnPageChanged="(async e => { CurrentPage = e; await LoadData();})"
+            ShowFirstLast="true"
+            ShowPageNumbers="true"
+            VisiblePages="10"
+            FirstText="&#171;"
+            PreviousText="&#8249;"
+            NextText="&#8250;"
+            LastText="&#187;" />
+            &nbsp;
+            &nbsp;
+            <select class="form-select" style="height:38px;"
+            @onchange="(async e => { int.TryParse( e.Value!.ToString(), out PageSize); CurrentPage = 1;  await LoadData();})">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+                <option>1000</option>
+            </select>
+        </div>
+
+        <div>
+            @{
+                var itemsBeingDisplayed = CurrentPage * PageSize;
+
+                var lowerEndOfItemsBeingDisplayed = (itemsBeingDisplayed - PageSize) + 1;
+                if (itemsBeingDisplayed > apiItemResponse.Meta.Pagination.TotalItems)
+                {
+                    itemsBeingDisplayed = apiItemResponse.Meta.Pagination.TotalItems;
+                }
+            }
+            <label>@lowerEndOfItemsBeingDisplayed-@itemsBeingDisplayed of <strong>@apiItemResponse.Meta.Pagination.TotalItems</strong> items</label>
+
+        </div>
+    </div>
+}
+
+@code {
+    QuickGrid<PaymentOrderType> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private ApiItemResponse<PaymentOrderType>? apiItemResponse;
+    //PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    private int CurrentPage = 1;
+    private int PageSize = 20;
+    string? textSearchValue = default;
+    //int paymentCategorySearchValue = -1;
+    string selectedSearchAttribute = "Description";
+    string? baseUrl = string.Empty;
+
+    IQueryable<PaymentOrderType>? FilteredItems =>
+        apiItemResponse?
+        .Data
+            //.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) == true)
+            .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        //var response = await Http.GetAsync(baseUrl + "payment-order-type");
+        // var response = await Http.GetAsync(baseUrl + $"payment-order-type/paged-list?PageNumber={CurrentPage}&PageSize={PageSize}");
+        // if (response.IsSuccessStatusCode)
+        // {
+        //     apiItemResponse = await response.Content.ReadFromJsonAsync<ApiItemResponse<PaymentOrderType>>();
+        // }
+        await LoadData();
+    }
+    private async Task LoadData()
+    {
+        if(textSearchValue == string.Empty)
+        {
+            textSearchValue = null;
+        }
+        var response = await Http.GetAsync(baseUrl + $"payment-order-type/paged-list?PageNumber={CurrentPage}&PageSize={PageSize}&{selectedSearchAttribute}={textSearchValue}");
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<ApiItemResponse<PaymentOrderType>>();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+    private async Task OnSearch( )
+    {
+        //nameFilter = e.Value as string ?? string.Empty;
+        await LoadData();
+    }
+    private async Task OnRemoveFilter()
+    {
+        textSearchValue = default;
+        selectedSearchAttribute = "Description";
+        await LoadData();
+    }
+    void Edit(PaymentOrderType p)
+    {
+        NavManager.NavigateTo($"/payment-mgmt/payment-order-type/edit/{p.PaymentOrderTypeId}");
+    }
+
+    async Task Delete(PaymentOrderType p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.Code}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"payment-order-type?id={p.PaymentOrderTypeId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            //await grid.RefreshDataAsync();
+            await InvokeAsync(StateHasChanged);
+            //NavManager.NavigateTo("/setting/accident-types/add");
+            //NavManager.NavigateTo("/setting/accident-types");
+        }
+    }
+    private object? GetPropertyValue(PaymentOrderType paymentOrder, string propertyName)
+    {
+        var property = typeof(PaymentOrderType).GetProperty(propertyName);
+        return property?.GetValue(paymentOrder);
+    }
+
+}

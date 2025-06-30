@@ -1,0 +1,436 @@
+﻿@page "/payment-mgmt/payment-order/Add"
+@* @page "/payment-mgmt/payment-order/Add/{PaymentCategoryDesc}/{PaymentCategory}/{Reference}" *@
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<h5>@PaymentCategoryDesc <small style="font-size:14px;"> <Badge Color="BadgeColor.Info">@PaymentSubCategoryDesc</Badge> </small></h5>
+Registration No @RegistrationNumber
+<br />
+Servvice No @ServiceNumber
+<hr />
+
+<EditForm Model=Model OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	@* <ValidationSummary></ValidationSummary> *@
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Date</label>
+			<InputDate @bind-Value="Model!.Date" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Date)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Reference</label>
+			<InputText @bind-Value="Model!.PaymentReference" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.PaymentReference)" />
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Payment Category</label>
+			<select @bind="Model!.PaymentCategory" class="form-control" disabled="true">
+				<option value="">Select Payment Category...</option>
+				@foreach (var item in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+				{
+					<option value="@item">@item.ToString()</option>
+				}
+			</select>
+			<ValidationMessage For="@(() => Model.PaymentCategory)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Reason</label>
+			@* <select @bind="Model!.PaymentOrderTypeId" class="form-control" required="true"> *@
+			<select @onchange="OnPaymentTypeChange" class="form-control" required="true">
+				<option value="">Select Reason...</option>
+				@foreach (var orderType in mainOrderTypes!)
+				{
+					<option value="@orderType!.PaymentOrderTypeId">@orderType!.LocalLanguageDescription-@orderType.Description</option>
+				}
+			</select>
+			<ValidationMessage For="@(() => Model.PaymentOrderTypeId)" />
+		</div>
+	</div>
+	@if (Model.PaymentCategory == Models.Common.PaymentCategory.License)
+	{
+		<br />
+		<div class="row">
+			<div class="col-12">
+				<div class="card">
+					<div class="card-body">
+						<strong class="card-title">Applicable Date</strong>
+						<br />
+						<br />
+						<div class="row">
+							<div class="form-group col-md-6">
+								<label class="form-label">From</label>
+								<InputDate @bind-Value="Model!.ApplicableDateFrom" class="form-control" placeholder="" />
+								<ValidationMessage For="@(() => Model.ApplicableDateFrom)" />
+							</div>
+							<div class="form-group col-md-6">
+								<label class="form-label">To</label>
+								<InputDate @bind-Value="Model!.ApplicableDateTo" class="form-control" placeholder="" />
+								<ValidationMessage For="@(() => Model.ApplicableDateTo)" />
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+	<br />
+	<div class="row">
+		<div class="col-12">
+			<div class="card">
+				<div class="card-body">
+					<strong class="card-title">Payment Detail</strong>
+					<br />
+					<br />
+					@if (Model.PaymentOrderDetails != null && Model.PaymentOrderDetails.Any())
+					{
+						<table class="table">
+							<thead>
+								<tr>
+									<td>Reason</td>
+									<td>Amount</td>
+									<td width="5%"></td>
+								</tr>
+							</thead>
+							<tbody>
+								@foreach (var detail in Model.PaymentOrderDetails)
+								{
+									var orderType = orderTypes.FirstOrDefault(t => t.PaymentOrderTypeId == detail.PaymentOrderTypeId);
+									<tr>
+										<td>@orderType?.LocalLanguageDescription-@orderType?.Description</td>
+										<td>@detail.Amount</td>
+										<td><Button Color="ButtonColor.Danger" Type="ButtonType.Link" onclick="@(() => RemoveDetail(detail))"><i class="fa fa-times"></i></Button></td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					}
+
+					@* <p class="card-text"></p> *@
+					@if (isAddingDetail)
+					{
+						<div class="row">
+							<div class="form-group col-md-6">
+								@* <select @bind="Model!.PaymentOrderTypeId" class="form-control" required="true"> *@
+								<select @onchange="OnDetailPaymentTypeChange" class="form-control" required="true">
+									<option value="">Select Reason...</option>
+									@foreach (var orderType in orderTypesForDetail!)
+									{
+										<option value="@orderType!.PaymentOrderTypeId">@orderType!.LocalLanguageDescription-@orderType.Description</option>
+									}
+								</select>
+							</div>
+							<div class="form-group col-md-6">
+								<InputNumber @bind-Value="PaymentDetailBeingEdited!.Amount" class="form-control" />
+							</div>
+						</div>
+						<br />
+						<Button Color="ButtonColor.Secondary" Type="ButtonType.Button" @onclick="CloseDetail"><i class="fa fa-times"></i></Button>
+						<Button Color="ButtonColor.Primary" Type="ButtonType.Button" @onclick="SaveDetail"><i class="fa fa-check"></i></Button>
+					}
+					else
+					{
+						<Button Color="ButtonColor.Primary" Type="ButtonType.Button" @onclick="AddDetail"><i class="fa fa-plus"></i></Button>
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Total Amount</label>
+			<InputNumber @bind-Value="Model!.Amount" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Amount)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Remark</label>
+			<InputText @bind-Value="Model!.Remark" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Remark)" />
+		</div>
+	</div>
+	<br />
+	@* <div class="row">
+	<div class="form-group col-md-6">
+	<br />
+	<br />
+	<InputCheckbox @bind-Value="Model!.IsPaid" class="form-check-input" disabled="true" />
+	&nbsp;
+	<label class="form-label">Is Paid?</label>
+	<ValidationMessage For="@(() => Model.IsPaid)" />
+	</div>
+	</div>
+	<br /> *@
+	<div class="form-group mt-3">
+		<a type="button" class="btn btn-secondary" @onclick="OnCancel"><i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i>  Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public PaymentOrder? Model { get; set; }
+	private List<PaymentOrderType>? orderTypes = new List<PaymentOrderType>();
+	private List<PaymentOrderType>? mainOrderTypes = new List<PaymentOrderType>();
+	private bool isAddingDetail = false;
+
+	[SupplyParameterFromForm]
+	public PaymentOrderDetail PaymentDetailBeingEdited { get; set; } = default!;
+	private List<PaymentOrderType>? orderTypesForDetail = new List<PaymentOrderType>();
+
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+
+	private ResultMessage? resultMessage;
+	[SupplyParameterFromQuery] public string PaymentCategory { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string PaymentCategoryDesc { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string PaymentSubCategory { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string PaymentSubCategoryDesc { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string ServiceNumber { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string RegistrationNumber { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string SourceId { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string SubSourceId { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string Reference { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string ApplicableDateFrom { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string ApplicableDateTo { get; set; } = string.Empty;
+	[SupplyParameterFromQuery] public string ReturnUrl { get; set; } = string.Empty;
+
+	protected override async Task OnInitializedAsync()
+	{
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+
+		int.TryParse(PaymentCategory, out int catId);
+		int.TryParse(PaymentSubCategory, out int subCatId);
+		int.TryParse(SourceId, out int srId);
+		int.TryParse(SubSourceId, out int sbSrcId);
+		var cat = (PaymentCategory)catId;
+		var subCat = (PaymentSubCategory)subCatId;
+		var baseUrl = Configuration["BaseApiUrl"];
+		Model ??= new PaymentOrder
+			{
+				PaymentReference = Reference,
+				IsPaid = false,
+				PaymentCategory = cat,
+				PaymentSubCategory = subCat,
+				SourceId = srId,
+				SubSourceId = sbSrcId,
+				Date = DateTime.Now,
+			};
+		if (DateTime.TryParse(ApplicableDateFrom, out DateTime from))
+		{
+			Model.ApplicableDateFrom = from;
+		}
+		if (DateTime.TryParse(ApplicableDateTo, out DateTime to))
+		{
+			Model.ApplicableDateTo = to;
+		}
+		if (string.IsNullOrEmpty(ReturnUrl))
+		{
+			ReturnUrl = NavManager.BaseUri;
+		}
+		using (var response = await Http.GetAsync(baseUrl + "payment-order-type"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+
+				orderTypes = await response.Content.ReadFromJsonAsync<List<PaymentOrderType>>();
+				orderTypes = orderTypes?
+				.Where(o => o.PaymentCategory == cat)
+				.ToList();
+
+				if (orderTypes != null)
+				{
+					//orderTypesForDetail!.AddRange(orderTypes);
+					orderTypesForDetail = orderTypes
+					.Where(o => o.PaymentSubCategory == subCat || o.PaymentSubCategory == Models.Common.PaymentSubCategory.None)
+					.ToList();
+
+					mainOrderTypes = orderTypes
+					.Where(o => o.PaymentSubCategory == subCat)
+					.ToList();
+				}
+
+			}
+		}
+	}
+	void OnPaymentTypeChange(ChangeEventArgs args)
+	{
+		if (args.Value != null)
+		{
+			var vl = (string)args.Value;
+			if (int.TryParse(vl, out int typeId))
+			{
+				Model!.PaymentOrderTypeId = typeId;
+				Model!.Amount = orderTypes!.FirstOrDefault(o => o.PaymentOrderTypeId == typeId)?.Amount ?? 0;
+				var orderType = orderTypesForDetail!.FirstOrDefault(t => t.PaymentOrderTypeId == typeId);
+				if (orderType != null)
+				{
+					orderTypesForDetail!.Remove(orderType);
+				}
+			}
+		}
+	}
+	void OnDetailPaymentTypeChange(ChangeEventArgs args)
+	{
+		if (args.Value != null)
+		{
+			var vl = (string)args.Value;
+			if (int.TryParse(vl, out int typeId))
+			{
+				PaymentDetailBeingEdited.PaymentOrderTypeId = typeId;
+				PaymentDetailBeingEdited!.Amount = orderTypes!.FirstOrDefault(o => o.PaymentOrderTypeId == typeId)?.Amount ?? 0;
+			}
+		}
+	}
+	void AddDetail()
+	{
+		if (Model!.PaymentOrderTypeId == 0)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Missing information",
+					Message = "Please add main reason of payment before adding detail."
+				});
+		}
+		else
+		{
+			isAddingDetail = true;
+			PaymentDetailBeingEdited ??= new PaymentOrderDetail
+			{
+			};
+		}
+	}
+	async Task CloseDetail()
+	{
+		isAddingDetail = false;
+		PaymentDetailBeingEdited = new();
+	}
+	async Task SaveDetail()
+	{
+		if (PaymentDetailBeingEdited != null && PaymentDetailBeingEdited.PaymentOrderTypeId != 0 && PaymentDetailBeingEdited.Amount != 0)
+		{
+			isAddingDetail = false;
+
+			Model!.PaymentOrderDetails.Add(PaymentDetailBeingEdited);
+			Model!.Amount += PaymentDetailBeingEdited.Amount;
+			var orderType = orderTypesForDetail!.FirstOrDefault(d => d.PaymentOrderTypeId == PaymentDetailBeingEdited.PaymentOrderTypeId);
+			if (orderType != null)
+			{
+				orderTypesForDetail!.Remove(orderType);
+			}
+			PaymentDetailBeingEdited = new();
+			await InvokeAsync(StateHasChanged);
+		}
+		else
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Missing information",
+					Message = "Please add all required information"
+				});
+		}
+	}
+	async Task RemoveDetail(PaymentOrderDetail detail)
+	{
+		var det = Model!.PaymentOrderDetails
+		.FirstOrDefault(p => p.PaymentOrderTypeId == detail.PaymentOrderTypeId);
+		if (det != null)
+		{
+			Model!.PaymentOrderDetails.Remove(detail);
+			Model!.Amount -= detail.Amount;
+			var orderType = orderTypes!.FirstOrDefault(t => t.PaymentOrderTypeId == detail.PaymentOrderTypeId);
+			if (orderType != null)
+			{
+				orderTypesForDetail!.Add(orderType);
+			}
+			await InvokeAsync(StateHasChanged);
+		}
+	}
+	private void OnCancel()
+	{
+		// switch (Model!.PaymentCategory)
+		// {
+		// 	case Models.Settings.PaymentCategory.Vehicle
+		// 		NavManager.NavigateTo($"/VMS/vehicle-Registration/detail/{ServiceNumber}/{SourceId}");
+		// 		break;
+		// 	case Models.Settings.PaymentCategory.Driver
+		// 		NavManager.NavigateTo($"/lms/applicant-registration/applicants/detail/{SourceId}");
+		// 		break;
+		// 	case Models.Settings.PaymentCategory.License
+		// 		NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses/detail/{SourceId}");
+		// 		break;
+		// 	default
+		// 		break;
+		// }
+		NavManager.NavigateTo(ReturnUrl);
+	}
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		Model!.CreatedBy = userName;
+		using var response = await Http.PostAsJsonAsync(baseUrl + $"payment-order", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase ?? "An error occurred"
+				});
+			return;
+		}
+		else
+		{
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			if (resultMessage == null)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Failed to retrieve the result message"
+					});
+				return;
+			}
+
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = $"{resultMessage.Message}"
+				});
+			// switch (Model!.PaymentCategory)
+			// {
+			// 	case Models.Settings.PaymentCategory.Vehicle
+			// 		NavManager.NavigateTo($"/VMS/vehicle-Registration/detail/{ServiceNumber}/{SourceId}");
+			// 		break;
+			// 	case Models.Settings.PaymentCategory.Driver
+			// 		NavManager.NavigateTo($"/lms/applicant-registration/applicants/detail/{SourceId}");
+			// 		break;
+			// 	case Models.Settings.PaymentCategory.License
+			// 		NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/licenses/detail/{SourceId}");
+			// 		break;
+			// 	default
+			// 		break;
+			// }
+			//NavManager.NavigateTo("/payment-mgmt/payment-order");
+
+			NavManager.NavigateTo(ReturnUrl);
+		}
+	}
+}

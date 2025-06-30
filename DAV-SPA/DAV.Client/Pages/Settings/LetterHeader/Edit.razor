@@ -1,0 +1,229 @@
+﻿@page "/Settings/LetterHeader/edit/{id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+@if (Model is null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<EditForm Model=Model OnValidSubmit="Submit">
+		<AntiforgeryToken />
+		<DataAnnotationsValidator />
+		<ValidationSummary />
+		<h5>Letter Header</h5><hr />
+
+		<div class="row">
+			<div class="form-group col-md-6">
+				<label class="form-label">Title</label>
+				<InputText @bind-Value="Model!.Title " class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.Title )" />
+			</div>
+			<div class="form-group col-md-6">
+				<label class="form-label">Local Title</label>
+				<InputText @bind-Value="Model!.LocalLanguageTitle" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LocalLanguageTitle)" />
+			</div>
+		</div>    <br />    <div class="row">
+			<div class="form-group col-md-6">
+				<label class="form-label">Sub Title </label>
+				<InputText @bind-Value="Model!.SubTitle " class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.SubTitle )" />
+			</div>
+			<div class="form-group col-md-6">
+				<label class="form-label">Local Sub Title</label>
+				<InputText @bind-Value="Model!.LocalLanguageSubTitle" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LocalLanguageSubTitle)" />
+			</div>
+		</div>    <br />    <div class="row">
+			<div class="form-group col-md-4">
+				<label class="form-label">Physical Address</label>
+				<InputText @bind-Value="Model!.PhysicalAddress" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.PhysicalAddress)" />
+			</div>
+
+			<div class="form-group col-md-4">
+
+				<label class="form-label">Zip Code </label>
+				<InputText @bind-Value="Model!.ZipCode " class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.ZipCode )" />
+			</div>
+			<div class="form-group col-md-4">
+				<label class="form-label">Fax</label>
+				<InputText @bind-Value="Model!.Fax" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.Fax)" />
+			</div>
+		</div>    <br />    <div class="row">
+			<div class="form-group col-md-4">
+				<label class="form-label">Phone Number</label>
+				<InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.PhoneNumber)" />
+			</div>
+			<div class="form-group col-md-4">
+				<label class="form-label">Email Address</label>
+				<InputText @bind-Value="Model!.EmailAddress " class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.EmailAddress )" />
+			</div>
+
+			<div class="form-group col-md-4">
+				<label class="form-label">Website Url</label>
+				<InputText @bind-Value="Model!.WebsiteUrl" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.WebsiteUrl)" />
+			</div>
+		</div>
+		<br />
+		<div class="row">
+			<div class="form-group col-md-4">
+				<label class="form-label">Logo</label>
+				@if(Model.Logo is not null){
+					<br />
+					<img src="@($"{serverUrl}uploads/logo/{Model.Logo}")" width="100" height="100" class="img-fluid img-thumbnail" style="border-radius: 50%;" />
+				}
+
+				<InputFile OnChange="OnLogoInputFileChangeImage" class="form-control" placeholder="Upload Logo" />
+				<ValidationMessage For="@(() => Model.LogoFile)" />
+			</div>
+			<div class="form-group col-md-4">
+				<label class="form-label">Manager Signature</label>
+				@if (Model.ManagerSignature is not null)
+				{
+					<br />
+					<img src="@($"{serverUrl}uploads/signature/{Model.ManagerSignature}")" width="200" height="100" class="img-fluid img-thumbnail" style="border-radius: 1%;" />
+				}
+				<InputFile OnChange="OnSignatureInputFileChangeImage" class="form-control" placeholder="Upload Signature" />
+				<ValidationMessage For="@(() => Model.ManagerSignatureFile)" />
+			</div>
+		</div>
+		<br />
+
+
+		<div class="form-group">
+			<a href="/Settings/LetterHeader" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+			<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+		</div>
+	</EditForm>
+}
+@code {
+	[Parameter]
+	public string id { get; set; }
+
+	LetterHeader? Model;
+	string? baseApiUrl = string.Empty;
+	string? serverUrl = string.Empty;
+	protected override async Task OnInitializedAsync()
+	{
+		baseApiUrl = Configuration["BaseApiUrl"];
+		serverUrl = baseApiUrl?.Replace("api/", "");
+		var response = await Http.GetAsync(baseApiUrl + $"Letter-Header/{id}");
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		else
+		{
+			Model = await response.Content.ReadFromJsonAsync<LetterHeader>();
+		}
+
+	}
+	private void OnLogoInputFileChangeImage(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+
+		if (Model is not null)
+		{
+			Model.LogoFile = file;
+			Model.Logo = file.Name;
+		}
+	}
+	private void OnSignatureInputFileChangeImage(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+
+		if (Model is not null)
+		{
+			Model.ManagerSignatureFile = file;
+		}
+	}
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (Model is not null)
+		{
+			var content = new MultipartFormDataContent
+			{
+				{ new StringContent(Model.LetterHeaderId.ToString()), nameof(Model.LetterHeaderId) },
+				{ new StringContent(Model.Title), nameof(Model.Title) },
+				{ new StringContent(Model.LocalLanguageTitle), nameof(Model.LocalLanguageTitle) },
+				{ new StringContent(Model.SubTitle), nameof(Model.SubTitle) },
+				{ new StringContent(Model.LocalLanguageSubTitle), nameof(Model.LocalLanguageSubTitle) },
+				{ new StringContent(Model.Logo), nameof(Model.Logo) },
+
+			};
+			if (Model.PhysicalAddress is not null)
+			{
+				content.Add(new StringContent(Model!.PhysicalAddress), nameof(Model.PhysicalAddress));
+			}
+			if (Model.Fax is not null)
+			{
+				content.Add(new StringContent(Model.Fax), nameof(Model.Fax));
+			}
+			if (Model.ZipCode is not null)
+			{
+				content.Add(new StringContent(Model.ZipCode), nameof(Model.ZipCode));
+			}
+			if (Model.PhoneNumber is not null)
+			{
+				content.Add(new StringContent(Model.PhoneNumber), nameof(Model.PhoneNumber));
+			}
+			if (Model.EmailAddress is not null)
+			{
+				content.Add(new StringContent(Model.EmailAddress), nameof(Model.EmailAddress));
+			}
+			if (Model.WebsiteUrl is not null)
+			{
+				content.Add(new StringContent(Model.WebsiteUrl), nameof(Model.WebsiteUrl));
+			}
+			if (Model.LogoFile is not null)
+			{
+				content.Add(new StringContent(Model.LogoFile.Name), nameof(Model.Logo));
+				content.Add(new StreamContent(Model.LogoFile.OpenReadStream(1024 * 1024 * 5)), "LogoFile", Model.LogoFile.Name);
+			}
+			if (Model.ManagerSignatureFile is not null)
+			{
+				content.Add(new StreamContent(Model.ManagerSignatureFile.OpenReadStream(1024 * 1024 * 5)), "ManagerSignatureFile", Model.ManagerSignatureFile.Name);
+			}
+			//var response = await Http.PutAsJsonAsync(baseUrl + "Letter-Header", Model);
+			var response = await Http.PutAsync(baseUrl + "Letter-Header", content);
+			if (response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = "LetterType updated successfully."
+					});
+				NavigationManager.NavigateTo("/Settings/LetterHeader");
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase
+					});
+			}
+		}
+	}
+}

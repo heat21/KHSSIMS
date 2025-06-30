@@ -1,0 +1,461 @@
+﻿@page "/VMS/vehicleOwnership-Certificates/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using global::Models.VMS
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+
+
+<EditForm Model="Model" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>@localizer["Libre"]</h5>
+    <hr />
+    <div class="row">
+        <div class="col-md-3">
+            <label class="form-label">@localizer["RegistrationNumber"]:</label>
+            @*  <Select @onchange="OnServiceNumberChange" class="form-select me-2">
+            <option value="">@localizer["SelectRegistrationNumber"]</option>
+                @foreach (var registration in VehicleRegistrations)
+            {
+                <option value="@registration.VehicleRegistrationId">
+                    @VehcleRegistrationIdGenerate(registration.VehicleRegistrationId)
+                </option>
+            }
+        </Select> *@
+            <BlazoredTypeahead SearchMethod="SearchVehicle"
+            TValue="VehicleRegistration"
+            TItem="VehicleRegistration"
+            Value="selectedVehicle"
+            ValueChanged="SelectedVehicleChanged"
+            ValueExpression="@(() => selectedVehicle)"
+            placeholder="Search Vehicle...">
+
+                <SelectedTemplate Context="vehicleContext">
+                    @{
+                        if (vehicleContext != null)
+                        {
+                            <text>@($"V{vehicleContext?.VehicleRegistrationId.ToString("D5")}")</text>
+                        }
+                    }
+                </SelectedTemplate>
+                <ResultTemplate Context="vehicle">
+                    @($"V{vehicle.VehicleRegistrationId.ToString("D5")}")
+                </ResultTemplate>
+            </BlazoredTypeahead>
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["Reference"]:</label>
+            <InputText @bind-Value="Model!.OwnershipNumber" class="form-control" placeholder="" />
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["IssueDate"]:</label>
+            <InputDate @bind-Value="Model!.IssueDate" class="form-control" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["VehicleCategory"]:</label>
+            <select @bind="Model!.VehiclePlateCategoryId" class="form-select me-2">
+
+                @foreach (var vehiclePlateCategory in VehiclePlateCategories.Where(r => Issuance.Any(i => i.VehiclePlateCategoryId == r.VehiclePlateCategoryId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@vehiclePlateCategory!.VehiclePlateCategoryId">@vehiclePlateCategory!.Description</option>
+                }
+            </select>
+        </div>
+        @* <div class="form-group col-md-3">
+            <label class="form-label">@localizer["EngineNumber"]:</label>
+            <InputSelect @bind-Value="Model!.VehicleRegistrationId" class="form-select me-2">
+
+                @foreach (var registrations in VehicleRegistrations.Where(r => VehicleRegistrations.Any(i => i.VehicleRegistrationId == r.VehicleRegistrationId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+                {
+                    <option value="@registrations.VehicleRegistrationId">@registrations.EngineNumber</option>
+
+                }
+            </InputSelect>
+        </div> *@
+    </div>
+    <br />
+    <div class="row">
+        @* <div class="form-group col-md-3">
+            <label class="form-label">@localizer["ChassisNumber"]:</label>
+            <InputSelect @bind-Value="Model!.VehicleRegistrationId" class="form-select me-2" >
+
+                @foreach (var registrations in VehicleRegistrations.Where(r => VehicleRegistrations.Any(i => i.VehicleRegistrationId == r.VehicleRegistrationId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@registrations.VehicleRegistrationId">@registrations.ChassisNumber</option>
+
+                }
+            </InputSelect>
+        </div> *@
+
+
+        @* <div class="form-group col-md-3">
+            <label class="form-label">@localizer["Owner"]:</label>
+            <InputSelect @bind-Value="Model!.OwnerId" class="form-control">
+                @foreach (var owner in owners.Where(r => owners.Any(i => i.OwnerId == r.OwnerId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@owner.OwnerId">@owner.FristName  @owner.OrganizationName @owner.GovernmentBodyOwnerName</option>
+                }
+            </InputSelect>
+        </div> *@
+
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["Major"]:</label>
+            <select @bind="Model!.MajorId" class="form-select me-2">
+
+                @foreach (var major in majors.Where(r => inspections.Any(i => i.MajorId == r.MajorId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@major.MajorId">@major.MajorCode</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["Code"]:</label>
+            <select @bind="Model!.MajorId" class="form-select me-2">
+
+                @foreach (var major in majors.Where(r => inspections.Any(i => i.MajorId == r.MajorId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@major.MajorId">@major.Code</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["LocalCode"]:</label>
+            <select @bind="Model!.MajorId" class="form-select me-2">
+
+                @foreach (var major in majors.Where(r => inspections.Any(i => i.MajorId == r.MajorId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@major.MajorId">@major.LocalLanguageCode</option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["PlateNumber"]:</label>
+            <select @bind="Model!.PlateNumberIssuanceId" class="form-select me-2">
+
+                @foreach (var major in Issuance.Where(r => Issuance.Any(i => i.PlateNumberIssuanceId == r.PlateNumberIssuanceId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@major.PlateNumberIssuanceId">@major.FullPlateNumber</option>
+                }
+            </select>
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["VehicleType"]:</label>
+            <select @bind="Model!.VehicleTypeId" class="form-control">
+
+                @foreach (var cause in VehicleTypes.Where(r => inspections.Any(i => i.VehicleTypeId == r.VehicleTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+                {
+                    <option value="@cause!.VehicleTypeId"> @cause.Description </option>
+                }
+            </select>
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["ServiceType"]:</label>
+            <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-select me-2">
+                @foreach (var service in services.Where(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId)))
+
+
+                {
+                    <option value="@service.ServiceTypeId">@service.Description</option>
+                }
+            </InputSelect>
+        </div>
+
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/VMS/vehicleOwnership-Certificates" type="button" class="btn btn-secondary"> <i class="fa fa-cancel"></i> @localizer["Cancel"]</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> @localizer["Save"]</button>
+    </div>
+</EditForm>
+
+
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    public VehicleOwnershipCertificate? Model { get; set; }
+    private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+    private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+    private List<Major>? majors = new List<Major>();
+    private List<PlateNumberIssuance>? Issuance = new List<PlateNumberIssuance>();
+    private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+    private List<Owner> owners = new List<Owner>();
+    private List<VehicleInspection>? inspections = new List<VehicleInspection>();
+    private List<Country>? country = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private bool isServiceNumberUnique = true;
+
+    private ResultMessage? resultMessage;
+    private VehicleRegistration selectedVehicle;
+    string? baseUrl = string.Empty;
+    string? userName = string.Empty;
+    AuthenticationState authState = default!;
+
+    private async Task<IEnumerable<VehicleRegistration>> SearchVehicle(string searchText)
+    {
+        int.TryParse(searchText, out int id);
+        var registrations = new List<VehicleRegistration>();
+        using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Registration/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                registrations = (await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>()) ?? new List<VehicleRegistration>();
+            }
+        }
+
+        return registrations;
+    }
+    private async Task SelectedVehicleChanged(VehicleRegistration result)
+    {
+        selectedVehicle = result;
+
+        if (result != null)
+        {
+            Model.VehicleRegistrationId = result.VehicleRegistrationId;
+            Model.ServiceNumber = result.ServiceNumber;
+
+            // Check if Service Number is unique
+            try
+            {
+                var apiUrl = $"{baseUrl}VehicleOwnership-Certificate/CheckUnique/{Model.VehicleRegistrationId}";
+                isServiceNumberUnique = await Http.GetFromJsonAsync<bool>(apiUrl);
+
+                if (!isServiceNumberUnique)
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Danger,
+                            Title = "Error",
+                            Message = "Registration Number already exists. Please choose a different one."
+                        });
+                    return; // Early return if the service number is not unique
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.LogError($"HTTP Request Error: {ex.Message}");
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to check service number uniqueness. Please try again later."
+                    });
+                return; // Early return in case of exception
+            }
+
+            // Set other model properties based on collections
+            // Model.PlateNumberIssuanceId = Issuance?
+            //     .FirstOrDefault(r => r.VehicleRegistrationId == Model.VehicleRegistrationId)
+            //     ?.PlateNumberIssuanceId;
+
+            // Model.ServiceTypeId = services?
+            //     .FirstOrDefault(r => inspections.Any(i => i.ServiceTypeId == r.ServiceTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId))
+            //     ?.ServiceTypeId;
+
+            // Model.MajorId = majors?
+            //     .FirstOrDefault(r => inspections.Any(i => i.MajorId == r.MajorId && i.VehicleRegistrationId == Model.VehicleRegistrationId))
+            //     ?.MajorId;
+
+            // Model.VehicleTypeId = VehicleTypes?
+            //     .FirstOrDefault(r => inspections.Any(i => i.VehicleTypeId == r.VehicleTypeId && i.VehicleRegistrationId == Model.VehicleRegistrationId))
+            //     ?.VehicleTypeId;
+
+            // // Assuming this is for CountryMadeId, not VehicleTypeId
+            // Model.CountryMadeId = countries?
+            //     .FirstOrDefault(r => inspections.Any(i => i.CountryMadeId == r.CountryMadeId && i.VehicleRegistrationId == Model.VehicleRegistrationId))
+            //     ?.CountryMadeId;
+
+            // // Set VehicleInspectionId
+            // Model.VehicleInspectionId = inspections?
+            //     .FirstOrDefault(r => r.BodyTypeId == r.VehicleTypeId && r.VehicleRegistrationId == Model.VehicleRegistrationId)
+            //     ?.BodyTypeId ?? 0;
+
+            // // Update the UI after setting all the properties
+            // StateHasChanged();
+        }
+    }
+
+
+    // private async Task OnServiceNumberChange(ChangeEventArgs e)
+    // {
+    //     int.TryParse(e.Value?.ToString(), out int registrationId);
+    //     var selectedRegistration = VehicleRegistrations.FirstOrDefault(r => r.VehicleRegistrationId == registrationId);
+
+    //     if (selectedRegistration != null)
+    //     {
+    //         Model.VehicleRegistrationId = selectedRegistration.VehicleRegistrationId;
+    //         Model.ServiceNumber = selectedRegistration.ServiceNumber;
+
+    //         await CheckServiceNumberUniqueness();
+
+    //         if (isServiceNumberUnique)
+    //         {
+    //             UpdateModelDetails();
+
+    //         }
+    //     }
+    // }
+
+    // private async Task CheckServiceNumberUniqueness()
+    // {
+    //     try
+    //     {
+    //         var baseUrl = Configuration["BaseApiUrl"];
+    //         var apiUrl = $"{baseUrl}VehicleOwnership-Certificate/CheckUnique/{Model.ServiceNumber}/{Model.VehicleRegistrationId}";
+    //         var response = await Http.GetFromJsonAsync<bool>(apiUrl);
+
+    //         isServiceNumberUnique = response;
+
+    //         if (!isServiceNumberUnique)
+    //         {
+    //             ToastService.Notify(new ToastMessage
+    //             {
+    //                 Type = ToastType.Danger,
+    //                 Title = "Error",
+    //                 Message = "Service Number already exists. Please choose a different one."
+    //             });
+    //         }
+    //     }
+    //     catch (HttpRequestException ex)
+    //     {
+    //         Logger.LogError($"HTTP Request Error: {ex.Message}");
+    //         ToastService.Notify(new ToastMessage
+    //         {
+    //             Type = ToastType.Danger,
+    //             Title = "Error",
+    //             Message = "Failed to check service number uniqueness. Please try again later."
+    //         });
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Logger.LogError($"Error checking service number uniqueness: {ex.Message}");
+    //         isServiceNumberUnique = false;
+    //         ToastService.Notify(new ToastMessage
+    //         {
+    //             Type = ToastType.Danger,
+    //             Title = "Error",
+    //             Message = "An error occurred while checking service number uniqueness."
+    //         });
+    //     }
+    // }
+
+    // private void UpdateModelDetails()
+    // {
+
+    // }
+
+
+    protected async override Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new VehicleOwnershipCertificate { OwnershipNumber = string.Empty };
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+        Model.CreatedBy = userName;
+        Model.CreatedDate = DateTime.Now;
+
+        Logger.LogInformation("Fetching vehicle registrations from: {BaseUrl}", baseUrl);
+
+        try
+        {
+            //VehicleRegistrations = await FetchListAsync<VehicleRegistration>("Vehicle-Registration/list");
+            //owners = await FetchListAsync<Owner>("Owner/list");
+            // country = await FetchListAsync<Country>("Country/list");
+            // VehiclePlateCategories = await FetchListAsync<VehiclePlateCategory>("Vehicle-PlateCategory/list");
+            // inspections = await FetchListAsync<VehicleInspection>("Vehicle-Inspection/list");
+            // countries = await FetchListAsync<CountryMade>("Country-Made/list");
+            // //Issuance = await FetchListAsync<PlateNumberIssuance>($"PlateNumber-Issuance/current-Plate/{Model.VehicleRegistrationId}");
+            // majors = await FetchListAsync<Major>("Major/list");
+            // VehicleTypes = await FetchListAsync<VehicleType>("Vehicle-Type/list");
+            // services = await FetchListAsync<ServiceType>("Service-Type/list");
+            // VehicleModels = await FetchListAsync<VehicleModel>("Vehicle-Model/list");
+            // regions = await FetchListAsync<Region>("Region/list");
+            // zones = await FetchListAsync<Zone>("Zone/list");
+            // weredas = await FetchListAsync<Wereda>("Wereda/list");
+            // kebeles = await FetchListAsync<Kebele>("Kebele/list");
+
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "An error occurred while fetching data.");
+        }
+    }
+
+    private async Task<List<T>> FetchListAsync<T>(string endpoint)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + endpoint);
+
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            return await response.Content.ReadFromJsonAsync<List<T>>();
+        }
+
+        Logger.LogError("Failed to load data from {Endpoint}. StatusCode: {StatusCode}", endpoint, response.StatusCode);
+        return new List<T>();
+    }
+    private string VehcleRegistrationIdGenerate(int Id)
+    {
+        return "V" + Id.ToString().PadLeft(5, '0');
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model.CreatedBy = userName;
+        Logger.LogInformation("Submitting vehicle ownership certificate: {@Model}", Model);
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync(baseUrl + "VehicleOwnership-Certificate", Model);
+            if (!response.IsSuccessStatusCode)
+            {
+                Logger.LogError("Failed to submit vehicle ownership certificate. StatusCode: {StatusCode}, Reason: {Reason}", response.StatusCode, response.ReasonPhrase);
+                ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+                return;
+            }
+
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+            ToastService.Notify(msg);
+            NavManager.NavigateTo("/VMS/vehicleOwnership-Certificates");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "An error occurred while submitting vehicle ownership certificate.");
+        }
+    }
+    }

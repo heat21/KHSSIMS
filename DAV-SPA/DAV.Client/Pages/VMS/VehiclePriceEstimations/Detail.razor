@@ -1,0 +1,1086 @@
+﻿@page "/VMS/Price-estimation/detail/{id}"
+
+@inject ILogger<Add> Logger
+
+@using BlazorBootstrap
+@using System.Text.Json
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using NetBarcode
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+
+@* <h5>@localizer["LibreDetail"]</h5>
+ *@
+<h5>
+    <link href="css/Print.Razor.css" rel="stylesheet" />
+</h5>
+
+<div class="button-group">
+    <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+    <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+</div>
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5></h5>
+    <div>
+        &nbsp;
+        @if (Model != null)
+        {
+            <a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Vehicle Payment&paymentCategory=0&paymentSubCategory=306&paymentSubCategoryDesc=Price Estimation&registrationNumber=@Model?.VehicleRegistrationId&serviceNumber=@Model?.VehicleRegistrationId&sourceId=@Model?.VehicleRegistrationId&subSourceId=@Model?.VehiclePriceEstimationId&reference=@($"V{Model?.VehicleRegistrationId:D5}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+            <a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+        }
+    </div>
+</div>
+<page id="printableDiv">
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        if (selectedHeader != null)
+        {
+            <table width="100%" style="text-align:center;margin:13px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+
+
+            </table>
+
+        }
+        <hr />
+
+        <div class="card-body">
+
+            <div style="text-align: right; width: 70%; margin: auto; font-size: 0.8em;">
+
+           
+            <table style="width: 70%; text-align: right;">
+                <tr>
+                    <td>
+                        <strong>ቁጥር: </strong>
+                        <span style="border-bottom: 1px solid black; width: 20%; padding-bottom: 1px; display: inline-block; font-weight: bold;">
+                            @Model.VehiclePriceEstimationId / @Model.VehicleRegistrationId
+                        </span>
+                    </td>
+                </tr>
+            </table>
+                <table style="width: 70%; text-align: right;">
+                    <tr>
+                    <td>
+                                                <span style="border-bottom: 1px solid black; width: 20%; padding-bottom: 1px; display: inline-block; font-weight: bold;">
+
+                        <i><strong>ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) </strong></i>
+                            </span>
+                    </td>
+                </tr>
+            </table>
+            </div>
+            <table style="width: 90%; margin-left: 20px;">
+                <tr>
+                    <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">የትግራይ ኣስተዳደር</td>
+                </tr>
+            </table>
+
+            <table style="width: 90%; margin-left: 20px;">
+                <tr>
+                    <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">ለሰነድና ማረጋገጫ ምዝገባ ፅ/ቤት</td>
+                </tr>
+            </table>
+
+            <table style="width: 90%; margin-left: 20px;">
+                <tr>
+                    <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">ትግራይ</td>
+                </tr>
+            </table>
+<br /> 
+
+
+
+            <!-- Table 1: Injunction Registered By -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 100%; margin-left: 20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                        <!-- Prevents line breaks -->
+                        ኣቶ/ወ/ሮ/ወት:
+                        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(30% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @if (Model.VehicleRegistrationId!=0)
+                            {
+                                // Display concatenated owner's name if BuyerFullName is empty
+                                var buyer = Model; // Use Model directly
+                                string middleNamess = "";
+
+                                if (buyer != null)
+                                {
+                                    switch (buyer.OwnerTypess) // Assuming Model has an OwnerTypess property
+                                    {
+                                        case OwnerTypess.Individual:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.MiddleName) ? "" : $" {buyer.MiddleName}";
+                                            break;
+                                        case OwnerTypess.Company:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.OrganizationName) ? "" : $" {buyer.OrganizationName}";
+                                            break;
+                                        case OwnerTypess.Government:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.GovernmentBodyOwnerName) ? "" : $" {buyer.GovernmentBodyOwnerName}";
+                                            break;
+                                        case OwnerTypess.Group:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.GroupName) ? "" : $" {buyer.GroupName}";
+                                            break;
+                                    }
+                                }
+                                <text>@buyer?.FristName @middleNamess @buyer?.LastName</text>
+                            }
+
+                        </span>
+                        የ @localizer["PlateNumber"]:
+                        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(20% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @issuances?.FirstOrDefault(k => k.PlateNumberIssuanceId == k.PlateNumberIssuanceId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.FullPlateNumber
+                        </span> የጭነት ልክ
+                    </th>
+                </tr>
+                <tr>
+                    <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                        <!-- Prevents line breaks -->
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(18% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @{
+                                var inspection = inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                            }
+                            @if (inspection?.LoadSize == 0 || inspection == null)
+                            {
+                            }
+                            else
+                            {
+                                @inspection.LoadSize <span style="font-weight: normal; margin-left: 3px;">ሰው</span>
+                            }
+
+                            &nbsp;&nbsp;&nbsp;
+
+                            @if (inspection?.LoadAmount == 0 || inspection == null)
+                            {
+                            }
+                            else
+                            {
+                                <span style="font-weight: normal; margin-left: 15px;">@inspection.LoadAmount</span> <span style="font-weight: normal; margin-left: 3px;">
+                                    @((vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.UnitMeasurementId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.UnitPOfMeasurement
+                                        ?? "ኩንታል"))
+                                </span>
+                            }
+                        </span> የሆነ
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(15% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.VehicleTypeId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+                        </span> የዓመታው የቴክኒክ ምርመራን ምዝገባና ተለጣፊ ምልክት እስከ @{
+                            var annualInspection = annualInspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                        }
+
+                        @if (annualInspection != null && annualInspection.InspectionDate != null)
+                        {
+                            // Adding one year to the InspectionDate
+                            var inspectionDate = annualInspection.InspectionDate;
+                            var newDate = inspectionDate.AddYears(1);
+
+                            <u>@XAPI.EthiopicDateTime.GetEthiopicDate(newDate.Day, newDate.Month, newDate.Year)</u> 
+                           
+                        }
+                        ዓ/ም
+                    </th>
+                </tr>
+                
+
+
+                <tr>
+                    <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                        <!-- Prevents line breaks -->
+                        ያደረገው ተሽ/ ከ
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(40% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @{
+                                var Owner = owners?.FirstOrDefault(k => k.OwnerId == k.OwnerId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                                string middleName = "";
+                                if (Owner != null)
+                                {
+                                    switch (Owner.OwnerType)
+                                    {
+                                        case OwnerType.Individual:
+                                            middleName = string.IsNullOrWhiteSpace(Owner.MiddleName) ? "" : $" {Owner.MiddleName}";
+                                            break;
+                                        case OwnerType.Company:
+                                            middleName = string.IsNullOrWhiteSpace(Owner.OrganizationName) ? "" : $" {Owner.OrganizationName}";
+                                            break;
+                                        case OwnerType.Government:
+                                            middleName = string.IsNullOrWhiteSpace(Owner.GovernmentBodyOwnerName) ? "" : $" {Owner.GovernmentBodyOwnerName}";
+                                            break;
+                                        case OwnerType.Group:
+                                            middleName = string.IsNullOrWhiteSpace(Owner.GroupName) ? "" : $" {Owner.GroupName}";
+                                            break;
+                                    }
+                                }
+                            }
+                            <text>@Owner?.FristName @middleName @Owner?.LastName</text>
+                        </span>
+                        ላይ ገዝተው ውል እንዲፀድቅላቸው
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(15% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            <i><strong>@XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) ዓ/ም</strong></i>
+                        </span>
+                    </th>
+                </tr>
+                <tr>
+                    <th style="padding-right: 5px; white-space: nowrap; width: 80%;">
+                        <!-- Prevents line breaks -->
+                        በተፃፈ ማመልከቻ ጠይቀዋል። ስለሆነም ተሽከርካሪው ምንም ዓይነት እዳና እገዳ እንደሌለውና በጥያቂያቸው መሰረት   ኣስፈላጊውን ፎርማሊቲ ኣሟልተው ውል
+
+                    </th>
+
+                </tr>
+                <tr>
+                    <th style="padding-right: 5px; white-space: nowrap; width: 80%;">
+                        <!-- Prevents line breaks -->
+                        ቢፀድቅላቸው መ/ቤታችን የማይቃወም መሆኑ እንገልፃለን።
+
+                    </th>
+
+                </tr>
+                
+            </table>
+
+            <br />
+            <br />
+           
+            <!-- First table centered -->
+            <table style="width: 90%; margin-left: auto; margin-right: auto;">
+                <tr>
+                    <td style="text-align: center; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                        ከሰላምታ ጋር
+                    </td>
+                </tr>
+                <tr>
+                    <td style="text-align: center; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                        __________________________________
+                    </td>
+                </tr>
+            </table>
+
+            
+
+            <!-- Second table left-aligned -->
+            <table style="width: 90%; margin-left: 20px;">
+                <tr>
+                    <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                        <span style="font-size: 12px; font-weight: bold; text-decoration: underline;">ግልባጭ</span>
+                        <br />
+                        ለትሽ/ጉዳይ ዋ/ክፍል
+                    </td>
+                </tr>
+            </table>
+
+            <br />
+            
+            <br />
+            <br />
+          
+
+
+            <!-- Table 3: Owner Name -->
+            <table width="100%" style="text-align:center;margin:13px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+
+
+            </table>
+
+            
+            <hr />
+
+
+                <div style="text-align: right; width: 70%; margin: auto; font-size: 0.8em;">
+
+
+                    <table style="width: 70%; text-align: right;">
+                        <tr>
+                            <td>
+                                <strong>ቁጥር: </strong>
+                                <span style="border-bottom: 1px solid black; width: 20%; padding-bottom: 1px; display: inline-block; font-weight: bold;">
+                                    @Model.VehiclePriceEstimationId / @Model.VehicleRegistrationId
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width: 70%; text-align: right;">
+                        <tr>
+                            <td>
+                                <span style="border-bottom: 1px solid black; width: 20%; padding-bottom: 1px; display: inline-block; font-weight: bold;">
+
+                                    <i><strong>ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) </strong></i>
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <table style="width: 90%; margin-left: 20px;">
+                    <tr>
+                        <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">የትግራይ ኣስተዳደር</td>
+                    </tr>
+                </table>
+
+                <table style="width: 90%; margin-left: 20px;">
+                    <tr>
+                        <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">ለሰነድና ማረጋገጫ ምዝገባ ፅ/ቤት</td>
+                    </tr>
+                </table>
+
+                <table style="width: 90%; margin-left: 20px;">
+                    <tr>
+                        <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">ትግራይ</td>
+                    </tr>
+                </table>
+                <br />
+
+                <br />
+
+               
+
+                <!-- Table 1: Injunction Registered By -->
+                <table border="0" cellpadding="1" cellspacing="0" style="width: 100%; margin-left: 20px; font-size: 10px;">
+                    <tr>
+                        <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                            <!-- Prevents line breaks -->
+                            ኣቶ/ወ/ሮ/ወት:
+                        <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(30% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @if (Model.VehicleRegistrationId!=0)
+                            {
+                                // Display concatenated owner's name if BuyerFullName is empty
+                                var buyer = Model; // Use Model directly
+                                string middleNamess = "";
+
+                                if (buyer != null)
+                                {
+                                    switch (buyer.OwnerTypess) // Assuming Model has an OwnerTypess property
+                                    {
+                                        case OwnerTypess.Individual:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.MiddleName) ? "" : $" {buyer.MiddleName}";
+                                            break;
+                                        case OwnerTypess.Company:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.OrganizationName) ? "" : $" {buyer.OrganizationName}";
+                                            break;
+                                        case OwnerTypess.Government:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.GovernmentBodyOwnerName) ? "" : $" {buyer.GovernmentBodyOwnerName}";
+                                            break;
+                                        case OwnerTypess.Group:
+                                            middleNamess = string.IsNullOrWhiteSpace(buyer.GroupName) ? "" : $" {buyer.GroupName}";
+                                            break;
+                                    }
+                                }
+                                <text>@buyer?.FristName @middleNamess @buyer?.LastName</text>
+                            }
+
+                        </span>
+                            የ @localizer["PlateNumber"]:
+                            <span style="font-size: 12px; margin-left: 10px; font-weight: bold; display: inline-block; width: calc(20% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                @issuances?.FirstOrDefault(k => k.PlateNumberIssuanceId == k.PlateNumberIssuanceId && k.VehicleRegistrationId == Model.VehicleRegistrationId)?.FullPlateNumber
+                            </span> የጭነት ልክ
+                        </th>
+                    </tr>
+                    <tr>
+                        <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                            <!-- Prevents line breaks -->
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(18% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @{
+                                var inspectionss = inspections?.FirstOrDefault(k => k.VehicleInspectionId == k.VehicleInspectionId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                            }
+                            @if (inspectionss?.LoadSize == 0 || inspections == null)
+                            {
+                            }
+                            else
+                            {
+                                @inspectionss.LoadSize <span style="font-weight: normal; margin-left: 3px;">ሰው</span>
+                            }
+
+                            &nbsp;&nbsp;&nbsp;
+
+                            @if (inspectionss?.LoadAmount == 0 || inspectionss == null)
+                            {
+                            }
+                            else
+                            {
+                                <span style="font-weight: normal; margin-left: 15px;">@inspection.LoadAmount</span> <span style="font-weight: normal; margin-left: 3px;">
+                                    @((vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.UnitMeasurementId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.UnitPOfMeasurement
+                                        ?? "ኩንታል"))
+                                </span>
+                            }
+                        </span>
+                        የሆነ
+                            <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(15% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                @vehicleTypes?.FirstOrDefault(vm => inspections.Any(ins => ins.VehicleTypeId == vm.VehicleTypeId && ins.VehicleRegistrationId == Model.VehicleRegistrationId))?.LocalLanguageDescription
+                            </span> የዓመታው የቴክኒክ ምርመራን ምዝገባና ተለጣፊ ምልክት እስከ @{
+                                var annualInspectionss = annualInspections?.FirstOrDefault(k => k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                            }
+
+                            @if (annualInspectionss != null && annualInspectionss.InspectionDate != null)
+                            {
+                                // Adding one year to the InspectionDate
+                                var inspectionDate = annualInspectionss.InspectionDate;
+                                var newDate = inspectionDate.AddYears(1);
+
+                                <u>@XAPI.EthiopicDateTime.GetEthiopicDate(newDate.Day, newDate.Month, newDate.Year)</u>
+
+                            }
+                            ዓ/ም
+                        </th>
+                    </tr>
+
+
+
+                    <tr>
+                        <th style="padding-right: 5px; white-space: nowrap; width: 100%;">
+                            <!-- Prevents line breaks -->
+                            ያደረገው ተሽ/ ከ
+                            <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(40% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                @{
+                                    var Owners = owners?.FirstOrDefault(k => k.OwnerId == k.OwnerId && k.VehicleRegistrationId == Model.VehicleRegistrationId);
+                                    string middleNames = "";
+                                    if (Owner != null)
+                                    {
+                                        switch (Owners.OwnerType)
+                                        {
+                                            case OwnerType.Individual:
+                                                middleNames = string.IsNullOrWhiteSpace(Owners.MiddleName) ? "" : $" {Owners.MiddleName}";
+                                                break;
+                                            case OwnerType.Company:
+                                                middleNames = string.IsNullOrWhiteSpace(Owners.OrganizationName) ? "" : $" {Owners.OrganizationName}";
+                                                break;
+                                            case OwnerType.Government:
+                                                middleNames = string.IsNullOrWhiteSpace(Owners.GovernmentBodyOwnerName) ? "" : $" {Owners.GovernmentBodyOwnerName}";
+                                                break;
+                                            case OwnerType.Group:
+                                                middleNames = string.IsNullOrWhiteSpace(Owners.GroupName) ? "" : $" {Owners.GroupName}";
+                                                break;
+                                        }
+                                    }
+                                }
+                                <text>@Owners?.FristName @middleNames @Owners?.LastName</text>
+                            </span>
+                            ላይ ገዝተው ውል እንዲፀድቅላቸው
+                            <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(15% - 10px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                <i><strong>@XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year) ዓ/ም</strong></i>
+                            </span>
+                        </th>
+                    </tr>
+                    <tr>
+                        <th style="padding-right: 5px; white-space: nowrap; width: 80%;">
+                            <!-- Prevents line breaks -->
+                            በተፃፈ ማመልከቻ ጠይቀዋል። ስለሆነም ተሽከርካሪው ምንም ዓይነት እዳና እገዳ እንደሌለውና በጥያቂያቸው መሰረት   ኣስፈላጊውን ፎርማሊቲ ኣሟልተው ውል
+
+                        </th>
+
+                    </tr>
+                    <tr>
+                        <th style="padding-right: 5px; white-space: nowrap; width: 80%;">
+                            <!-- Prevents line breaks -->
+                            ቢፀድቅላቸው መ/ቤታችን የማይቃወም መሆኑ እንገልፃለን።
+
+                        </th>
+
+                    </tr>
+
+                </table>
+
+                <br />
+                <br />
+                
+                <!-- First table centered -->
+                <table style="width: 90%; margin-left: auto; margin-right: auto;">
+                    <tr>
+                        <td style="text-align: center; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                            ከሰላምታ ጋር
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: center; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                            __________________________________
+                        </td>
+                    </tr>
+                </table>
+
+                
+
+                <!-- Second table left-aligned -->
+                <table style="width: 90%; margin-left: 20px;">
+                    <tr>
+                        <td style="text-align: left; padding-bottom: 5px; font-weight: bold; font-size: 16px;">
+                            <span style="font-size: 12px; font-weight: bold; text-decoration: underline;">ግልባጭ</span>
+                            <br />
+                            ለትሽ/ጉዳይ ዋ/ክፍል
+                        </td>
+                    </tr>
+                </table>
+
+
+        </div>
+    }
+</page>
+
+<Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large"></Offcanvas>
+@code {
+    [Parameter]
+    public string? id { get; set; }
+
+    //private VehicleOwnershipCertificate Model { get; set; }
+    public VehiclePriceEstimation? Model { get; set; }
+
+    private List<VehicleRegistration>? registrations = new List<VehicleRegistration>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<VehicleType>? vehicleTypes = new List<VehicleType>();
+    private List<CompanyMade>? companyMades = new List<CompanyMade>();
+    private List<PlateNumberIssuance>? issuances = new List<PlateNumberIssuance>();
+    private List<Owner> owners = new List<Owner>();
+    private List<VehicleInspection>? inspections = new List<VehicleInspection>();
+    private List<Country>? country = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private string serverUrl = "";
+    //private AnnualInspection Model { get; set; }
+    private List<AnnualInspection>? annualInspections = new List<AnnualInspection>();
+
+    private List<PlateNumberIssuance>? issuancess = new List<PlateNumberIssuance>();
+    private List<InflationAdjustment> inflationAdjustments = new List<InflationAdjustment>();
+    private List<DepreciationAdjustment> depreciationAdjustments = new List<DepreciationAdjustment>();
+    private LetterHeader selectedHeader; // Store selected letter header
+    private int idString { get; set; }
+    private Offcanvas PaymentDetailOffCanvas = default!;
+    private VehicleInspection? Inspectionss = new VehicleInspection();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Assuming IdString is the string you want to parse
+        if (int.TryParse(id, out var parsedId)) // Attempt to parse IdString to an integer
+        {
+            await LoadEstimation(parsedId); // Call LoadEstimation with the parsed ID
+        }
+        else
+        {
+            Logger.LogError("Failed to parse ID from string: {IdString}", id);
+            // Handle the case where parsing fails
+        }
+
+        // Step 2: Check if Model is successfully loaded
+        if (Model != null)
+        {
+            // Step 3: Initiate dependent tasks that rely on Model
+            var initialTasks = new List<Task>
+        {
+            LoadVehicleRegistrations(),
+            LoadOwners(),
+            LoadVehicleTypes(),
+            LoadPlateNumber(),
+            LoadPlateNumbers(),
+            Loadservices(),
+            LoadCompanyMade(),
+            LoadInflantion(),
+            LoadDepression()
+        };
+
+            // Execute the initial tasks in parallel
+            await Task.WhenAll(initialTasks);
+
+            // Step 4: Load additional dependent data
+            var dependentTasks = new List<Task>
+        {
+            LoadWeredas(),
+            LoadInspections(),
+            LoadCountryMade(),
+            LoadCountries(),
+            LoadRegions(),
+            LoadZones(),
+           LoadAnnualInspections(),
+
+            Loadheader()
+            // Add other dependent tasks here
+        };
+
+            await Task.WhenAll(dependentTasks);
+        }
+        else
+        {
+            // Log an error or handle the null Model scenario appropriately
+            Logger.LogError("Model is null. Skipping dependent data loading.");
+        }
+    }
+
+    private async Task LoadEstimation(int id) // Ensure you pass the ID to this method
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        // Correct the URL to match the API endpoint
+        var requestUrl = $"{baseUrl}VehiclePrice-Estimation/{id}";
+        Logger.LogInformation("Requesting VehiclePriceEstimation from: {RequestUrl}", requestUrl);
+        var response = await Http.GetAsync(requestUrl);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehiclePriceEstimation>>();
+            Model = detailResponse?.Data;
+
+            if (Model != null)
+            {
+                Logger.LogInformation("VehiclePriceEstimation loaded successfully for ID: {Id}", id);
+            }
+            else
+            {
+                Logger.LogWarning("VehiclePriceEstimation response data is null for ID: {Id}", id);
+            }
+        }
+        else
+        {
+            var errorResponse = await response.Content.ReadAsStringAsync();
+            Logger.LogError("Failed to fetch VehiclePriceEstimation. Status code: {StatusCode}, Response: {ErrorResponse}",
+                (int)response.StatusCode, errorResponse);
+        }
+    }
+
+    private async Task LoadAnnualInspections()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Annual_Inspection/list");
+
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                annualInspections = await response.Content.ReadFromJsonAsync<List<AnnualInspection>>();
+            }
+        }
+
+       
+    }
+
+    private async Task LoadInflantion()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        var response = await Http.GetAsync(baseUrl + "Inflation-Adjustment/list");
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                inflationAdjustments = await response.Content.ReadFromJsonAsync<List<InflationAdjustment>>();
+            }
+        }
+    }
+    private async Task LoadDepression()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.GetAsync(baseUrl + "Depreciation-Adjustment/list");
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                depreciationAdjustments = await response.Content.ReadFromJsonAsync<List<DepreciationAdjustment>>();
+            }
+        }
+    }
+    // private async Task LoadOwnershipCertificateDetail()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync($"{baseUrl}VehicleOwnership-Certificate/{id}");
+
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleOwnershipCertificate>>();
+    //         Model = detailResponse?.Data;
+    //     }
+    //     else
+    //     {
+    //         Logger.LogError("Failed to fetch vehicle ownership certificate details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+    //             (int)response.StatusCode, response.ReasonPhrase);
+
+    //         // You can handle error notification or logging here
+    //     }
+    // }
+    private async Task Loadservices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+            }
+        }
+    }
+
+    private async Task LoadVehicleRegistrations()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Registration/list-by-id/{Model?.VehicleRegistrationId}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            try
+            {
+                var vehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+
+                if (vehicleRegistrations != null)
+                {
+                    registrations.AddRange(vehicleRegistrations);
+                    foreach (var registration in vehicleRegistrations)
+                    {
+                        Logger.LogInformation($"Registration found: {registration.VehicleRegistrationId}, OldPlateNumber: {registration.OldPlateNumber}");
+                    }
+                }
+                else
+                {
+                    Logger.LogWarning("No Vehicle Registrations found for the given ID.");
+                }
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogError("Deserialization Error: {Message}", ex.Message);
+                var jsonResponse = await response.Content.ReadAsStringAsync();
+                Logger.LogError("API Response: {JsonResponse}", jsonResponse);
+            }
+        }
+        else
+        {
+            var errorResponse = await response.Content.ReadAsStringAsync();
+            Logger.LogError("Failed to load Vehicle Registrations. Status: {StatusCode}, Response: {ErrorResponse}", response.StatusCode, errorResponse);
+        }
+    }
+
+    private async Task LoadCountryMade()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country-Made/list");
+
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+        }
+    }
+    private async Task LoadCompanyMade()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Company-Made/list");
+
+        if (response.IsSuccessStatusCode)
+        {
+            companyMades = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+        }
+    }
+
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            country = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+
+
+    private async Task LoadRegions()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Region/list");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Zone/list");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+    private async Task LoadWeredas()
+    {
+        if (Model == null)
+        {
+            Logger.LogError("Cannot load Weredas because Model is null.");
+            return;
+        }
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Wereda/list/{Model.ZoneId}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+        }
+        else
+        {
+            Logger.LogError("Failed to load Weredas. Status: {StatusCode}, Reason: {ReasonPhrase}", response.StatusCode, response.ReasonPhrase);
+        }
+    }
+
+
+    private async Task LoadOwners()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var requestUrl = $"{baseUrl}Owner/current-owner/{Model?.VehicleRegistrationId}";
+        Logger.LogInformation("Requesting Owner data from: {RequestUrl}", requestUrl);
+
+        var response = await Http.GetAsync(requestUrl);
+        var jsonResponse = await response.Content.ReadAsStringAsync();
+        Logger.LogInformation("Owner API Response: {JsonResponse}", jsonResponse);
+
+        if (response.IsSuccessStatusCode)
+        {
+            if (string.IsNullOrWhiteSpace(jsonResponse))
+            {
+                Logger.LogWarning("Owner API returned an empty response.");
+                return;
+            }
+
+            try
+            {
+                var owner = JsonSerializer.Deserialize<Owner>(jsonResponse, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    });
+
+                if (owner != null)
+                {
+                    owners.Add(owner);
+                    Logger.LogInformation($"Owner fetched: {owner.OwnerId}, Photo: {owner.OwnerPhoto}");
+                }
+                else
+                {
+                    Logger.LogWarning("Deserialized Owner is null.");
+                }
+            }
+            catch (JsonException ex)
+            {
+                Logger.LogError("Error deserializing Owner: {Message}", ex.Message);
+            }
+        }
+        else
+        {
+            Logger.LogError($"Failed to fetch owner details. Status code: {response.StatusCode}, Response: {jsonResponse}");
+        }
+    }
+
+
+    private async Task LoadVehicleTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            vehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+
+    private async Task LoadPlateNumber()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var apiUrl = $"{baseUrl}PlateNumber-Issuance/current-Plate/{Model!.VehicleRegistrationId}";
+        Logger.LogInformation("Requesting plate information from: {ApiUrl}", apiUrl);
+
+        try
+        {
+            var response = await Http.GetAsync(apiUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response
+
+                if (string.IsNullOrWhiteSpace(jsonResponse))
+                {
+                    Logger.LogWarning("The API returned an empty response. No data to deserialize.");
+                    return;
+                }
+
+                try
+                {
+                    // Deserialize the response into a PlateNumberIssuance object
+                    var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+                    if (plate != null)
+                    {
+                        issuances.Add(plate); // Add the returned plate to the list
+                        Logger.LogInformation($"Plate information found: {plate.PlateNumberIssuanceId}, Full Plate Number: {plate.FullPlateNumber}");
+                    }
+                    else
+                    {
+                        Logger.LogWarning("No plate information found in the response.");
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    Logger.LogError("Deserialization Error: {Message}", ex.Message);
+                    Logger.LogError("Raw API Response: {JsonResponse}", jsonResponse);
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                Logger.LogWarning("No plate information found for VehicleRegistrationId: {VehicleRegistrationId}. Endpoint returned 404.", Model?.VehicleRegistrationId);
+            }
+            else
+            {
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+                Logger.LogError("Failed to load plate numbers. Status: {StatusCode}, Response: {JsonResponse}", response.StatusCode, jsonResponse);
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Logger.LogError("HTTP Request Error: {Message}", httpEx.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("An unexpected error occurred: {Message}", ex.Message);
+        }
+    }
+    private async Task LoadPlateNumbers()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var apiUrl = $"{baseUrl}PlateNumber-Issuance/Old-Plate/{Model!.VehicleRegistrationId}";
+        Logger.LogInformation("Requesting plate information from: {ApiUrl}", apiUrl);
+
+        try
+        {
+            var response = await Http.GetAsync(apiUrl);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response
+
+                if (string.IsNullOrWhiteSpace(jsonResponse))
+                {
+                    Logger.LogWarning("The API returned an empty response. No data to deserialize.");
+                    return;
+                }
+
+                try
+                {
+                    // Deserialize the response into a PlateNumberIssuance object
+                    var plate = await response.Content.ReadFromJsonAsync<PlateNumberIssuance>();
+
+                    if (plate != null)
+                    {
+                        issuancess.Add(plate); // Add the returned plate to the list
+                        Logger.LogInformation($"Plate information found: {plate.PlateNumberIssuanceId}, Full Plate Number: {plate.FullPlateNumber}");
+                    }
+                    else
+                    {
+                        Logger.LogWarning("No plate information found in the response.");
+                    }
+                }
+                catch (JsonException ex)
+                {
+                    Logger.LogError("Deserialization Error: {Message}", ex.Message);
+                    Logger.LogError("Raw API Response: {JsonResponse}", jsonResponse);
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                Logger.LogWarning("No plate information found for VehicleRegistrationId: {VehicleRegistrationId}. Endpoint returned 404.", Model?.VehicleRegistrationId);
+            }
+            else
+            {
+                var jsonResponse = await response.Content.ReadAsStringAsync(); // Read the raw response for error details
+                Logger.LogError("Failed to load plate numbers. Status: {StatusCode}, Response: {JsonResponse}", response.StatusCode, jsonResponse);
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Logger.LogError("HTTP Request Error: {Message}", httpEx.Message);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("An unexpected error occurred: {Message}", ex.Message);
+        }
+    }
+
+
+    private async Task LoadInspections()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        var inspectionResponse = await Http.GetAsync($"{baseUrl}Vehicle-Inspection/current-vehicle/{Model.VehicleRegistrationId}");
+        Logger.LogInformation($"Inspection API Response Status: {inspectionResponse.StatusCode}");
+
+        if (inspectionResponse.IsSuccessStatusCode && inspectionResponse.Content != null)
+        {
+            Inspectionss = await inspectionResponse.Content.ReadFromJsonAsync<VehicleInspection>();
+            Logger.LogInformation($"InspectionData retrieved: {@Inspectionss}");
+
+            if (Inspectionss != null)
+            {
+                // Add Inspectionss as a single item to the Inspections list
+                inspections.Add(Inspectionss);
+            }
+        }
+    }
+
+    private async Task Loadheader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            selectedHeader = detailResponse;
+
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+
+        }
+    }
+    private void Back()
+    {
+        NavManager.NavigateTo("/VMS/vehiclePrice-Estimations");
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+    string VehicleRegistrationIdGenerate(int Id)
+    {
+        return 'V' + Id.ToString().PadLeft(5, '0');
+    }
+    private async Task ShowPayments()
+    {
+        var parameters = new Dictionary<string, object>();
+        parameters.Add("PaymentCategory", PaymentCategory.Vehicle);
+        parameters.Add("SourceId", Model?.VehicleRegistrationId?.ToString() ?? string.Empty);
+        await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "Vehicle Payment History", parameters: parameters);
+    }
+}

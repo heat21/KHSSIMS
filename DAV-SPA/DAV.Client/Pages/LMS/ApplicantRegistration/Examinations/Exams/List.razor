@@ -1,0 +1,326 @@
+﻿@page "/lms/applicant-registration/examinations/exams"
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using System.Globalization
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using System.Text.Json
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>@localizer["Exam"]</PageTitle>
+
+<div class="d-flex justify-content-between">
+    <h5>@localizer["Exam"]</h5>
+</div>
+
+<div class="search-box d-flex align-items-center flex-wrap" style="width: 100%; max-width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="ApplicantId">@localizer["RegistrationNumber"]</option>
+        <option value="ExamDate">@localizer["Exam"] @localizer["Date"]</option>
+    </select>
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control me-2" style="flex-grow: 1;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+        <button class="btn btn-primary" @onclick="Search">Search</button>
+    </div>
+</div>
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>@localizer["Loading..."]</em></p>
+}
+else
+{
+    <div class="card" style="overflow:scroll">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => ApplicantIdGenerate(c.ApplicantId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.FullNames)" Sortable="true" Title="@localizer["FullName"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetLicenseTypeName(c.LicenseTypeId))" Title="@localizer["Type"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetExamPlaceName(c.ExamPlaceId))" Sortable="true" Title="@localizer["Place"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamStatus)" Sortable="true" Title="@localizer["Status"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamDate.ToString("yyyy-MM-dd"))" Sortable="true" Title="@localizer["Date"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamStartingTime)" Sortable="true" Title="@localizer["StartingTime"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamEndingTime)" Sortable="true" Title="@localizer["EndingTime"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.Score)" Sortable="true" Title="@localizer["Score"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ThoeryExamType)" Sortable="true" Title="@localizer["Type"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.ExamDuration)" Sortable="true" Title="@localizer["Duration"]" Class="main-info-col" />
+            <TemplateColumn>
+                <div class="d-flex">
+                    <button @onclick="@(() => Print(context))" class="btn btn-link"><i class="fa fa-print"></i></button>
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<Exam> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    int? scoreFilter { get; set; } = null;
+    private List<Exam>? apiItemResponse;
+    private List<ExamPLace>? examPlaces = new();
+    private List<LicenseType>? licenseTypes = new();
+    private List<Applicant>? applicants = new();
+    private DateTime? inspectionDateFilter;
+    private int? ApplicantId;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "ApplicantId";
+
+    private IQueryable<Exam>? FilteredItems =>
+      apiItemResponse?.Where(x =>
+          string.IsNullOrWhiteSpace(nameFilter)
+              ? true
+              : selectedSearchAttribute == "ExamDate"
+                  ? x.ExamDate.Date == inspectionDateFilter?.Date
+                  : GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.OrdinalIgnoreCase) ?? false
+      ).AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        examPlaces = await Http.GetFromJsonAsync<List<ExamPLace>>(baseUrl + "exam-place/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+    }
+
+    void Edit(Exam p) =>
+        NavManager.NavigateTo($"/lms/applicant-registration/examinations/exams/edit/{p.ExamId}");
+
+    void Print(Exam p) =>
+        NavManager.NavigateTo($"/lms/applicant-registration/examinations/exam/exam-result-list/print/{p.ExamId}");
+
+    async Task Delete(Exam p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.Score}?");
+        if (!confirmed) return;
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.DeleteAsync(baseUrl + $"exam?id={p.ExamId}");
+
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+            return;
+        }
+
+        var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage?.Message ?? "Deleted successfully",
+            });
+
+        await LoadDefaultData();
+    }
+
+    private async Task Search()
+    {
+        var searchDto = new ExamResultSearchDto();
+        inspectionDateFilter = null;
+        ApplicantId = null;
+
+        if (!string.IsNullOrEmpty(selectedSearchAttribute))
+        {
+            switch (selectedSearchAttribute)
+            {
+                case "ApplicantId":
+                    if (int.TryParse(nameFilter, out var regId))
+                    {
+                        searchDto.ApplicantId = regId;
+                        ApplicantId = regId;
+                    }
+                    break;
+
+                case "ExamDate":
+                    if (!string.IsNullOrWhiteSpace(nameFilter))
+                    {
+                        // Accept formats including full precision with 7 fractional second digits
+                        string[] acceptedFormats = new[]
+                        {
+            "yyyy-MM-dd HH:mm:ss.fffffff",  // for "2024-08-19 00:00:00.0000000"
+            "yyyy-MM-dd HH:mm:ss",          // standard datetime
+            "yyyy-MM-ddTHH:mm:ss",          // HTML datetime-local format
+            "yyyy-MM-ddTHH:mm",             // another HTML datetime-local format
+            "yyyy-MM-dd"                    // fallback to just date
+        };
+
+                        if (DateTime.TryParseExact(nameFilter, acceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDateTime))
+                        {
+                            inspectionDateFilter = parsedDateTime;
+                            searchDto.ExamDate = parsedDateTime;
+                        }
+                        else
+                        {
+                            ToastService.Notify(new ToastMessage
+                                {
+                                    Type = ToastType.Warning,
+                                    Title = "Invalid DateTime",
+                                    Message = "Please use a valid format like 'YYYY-MM-DD HH:mm:ss.fffffff'"
+                                });
+                            return;
+                        }
+                    }
+                    break;
+
+
+            }
+        }
+
+        await LoadData(searchDto);
+    }
+
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<Exam>>(baseUrl + "exam/defaultList");
+    }
+    private async Task LoadData(ExamResultSearchDto searchDto)
+    {
+        try
+        {
+            var queryString = new QueryStringBuilder(searchDto).ToString();
+            var baseUrl = Configuration["BaseApiUrl"];
+            var fullUrl = $"{baseUrl}exam/searchApplicant{queryString}";
+
+            // Get API response with proper typing
+            var response = await Http.GetFromJsonAsync<ApiResponse<List<Exam>>>(fullUrl);
+
+            if (response?.Success == true)
+            {
+                apiItemResponse = response.Data ?? new List<Exam>();
+
+                if (!apiItemResponse.Any())
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Info,
+                            Title = "No Results",
+                            Message = response.Message ?? "No records found matching your criteria"
+                        });
+                }
+            }
+            else
+            {
+                apiItemResponse = new List<Exam>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "Search Result",
+                        Message = response?.Message ?? "Invalid response from server"
+                    });
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.Error.WriteLine($"Request failed: {ex.Message}");
+            apiItemResponse = new List<Exam>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Network Error",
+                    Message = $"Failed to fetch data: {ex.Message}"
+                });
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"General error: {ex}");
+            apiItemResponse = new List<Exam>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"An unexpected error occurred: {ex.Message}"
+                });
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    public class QueryStringBuilder
+    {
+        private readonly ExamResultSearchDto _searchDto;
+        public QueryStringBuilder(ExamResultSearchDto searchDto) => _searchDto = searchDto;
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            if (_searchDto.ApplicantId.HasValue)
+                queryParams.Add($"ApplicantId={_searchDto.ApplicantId.Value}");
+
+            if (_searchDto.ExamDate.HasValue)
+                queryParams.Add($"ExamDate={_searchDto.ExamDate.Value:yyyy-MM-dd}");
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+    // Add this class to your shared models
+    public class ApiResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
+    }
+
+    private object? GetPropertyValue(object obj, string propertyName)
+    {
+        return obj.GetType().GetProperty(propertyName)?.GetValue(obj, null);
+    }
+
+
+
+    // private object? GetPropertyValue(Exam exam, string propertyName)
+    // {
+    //     if (propertyName == "ApplicantId")
+    //     {
+    //         return ApplicantIdGenerate(exam.ApplicantId);
+    //     }
+    //     var property = typeof(Exam).GetProperty(propertyName);
+    //     return property?.GetValue(exam);
+    // }
+
+    // string ApplicantIdGenerate(int Id)
+    // {
+    //     var registrationNumber = applicants?.FirstOrDefault(i => i.ApplicantId == Id);
+    //     return registrationNumber != null ? 'A' + Id.ToString().PadLeft(6, '0') : "Unknown";
+    // }
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+    private string GetApplicantName(int applicantId)
+    {
+        var applicant = applicants?.FirstOrDefault(a => a.ApplicantId == applicantId);
+        return applicant != null ? $"{applicant.FirstName} {applicant.MiddleName} {applicant.LastName}" : " ";
+    }
+
+    private string GetExamPlaceName(int examplaceId)
+    {
+        var examPlace = examPlaces?.FirstOrDefault(i => i.ExamPlaceId == examplaceId);
+        return examPlace?.Place ?? "Unknown";
+    }
+    private string GetLicenseTypeName(int licenseTypeId)
+    {
+        var licenseType = licenseTypes?.FirstOrDefault(i => i.LicenseTypeId == licenseTypeId);
+        return licenseType?.Name ?? "Unknown";
+    }
+}

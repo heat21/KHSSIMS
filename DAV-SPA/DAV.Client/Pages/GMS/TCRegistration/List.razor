@@ -1,0 +1,254 @@
+﻿@page "/gms/tc_registration"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.GMS
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle> Driver Training Center </PageTitle>
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+    <a href="/TrainingCenter/AnnualInspection/report" class="btn btn-primary"><span class="fa fa-file-pdf"></span> Report</a>
+
+    <h5>@localizer["TCRegistration"] </h5>
+    <a href="/gms/tc_registration/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br />
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="TrainingCenterName">@localizer["InstitutionName"]</option>
+        <option value="LocalLanguageTrainingCenterName">@localizer["LocalName"]</option>
+        <option value="PhoneNumber1">@localizer["PhoneNumber"]</option>
+        <option value="Website">Website</option>
+    </select>
+    <i class="fa fa-search me-2"></i>   
+    <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+</div>
+
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => c.TrainingCenterName)" Sortable="true" Title="@localizer["InstitutionName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.LocalLanguageTrainingCenterName)" Sortable="true" Title="@localizer["LocalName"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.PhoneNumber1)" Sortable="true" Title="@localizer["PhoneNumber"]" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.AllowedLicenseType)" Sortable="true" Title="@localizer["License"]" Class="main-info-col" />
+        <TemplateColumn>
+            <div class="btn-group position-relative">
+                <button class="btn btn-primary" @onclick='() => 
+                    Print(context, GetCurrentLanguage(context))'>
+                    <i class="fa fa-print"></i> @GetLanguageSymbol(context)
+                </button>
+                <button class="btn btn-primary dropdown-toggle dropdown-toggle-split"
+                        @onclick='() => ToggleDropdown(context)'
+                        aria-expanded="@IsDropdownOpen(context)">
+                    <span class="sr-only">Toggle dropdown</span>
+                </button>
+
+                @if (IsDropdownOpen(context))
+                {
+                    <div class="dropdown-menu show position-absolute" style="z-index: 1000;">
+                        <button class="dropdown-item" @onclick='() => SetLanguage(context, "am")'>ኣማ</button>
+                        <button class="dropdown-item" @onclick='() => SetLanguage(context, "tg")'>ትግ</button>
+                    </div>
+                }
+            </div>
+            <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+            <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info"></i></button>
+@*             <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@            <button @onclick="@(() => ShowDetail(context))" title="Detail" class="btn btn-link"><i class="fa fa-bars"></i>ሕድሳት</button>
+
+        </TemplateColumn>
+    </QuickGrid>
+    <Paginator State="@pagination" />
+    <Offcanvas @ref="DetailOffCanvas" Title="Actions" OnHidden="OnDetailHidden" Size="OffcanvasSize.Regular">
+
+    </Offcanvas>
+}
+
+@code {
+    QuickGrid<TrainingCenterRegistration> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<TrainingCenterRegistration>? apiItemResponse;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "TrainingCenterName";
+    private Offcanvas DetailOffCanvas = default!;
+    private TrainingCenterRegistration? currentInspection;
+    private string? loggedInUserName;
+    private void OnDetailHidden()
+    {
+        // Optional: Reset currentInspection or handle the event when the offcanvas is hidden.
+        currentInspection = null;
+    }
+    IQueryable<TrainingCenterRegistration>? FilteredItems =>
+       apiItemResponse?
+       .Where(x => IsNotEmpty(x) &&
+               (GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? false))
+       .AsQueryable()
+       .OrderByDescending(x => x.CreatedDate);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+        StateHasChanged();
+    }
+    private bool showDropdown = false;
+    private string currentLanguage = "am"; // Default to Amharic
+
+    private void ToggleDropdown()
+    {
+        showDropdown = !showDropdown;
+    }
+
+    private void SetLanguage(string lang)
+    {
+        currentLanguage = lang;
+        showDropdown = false;
+        StateHasChanged();
+    }
+    private Dictionary<int, bool> dropdownStates = new();
+    private Dictionary<int, string> languageStates = new();
+
+    // Modified methods to handle per-row state
+    private void ToggleDropdown(TrainingCenterRegistration item)
+    {
+        var id = item.TrainingCenterRegistrationId;
+        dropdownStates[id] = !dropdownStates.GetValueOrDefault(id, false);
+    }
+
+    private void SetLanguage(TrainingCenterRegistration item, string lang)
+    {
+        var id = item.TrainingCenterRegistrationId;
+        languageStates[id] = lang;
+        dropdownStates[id] = false;
+    }
+    private string GetLanguageSymbol()
+    {
+        return currentLanguage == "am" ? "ኣማ" : "ትግ";
+    }
+
+    private string GetLanguageSymbol(TrainingCenterRegistration item)
+    {
+        var id = item.TrainingCenterRegistrationId;
+        return languageStates.GetValueOrDefault(id, "am") == "am" ? "ኣማ" : "ትግ";
+    }
+    private string GetCurrentLanguage(TrainingCenterRegistration item)
+    {
+        var id = item.TrainingCenterRegistrationId;
+        return languageStates.GetValueOrDefault(id, "am"); // Default to Amharic
+    }
+    private bool IsDropdownOpen(TrainingCenterRegistration item)
+    {
+        var id = item.TrainingCenterRegistrationId;
+        return dropdownStates.GetValueOrDefault(id, false);
+    }
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        try
+        {
+            var response = await Http.GetAsync(baseUrl + "Training_center_Registration/list");
+            if (response.IsSuccessStatusCode)
+            {
+                apiItemResponse = await response.Content.ReadFromJsonAsync<List<TrainingCenterRegistration>>();
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to load data from the API."
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"An error occurred: {ex.Message}"
+                });
+        }
+    }
+
+    void Edit(TrainingCenterRegistration p)
+    {
+        NavManager.NavigateTo($"/gms/tc_registration/edit/{p.TrainingCenterRegistrationId}");
+    }
+
+    void Detail(TrainingCenterRegistration p)
+    {
+        NavManager.NavigateTo($"/gms/tc_registration/detail/{p.TrainingCenterRegistrationId}");
+    }
+    
+    private async Task ShowDetail(TrainingCenterRegistration inspection)
+    {
+        currentInspection = inspection;
+        var parameters = new Dictionary<string, object>();
+        parameters.Add("Inspection", inspection);
+        await DetailOffCanvas.ShowAsync<InspectionDetailComponent>(title: "ዓመታዊ ሕድሳት/Annual Inspection", parameters: parameters);
+    }
+    async Task Delete(TrainingCenterRegistration p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.TrainingCenterName}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Training_center_Registration?id={p.TrainingCenterRegistrationId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await LoadData(); // Refresh the list after deletion
+        }
+    }
+    private void Print(TrainingCenterRegistration item, string language)
+    {
+        var route = language == "am"
+            ? $"GMS/PrintofTrainingCenter1/{item.TrainingCenterRegistrationId}"
+            : $"GMS/PrintofTrainingCenter/{item.TrainingCenterRegistrationId}";
+        NavManager.NavigateTo(route);
+    }
+   
+
+    private bool IsNotEmpty(TrainingCenterRegistration institution)
+    {
+        return !string.IsNullOrEmpty(institution.TrainingCenterName) &&
+               !string.IsNullOrEmpty(institution.LocalLanguageTrainingCenterName);
+    }
+
+    private object? GetPropertyValue(TrainingCenterRegistration institution, string propertyName)
+    {
+        var property = typeof(TrainingCenterRegistration).GetProperty(propertyName);
+        return property?.GetValue(institution);
+    }
+}

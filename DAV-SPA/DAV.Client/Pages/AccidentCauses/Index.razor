@@ -1,0 +1,50 @@
+﻿@page "/setting/accident-causes"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@using global::Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+
+<PageTitle>Accident Causes</PageTitle>
+<h4>Accident Causes</h4>
+
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="card">
+		<QuickGrid Items="FilteredItems" Pagination="@pagination">
+			@* <PropertyColumn Property="@(p => p.AccidentCauseId)" Sortable="true" Title="ID" /> *@
+			<PropertyColumn Property="@(c => c.AccidentCauseName)" Sortable="true" Title="Cause" Class="main-info-col">
+				<ColumnOptions>
+					<div class="search-box">
+						<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+					</div>
+				</ColumnOptions>
+			</PropertyColumn>
+		</QuickGrid>
+	</div>
+	<Paginator State="@pagination" />
+}
+
+
+@code {
+	private List<AccidentCause>? apiItemResponse;
+
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	string nameFilter = string.Empty;
+
+	IQueryable<AccidentCause>? FilteredItems =>
+	apiItemResponse?
+	.Where(x => x.AccidentCauseName.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase))
+	.AsQueryable();
+
+	protected override async Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		apiItemResponse = await Http.GetFromJsonAsync<List<AccidentCause>>(baseUrl + "accident-causes/list");
+	}
+}

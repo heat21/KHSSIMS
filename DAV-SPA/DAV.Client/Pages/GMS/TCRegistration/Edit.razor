@@ -1,0 +1,399 @@
+﻿@page "/gms/tc_registration/edit/{Id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.Settings
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+
+<h5>Training Center Editing</h5>
+<hr />
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">@localizer["InstitutionName"]:</label>
+            <InputText @bind-Value="Model!.TrainingCenterName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.TrainingCenterName)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">@localizer["LocalName"]:</label>
+            <InputText @bind-Value="Model!.LocalLanguageTrainingCenterName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageTrainingCenterName)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">@localizer["POBox"]:</label>
+            <InputText @bind-Value="Model!.POBox" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.POBox)" />
+        </div>
+    </div>
+    <br />
+
+       <div class="row">
+
+    <div class="col-md-4">
+        <label class="form-label">@localizer["Email"]:</label>
+        <InputText @bind-Value="Model!.EmailAddress" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.EmailAddress)" />
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">@localizer["PhoneNumber"]:</label>
+        <InputText @bind-Value="Model!.PhoneNumber1" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.PhoneNumber1)" />
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Secondary @localizer["PhoneNumber"]:</label>
+        <InputText @bind-Value="Model!.SecondaryPhoneNumber" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.SecondaryPhoneNumber)" />
+    </div>
+    </div>
+    <br />
+
+    <div class="row">
+      
+        <div class="col-md-4">
+            <label class="form-label">@localizer["Fax"]:</label>
+            <InputText @bind-Value="Model!.Fax" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Fax)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">@localizer["BrandName"]:</label>
+            <InputText @bind-Value="Model!.BrandName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.BrandName)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">@localizer["ManPower"]/result form 100:</label>
+            <InputNumber @bind-Value="Model!.ManPower" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ManPower)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+     
+        <div class="col-md-4">
+            <label class="form-label">@localizer["Material"]/result form 100:</label>
+            <InputNumber @bind-Value="Model!.Material" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Material)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">@localizer["AreaofWork"]/result form 100:</label>
+            <InputNumber @bind-Value="Model!.AreaOfWork" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.AreaOfWork)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Licence Issued:</label>
+            <InputText @bind-Value="Model!.AllowedLicenseType" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.AllowedLicenseType)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+
+      
+        <div class="col-md-4">
+            <label class="form-label">@localizer["TinNo"]:</label>
+            <InputText @bind-Value="Model!.TinNo" class="form-control" placeholder="Enter Tin Number" />
+            <ValidationMessage For="@(() => Model.TinNo)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">@localizer["Remark"]:</label>
+            <InputText @bind-Value="Model!.Remark" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Remark)" />
+        </div>
+
+   
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Country"]:</label>
+                <select @onchange="OnCountryChangeAsync" class="form-select me-2">
+                    <option value="">Select Country</option>
+                    @foreach (var country in countries!)
+                    {
+                        <option value="@country.CountryId" selected="@(country.CountryId == Model.CountryId)">@country.CountryLocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+    <br />
+
+    <div class="row">
+
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Region"]:</label>
+                    <select @onchange="OnRegionChangeAsync" class="form-select me-2">
+                        <option value="">Select Region</option>
+                        @foreach (var region in regions)
+                        {
+                            <option value="@region.RegionId" selected="@(region.RegionId == Model.RegionId)">@region.LocalLanguageDescription</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Zone"]:</label>
+                <select @onchange="OnZoneChangeAsync" class="form-select me-2">
+                    <option value="">Select Zone</option>
+                    @foreach (var zone in zones)
+                    {
+                        <option value="@zone.ZoneId" selected="@(zone.ZoneId == Model.ZoneId)">@zone.LocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Wereda"]:</label>
+                <select @onchange="OnWeredaChangeAsync" class="form-select me-2">
+                    <option value="">Select Wereda</option>
+                    @foreach (var wereda in weredas)
+                    {
+                        <option value="@wereda.WeredaId" selected="@(wereda.WeredaId == Model.WeredaId)">@wereda.LocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+        </div>
+        <br />
+
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["Kebele"]:</label>
+            <InputText @bind-Value="Model!.KebeleName" class="form-control" placeholder="Enter Kebele" />
+            <ValidationMessage For="@(() => Model.KebeleName)" />
+        </div>
+        @*  <div class="form-group col-md-3">
+            <label class="form-label">Kebele:</label>
+            <select @bind="Model!.KebeleId" class="form-control">
+            <option value="">Select Kebele</option>
+            @foreach (var kebele in kebeles)
+            {
+            <option value="@kebele.KebeleId">@kebele.Description</option>
+            }
+            </select>
+            <ValidationMessage For="@(() => Model.KebeleId)" />
+            </div> *@
+   
+    <br />
+
+    <br />
+
+
+
+    <div class="form-group">
+        <a href="/gms/tc_registration" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> @localizer["Cancel"]
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> @localizer["Save"]
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    private TrainingCenterRegistration? Model { get; set; }
+
+    private List<Country>? countries = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+   // private List<InspectionInstitutionRegistration>? Institutions = new List<InspectionInstitutionRegistration>();
+    AuthenticationState authState = default!;
+    string? userName = string.Empty;
+  
+
+    protected override async Task OnInitializedAsync()
+    {
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        Model ??= new TrainingCenterRegistration
+            {
+                TrainingCenterName = string.Empty,
+                LocalLanguageTrainingCenterName = string.Empty,
+                ManPower = 0,
+                Material = 0,
+                AllowedLicenseType = string.Empty,
+                EmailAddress = string.Empty,
+                PhoneNumber1 = string.Empty,
+                ModifiedDate = DateTime.Today,
+                ModifiedBy = userName,
+                InspectionDate = DateTime.Now,
+            };
+
+        // Fetch existing data first
+        var response = await Http.GetAsync(baseUrl + $"Training_center_Registration/{Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<TrainingCenterRegistration>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        // Load dropdown data AFTER fetching the model
+        await LoadData(); // Load countries
+        await LoadRegions(Model.CountryId); // Load regions for the fetched CountryId
+        await LoadZones(Model.RegionId);    // Load zones for the fetched RegionId
+        await LoadWeredas(Model.ZoneId);    // Load weredas for the fetched ZoneId
+    }
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+
+        using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+            }
+        }
+    }
+
+
+    private async Task LoadRegions(int countryId)
+    {
+        if (countryId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Region/list/{countryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones(int regionId)
+    {
+        if (regionId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Zone/list/{regionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+    private async Task LoadWeredas(int zoneId)
+    {
+        if (zoneId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Wereda/list/{zoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+    }
+    private async Task OnCountryChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null)
+        {
+            Model!.CountryId = int.Parse(e.Value.ToString());
+            await LoadRegions(Model.CountryId);
+            zones.Clear();
+            weredas.Clear();
+            kebeles.Clear();
+        }
+        else
+        {
+            Model!.CountryId = 0;
+        }
+    }
+
+    private async Task OnRegionChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null)
+        {
+            Model!.RegionId = int.Parse(e.Value.ToString());
+            await LoadZones(Model.RegionId);
+            weredas.Clear();
+            kebeles.Clear();
+        }
+        else
+        {
+            Model!.RegionId = 0;
+        }
+    }
+
+    private async Task OnZoneChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null)
+        {
+            Model!.ZoneId = int.Parse(e.Value.ToString());
+            await LoadWeredas(Model.ZoneId);
+            kebeles.Clear();
+        }
+        else
+        {
+            Model!.ZoneId = 0;
+        }
+    }
+    private async Task OnWeredaChangeAsync(ChangeEventArgs e)
+    {
+        if (e.Value != null)
+        {
+            Model!.WeredaId = int.Parse(e.Value.ToString());
+            // await LoadKebeles(Model.WeredaId);
+        }
+        else
+        {
+            Model!.WeredaId = 0;
+        }
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Training_center_Registration", Model);
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "Training center details updated successfully."
+                });
+            NavManager.NavigateTo("/gms/tc_registration");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+    }
+}

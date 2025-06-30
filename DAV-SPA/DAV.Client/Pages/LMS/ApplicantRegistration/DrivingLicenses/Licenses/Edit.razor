@@ -1,0 +1,1531 @@
+﻿@attribute [Authorize(Roles = "License_Edit")]
+@page "/lms/applicant-registration/driving-licenses/licenses/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using global::Models.Settings
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@inject ToastService ToastService
+@inject NavigationManager NavigationManager
+@inject ILogger<Edit> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model="Model" Method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5 class="text-center">@localizer["License"]</h5>
+    <hr />
+
+    @* <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">@localizer["RegistrationType"]:</label>
+            <select @onchange="UpdateExpirationDate" class="form-select me-2" required disabled>
+                <option value="">@localizer["Select Registration Type"]</option>
+                @foreach (var source in Enum.GetValues(typeof(RegistrationType)).Cast<RegistrationType>())
+                {
+                    <option value="@source">@localizer[$" License Registration{source}"]</option>
+                }
+            </select>
+        </div>
+        @if (Model.RegistrationType == RegistrationType.NewLicense)
+        {
+            <div class="form-group col col-3">
+                <label class="form-label">@localizer["RegistrationNumber"]:</label>
+                
+                <BlazoredTypeahead TValue="Applicant"
+                                   TItem="Applicant"
+                                   Value="selectedApplicant"
+                                   ValueChanged="SelectedApplicantChanged"
+                                   ValueExpression="@(() => selectedApplicant)"
+                                   placeholder="Search Applicant..."
+                                   @onclick="@PreventSelection"
+                                   ReadOnly="true">
+                    <SelectedTemplate Context="appContext">
+                        @if (appContext != null)
+                        {
+                            <text>@($"A{appContext?.ApplicantId.ToString("D6")} {appContext?.FirstName} {appContext?.MiddleName} {appContext?.LastName}")</text>
+                        }
+                    </SelectedTemplate>
+
+                    <ResultTemplate Context="applicant">
+                        @($"A{applicant.ApplicantId.ToString("D6")} {applicant?.FirstName} {applicant?.MiddleName} {applicant?.LastName}")
+                    </ResultTemplate>
+                </BlazoredTypeahead>
+            </div>
+        }
+    </div>
+    <br />
+    <br /> *@
+    @if (Model!.RegistrationType == RegistrationType.NewLicense)
+    {
+        <!-- Personal Information Row 1 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"]:</label>
+                    <InputText @bind-Value="Model!.FirstName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"]:</label>
+                    <InputText @bind-Value="Model!.MiddleName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"]:</label>
+                    <InputText @bind-Value="Model!.LastName" class="form-control" disabled />
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information Row 2 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"] (English):</label>
+                    <InputText @bind-Value="Model!.FirstNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"] (English):</label>
+                    <InputText @bind-Value="Model!.MiddleNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"] (English):</label>
+                    <InputText @bind-Value="Model!.LastNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Gender"]:</label>
+                    <InputSelect @bind-Value="Model!.Gender" class="form-select">
+                        <option value="">Select @localizer["Gender"]</option>
+                        @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                        {
+                            <option value="@gender">@gender.ToString()</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => Model.Gender)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Birth Date and Contact Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]/E.C:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.BirthDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.BirthMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.BirthYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.BirthDate" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["PhoneNumber"]:</label>
+                    <InputText @bind-Value="Model!.PhoneNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Email"]:</label>
+                    <InputText @bind-Value="Model!.Email" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Address Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group col-md-3">
+                    <label class="form-label">@localizer["Nationality"]:</label>
+                    <select @onchange="OnCountryChangeAsync" class="form-control">
+                        <option value="">Select Country</option>
+                        @foreach (var country in countries!)
+                        {
+                            <option value="@country.CountryId" selected="@(country.CountryId == Model.CountryId)">@country.CountryLocalLanguageDescription</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Region"]:</label>
+                    <select @onchange="OnRegionChangeAsync" class="form-select">
+                        <option value="">Select @localizer["Region"]</option>
+                        @foreach (var region in regions)
+                        {
+                            <option value="@region.RegionId" selected="@(region.RegionId == Model.RegionId)">@region.LocalLanguageDescription</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Zone"]:</label>
+                    <select @onchange="OnZoneChangeAsync" class="form-select">
+                        <option value="">Select @localizer["Zone"]</option>
+                        @foreach (var zone in zones)
+                        {
+                            <option value="@zone.ZoneId" selected="@(zone.ZoneId == Model.ZoneId)">@zone.LocalLanguageDescription</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Wereda"]:</label>
+                    <select @onchange="OnWeredaChangeAsync" class="form-select">
+                        <option value="">Select @localizer["Wereda"]</option>
+                        @foreach (var wereda in weredas)
+                        {
+                            <option value="@wereda.WeredaId" selected="@(wereda.ZoneId == Model.WeredaId)">@wereda.LocalLanguageDescription</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- License and Address Details -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Kebele"]:</label>
+                    <InputText @bind-Value="Model!.KebeleName" class="form-control" />
+                    <ValidationMessage For="@(() => Model.KebeleName)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Type"]:</label>
+                    <select @bind="Model!.LicenseTypeId" class="form-select">
+                        <option value="">Select @localizer["Type"]</option>
+                        @foreach (var licenseType in licenseTypes!)
+                        {
+                            <option value="@licenseType.LicenseTypeId">@licenseType.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseTypeId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Level"]:</label>
+                    <select @bind="Model!.LicenseLevelId" class="form-select">
+                        <option value="">Select License Level</option>
+                        @foreach (var licenseLevel in licenseLevels!)
+                        {
+                            <option value="@licenseLevel.LicenseLevelId">@licenseLevel.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseLevelId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["IssueDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.IssueDate" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Issue Date and Expiration -->
+        <div class="row mb-3">
+            <AuthorizeView Roles="@LicenseManagementRoles.LicenseExpirationEdit" Context="editContext">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["IssueDate"]:</label>
+                        <div class="d-flex">
+                            <InputNumber @bind-Value="Model!.IssueDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.IssueMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.IssueYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["ExpirationDate"]:</label>
+                        <div class="d-flex">
+                            <InputNumber @bind-Value="Model!.ExpirationDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.ExpirationMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.ExpirationYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+            </AuthorizeView>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["SupplierPlace"]:</label>
+                    <InputText @bind-Value="Model!.SupplierPlace" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["HouseNumber"]:</label>
+                    <InputText @bind-Value="Model!.HouseNumber" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Reference Number -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["ReferanceNumber"]:</label>
+                    <InputText @bind-Value="Model!.LicenseNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <label class="form-label"> @localizer["Blood"]@localizer["Type"]:</label>
+                <InputSelect @bind-Value="Model!.Blood" class="form-select me-2">
+                    <option value=""> @localizer["BloodType"]@localizer["Select"]</option>
+                    @foreach (var blood in Enum.GetValues(typeof(BloodType)).Cast<BloodType>())
+                    {
+                        <option value="@blood">@blood.ToString()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.Blood)" />
+            </div>
+        </div>
+    }
+    @if (Model!.RegistrationType == RegistrationType.TransferLicense)
+    {
+        <!-- Personal Information Row 1 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"]:</label>
+                    <InputText @bind-Value="Model!.FirstName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"]:</label>
+                    <InputText @bind-Value="Model!.MiddleName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"]:</label>
+                    <InputText @bind-Value="Model!.LastName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"] (English):</label>
+                    <InputText @bind-Value="Model!.FirstNameEnglish" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information Row 2 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"] (English):</label>
+                    <InputText @bind-Value="Model!.MiddleNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"] (English):</label>
+                    <InputText @bind-Value="Model!.LastNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Gender"]:</label>
+                    <InputSelect @bind-Value="Model!.Gender" class="form-select">
+                        <option value="">Select @localizer["Gender"]</option>
+                        @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                        {
+                            <option value="@gender">@gender.ToString()</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => Model.Gender)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.BirthDate" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information Row 3 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.BirthDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.BirthMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.BirthYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["PhoneNumber"]:</label>
+                    <InputText @bind-Value="Model!.PhoneNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Email"]:</label>
+                    <InputText @bind-Value="Model!.Email" class="form-control" />
+                </div>
+            </div>
+            <!-- Address Information -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="form-group col-md-3">
+                        <label class="form-label">@localizer["Nationality"]:</label>
+                        <select @onchange="OnCountryChangeAsync" class="form-control">
+                            <option value="">Select Country</option>
+                            @foreach (var country in countries!)
+                            {
+                                <option value="@country.CountryId" selected="@(country.CountryId == Model.CountryId)">@country.CountryLocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Region"]:</label>
+                        <select @onchange="OnRegionChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Region"]</option>
+                            @foreach (var region in regions)
+                            {
+                                <option value="@region.RegionId" selected="@(region.RegionId == Model.RegionId)">@region.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Zone"]:</label>
+                        <select @onchange="OnZoneChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Zone"]</option>
+                            @foreach (var zone in zones)
+                            {
+                                <option value="@zone.ZoneId" selected="@(zone.ZoneId == Model.ZoneId)">@zone.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Wereda"]:</label>
+                        <select @onchange="OnWeredaChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Wereda"]</option>
+                            @foreach (var wereda in weredas)
+                            {
+                                <option value="@wereda.WeredaId" selected="@(wereda.ZoneId == Model.WeredaId)">@wereda.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Kebele"]:</label>
+                    <InputText @bind-Value="Model!.KebeleName" class="form-control" />
+                    <ValidationMessage For="@(() => Model.KebeleName)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- License Information Row 1 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Type"]:</label>
+                    <select @bind="Model!.LicenseTypeId" class="form-select">
+                        <option value="">Select @localizer["Type"]</option>
+                        @foreach (var licenseType in licenseTypes!)
+                        {
+                            <option value="@licenseType.LicenseTypeId">@licenseType.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseTypeId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Level"]:</label>
+                    <select @bind="Model!.LicenseLevelId" class="form-select">
+                        <option value="">Select License Level</option>
+                        @foreach (var licenseLevel in licenseLevels!)
+                        {
+                            <option value="@licenseLevel.LicenseLevelId">@licenseLevel.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseLevelId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["TrainingCenter"]:</label>
+                    <InputSelect @bind-Value="Model!.TrainingCenterId" class="form-select">
+                        <option value="">Select @localizer["TrainingCenter"]</option>
+                        @foreach (var trainingCenter in trainingcenters!)
+                        {
+                            <option value="@trainingCenter!.TrainingCenterId">@trainingCenter!.BrandName</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => Model.TrainingCenterId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Old"] @localizer["LicenseNumber"]:</label>
+                    <InputText @bind-Value="Model!.OldLicenseNumber" class="form-control" />
+                    <ValidationMessage For="@(() => Model.OldLicenseNumber)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["TheoreticalExam"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.ThoreticalExamDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.ThoreticalExamMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.ThoreticalExamYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Result"]:</label>
+                    <InputNumber @bind-Value="Model!.TheoreticalResult" class="form-control" />
+                    <ValidationMessage For="@(() => Model.TheoreticalResult)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["PracticalExam"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.PracticalExamDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.PracticalExamMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.PracticalExamYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Result"]:</label>
+                    <InputNumber @bind-Value="Model!.PracticalResult" class="form-control" />
+                    <ValidationMessage For="@(() => Model.PracticalResult)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment and Issue Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Payment"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.PaymentDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.PaymentMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.PaymentYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Amount"]:</label>
+                    <InputNumber @bind-Value="Model!.PaymentAmount" class="form-control" />
+                    <ValidationMessage For="@(() => Model.PaymentAmount)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["IssueDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.IssueDate" class="form-control" />
+                </div>
+            </div>
+            <AuthorizeView Roles="@LicenseManagementRoles.LicenseExpirationEdit" Context="editContext">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["IssueDate"]:</label>
+                        <div class="d-flex gap-2">
+                            <InputNumber @bind-Value="Model!.IssueDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.IssueMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.IssueYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+            </AuthorizeView>
+        </div>
+
+        <!-- Renewal and Expiration -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Last"] @localizer["Renewal"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.LastRenewalDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.LastRenewalMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.LastRenewalYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <AuthorizeView Roles="@LicenseManagementRoles.LicenseExpirationEdit" Context="editContext">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["ExpirationDate"]:</label>
+                        <div class="d-flex gap-2">
+                            <InputNumber @bind-Value="Model!.ExpirationDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.ExpirationMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.ExpirationYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+            </AuthorizeView>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["SupplierPlace"]:</label>
+                    <InputText @bind-Value="Model!.SupplierPlace" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["HouseNumber"]:</label>
+                    <InputText @bind-Value="Model!.HouseNumber" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Reference Number -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["ReferanceNumber"]:</label>
+                    <InputText @bind-Value="Model!.LicenseNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <label class="form-label"> @localizer["Blood"]@localizer["Type"]:</label>
+                <InputSelect @bind-Value="Model!.Blood" class="form-select me-2">
+                    <option value=""> @localizer["BloodType"]@localizer["Select"]</option>
+                    @foreach (var blood in Enum.GetValues(typeof(BloodType)).Cast<BloodType>())
+                    {
+                        <option value="@blood">@blood.ToString()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.Blood)" />
+            </div>
+        </div>
+    }
+    @if (Model!.RegistrationType == RegistrationType.DefanceForce)
+    {
+        <!-- Personal Information Row 1 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"]:</label>
+                    <InputText @bind-Value="Model!.FirstName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"]:</label>
+                    <InputText @bind-Value="Model!.MiddleName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"]:</label>
+                    <InputText @bind-Value="Model!.LastName" class="form-control" disabled />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["FirstName"] (English):</label>
+                    <InputText @bind-Value="Model!.FirstNameEnglish" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information Row 2 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["MiddleName"] (English):</label>
+                    <InputText @bind-Value="Model!.MiddleNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["LastName"] (English):</label>
+                    <InputText @bind-Value="Model!.LastNameEnglish" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Gender"]:</label>
+                    <InputSelect @bind-Value="Model!.Gender" class="form-select">
+                        <option value="">Select @localizer["Gender"]</option>
+                        @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                        {
+                            <option value="@gender">@gender.ToString()</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => Model.Gender)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.BirthDate" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information Row 3 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["BirthDate"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.BirthDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.BirthMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.BirthYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["PhoneNumber"]:</label>
+                    <InputText @bind-Value="Model!.PhoneNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Email"]:</label>
+                    <InputText @bind-Value="Model!.Email" class="form-control" />
+                </div>
+            </div>
+            <!-- Address Information -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="form-group col-md-3">
+                        <label class="form-label">@localizer["Nationality"]:</label>
+                        <select @onchange="OnCountryChangeAsync" class="form-control">
+                            <option value="">Select Country</option>
+                            @foreach (var country in countries!)
+                            {
+                                <option value="@country.CountryId" selected="@(country.CountryId == Model.CountryId)">@country.CountryLocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Region"]:</label>
+                        <select @onchange="OnRegionChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Region"]</option>
+                            @foreach (var region in regions)
+                            {
+                                <option value="@region.RegionId" selected="@(region.RegionId == Model.RegionId)">@region.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Zone"]:</label>
+                        <select @onchange="OnZoneChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Zone"]</option>
+                            @foreach (var zone in zones)
+                            {
+                                <option value="@zone.ZoneId" selected="@(zone.ZoneId == Model.ZoneId)">@zone.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["Wereda"]:</label>
+                        <select @onchange="OnWeredaChangeAsync" class="form-select">
+                            <option value="">Select @localizer["Wereda"]</option>
+                            @foreach (var wereda in weredas)
+                            {
+                                <option value="@wereda.WeredaId" selected="@(wereda.ZoneId == Model.WeredaId)">@wereda.LocalLanguageDescription</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Kebele"]:</label>
+                    <InputText @bind-Value="Model!.KebeleName" class="form-control" />
+                    <ValidationMessage For="@(() => Model.KebeleName)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- License Information Row 1 -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Type"]:</label>
+                    <select @bind="Model!.LicenseTypeId" class="form-select">
+                        <option value="">Select @localizer["Type"]</option>
+                        @foreach (var licenseType in licenseTypes!)
+                        {
+                            <option value="@licenseType.LicenseTypeId">@licenseType.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseTypeId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Level"]:</label>
+                    <select @bind="Model!.LicenseLevelId" class="form-select">
+                        <option value="">Select License Level</option>
+                        @foreach (var licenseLevel in licenseLevels!)
+                        {
+                            <option value="@licenseLevel.LicenseLevelId">@licenseLevel.Name</option>
+                        }
+                    </select>
+                    <ValidationMessage For="@(() => Model.LicenseLevelId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["TrainingCenter"]:</label>
+                    <InputSelect @bind-Value="Model!.TrainingCenterId" class="form-select">
+                        <option value="">Select @localizer["TrainingCenter"]</option>
+                        @foreach (var trainingCenter in trainingcenters!)
+                        {
+                            <option value="@trainingCenter!.TrainingCenterId">@trainingCenter!.BrandName</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="@(() => Model.TrainingCenterId)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Old"] @localizer["LicenseNumber"]:</label>
+                    <InputText @bind-Value="Model!.OldLicenseNumber" class="form-control" />
+                    <ValidationMessage For="@(() => Model.OldLicenseNumber)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Exam Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["TheoreticalExam"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.ThoreticalExamDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.ThoreticalExamMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.ThoreticalExamYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Result"]:</label>
+                    <InputNumber @bind-Value="Model!.TheoreticalResult" class="form-control" />
+                    <ValidationMessage For="@(() => Model.TheoreticalResult)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["PracticalExam"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.PracticalExamDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.PracticalExamMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.PracticalExamYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Result"]:</label>
+                    <InputNumber @bind-Value="Model!.PracticalResult" class="form-control" />
+                    <ValidationMessage For="@(() => Model.PracticalResult)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment and Issue Information -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Payment"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.PaymentDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.PaymentMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.PaymentYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Amount"]:</label>
+                    <InputNumber @bind-Value="Model!.PaymentAmount" class="form-control" />
+                    <ValidationMessage For="@(() => Model.PaymentAmount)" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["IssueDate"]/G/C:</label>
+                    <InputDate @bind-Value="Model!.IssueDate" class="form-control" />
+                </div>
+            </div>
+            <AuthorizeView Roles="@LicenseManagementRoles.LicenseExpirationEdit" Context="editContext">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["IssueDate"]:</label>
+                        <div class="d-flex gap-2">
+                            <InputNumber @bind-Value="Model!.IssueDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.IssueMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.IssueYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+            </AuthorizeView>
+        </div>
+
+        <!-- Renewal and Expiration -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["Last"] @localizer["Renewal"] @localizer["Date"]:</label>
+                    <div class="d-flex gap-2">
+                        <InputNumber @bind-Value="Model!.LastRenewalDay" class="form-control" placeholder="Day" />
+                        <InputNumber @bind-Value="Model!.LastRenewalMonth" class="form-control" placeholder="Month" />
+                        <InputNumber @bind-Value="Model!.LastRenewalYear" class="form-control" placeholder="Year" />
+                    </div>
+                </div>
+            </div>
+            <AuthorizeView Roles="@LicenseManagementRoles.LicenseExpirationEdit" Context="editContext">
+                <div class="col-md-3">
+                    <div class="form-group">
+                        <label class="form-label">@localizer["ExpirationDate"]:</label>
+                        <div class="d-flex gap-2">
+                            <InputNumber @bind-Value="Model!.ExpirationDay" class="form-control" placeholder="Day" />
+                            <InputNumber @bind-Value="Model!.ExpirationMonth" class="form-control" placeholder="Month" />
+                            <InputNumber @bind-Value="Model!.ExpirationYear" class="form-control" placeholder="Year" />
+                        </div>
+                    </div>
+                </div>
+            </AuthorizeView>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["SupplierPlace"]:</label>
+                    <InputText @bind-Value="Model!.SupplierPlace" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["HouseNumber"]:</label>
+                    <InputText @bind-Value="Model!.HouseNumber" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Reference Number -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="form-group">
+                    <label class="form-label">@localizer["ReferanceNumber"]:</label>
+                    <InputText @bind-Value="Model!.LicenseNumber" class="form-control" />
+                </div>
+            </div>
+            <div class="col-md-3 mb-4">
+                <label class="form-label"> @localizer["Blood"]@localizer["Type"]:</label>
+                <InputSelect @bind-Value="Model!.Blood" class="form-select me-2">
+                    <option value=""> @localizer["BloodType"]@localizer["Select"]</option>
+                    @foreach (var blood in Enum.GetValues(typeof(BloodType)).Cast<BloodType>())
+                    {
+                        <option value="@blood">@blood.ToString()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.Blood)" />
+            </div>
+        </div>
+    }
+    <br />
+    <div class="form-group mt-3">
+        <a href="/lms/applicant-registration/driving-licenses/licenses" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+    private ResultMessage? resultMessage;
+    AuthenticationState authState = default!;
+    string? userName = string.Empty;
+    DateTime? ModifiedDate = DateTime.Now;
+
+    private License Model { get; set; } = new License
+        {
+            FirstName = string.Empty,
+            FirstNameEnglish = string.Empty,
+            MiddleName = string.Empty,
+            MiddleNameEnglish = string.Empty,
+            LastName = string.Empty,
+            LastNameEnglish = string.Empty,
+            Photo = string.Empty,
+
+            BirthDate = DateTime.Now,
+            SupplierPlace = string.Empty,
+            PhoneNumber = string.Empty,
+            Email = string.Empty,
+            LicenseNumber = string.Empty,
+            Gender = 0,
+            BirthDay = 0,
+            BirthMonth = 0,
+            BirthYear = 0,
+            IssueYear = 0,
+            IssueMonth = 0,
+            IssueDay = 0,
+            ExpirationYear = 0,
+            ExpirationMonth = 0,
+            ExpirationDay = 0,
+        };
+    private List<Country>? countries = new List<Country>();
+    private List<Region> regions = new List<Region>();
+    private List<Zone> zones = new List<Zone>();
+    private List<Wereda> weredas = new List<Wereda>();
+    private List<Kebele> kebeles = new List<Kebele>();
+    private List<LicenseType> licenseTypes = new List<LicenseType>();
+    private List<LicenseLevel> licenseLevels = new List<LicenseLevel>();
+    List<Applicant>? applicants = new List<Applicant>();
+    List<TrainingCenter>? trainingcenters = new List<TrainingCenter>();
+    private Applicant selectedApplicant;
+    private bool IsReadOnly = false;
+
+    public bool saved = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        userName = authState.User?.Identity?.Name;
+
+        // var currentDate = DateTime.Now;
+
+        // // Convert current date to the Ethiopian calendar
+        // var ethiopicYear = XAPI.EthiopicDateTime.GetEthiopicYear(currentDate.Day, currentDate.Month, currentDate.Year);
+        // var ethiopicMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(currentDate.Day, currentDate.Month, currentDate.Year);
+        // var ethiopicDay = XAPI.EthiopicDateTime.GetEthiopicDay(currentDate.Day, currentDate.Month, currentDate.Year);
+
+        // // Set the expiration date 2 years after the current date in the Ethiopian calendar
+        // var expirationDate = currentDate.AddYears(2);
+        // var ethiopicExpirationYear = XAPI.EthiopicDateTime.GetEthiopicYear(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+        // var ethiopicExpirationMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+        // var ethiopicExpirationDay = XAPI.EthiopicDateTime.GetEthiopicDay(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+
+        Model = new License
+            {
+                // IssueYear = ethiopicYear,
+                // IssueMonth = ethiopicMonth,
+                // IssueDay = ethiopicDay,
+                // ExpirationYear = ethiopicExpirationYear,
+                // ExpirationMonth = ethiopicExpirationMonth,
+                // ExpirationDay = ethiopicExpirationDay,
+                FirstName = string.Empty,
+                MiddleName = string.Empty,
+                LastName = string.Empty,
+                FirstNameEnglish = string.Empty,
+                MiddleNameEnglish = string.Empty,
+                LastNameEnglish = string.Empty,
+                Email = string.Empty,
+                PhoneNumber = string.Empty,
+                BirthDate = DateTime.Now,
+                LicenseNumber = string.Empty,
+                SupplierPlace = string.Empty,
+                ModifiedBy = userName
+
+            };
+
+        await LoadLicenseDetails();
+        await LoadCountries();
+        await LoadRegions();
+        await LoadZones(Model.RegionId);
+        await LoadWeredas(Model.ZoneId);
+        await LoadKebeles(Model.WeredaId);
+        await LoadLicenseTypes();
+        await LoadTrainingCenters();
+        await LoadLicenseLevels();
+        //  await LoadApplicant();
+        // Load initial data if editing an existing record
+        if (Model.CountryId != 0)
+        {
+            await LoadRegions();
+        }
+        if (Model.RegionId != 0)
+        {
+            await LoadZones(Model.RegionId);
+        }
+        if (Model.ZoneId != 0)
+        {
+            await LoadWeredas(Model.ZoneId);
+        }
+        if (Model.WeredaId != 0)
+        {
+            await LoadKebeles(Model.WeredaId);
+        }
+    }
+
+    private async Task LoadLicenseDetails()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license/{Id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<License>>();
+            Model = detailResponse?.Data ?? Model;
+
+            if (Model != null)
+            {
+                await LoadZones(Model.RegionId);
+                await LoadWeredas(Model.ZoneId);
+                await LoadKebeles(Model.WeredaId);
+                StateHasChanged(); // Force UI to refresh
+            }
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+    }
+
+    // private void OnIssueDateChanged(ChangeEventArgs e)
+    // {
+    //     if (DateTime.TryParse(e.Value?.ToString(), out DateTime issueDate))
+    //     {
+    //         Model.BirthDate = issueDate;
+    //         Model.ExpirationDate = issueDate.AddYears(4);
+    //     }
+    // }
+    // Method to update the expiration date based on the selected registration type
+    private void UpdateExpirationDate(ChangeEventArgs e)
+    {
+        // Get the selected value from the select element
+        var selectedRegistrationType = (RegistrationType)Enum.Parse(typeof(RegistrationType), e.Value.ToString());
+
+        // Update the RegistrationType property of the model
+        Model.RegistrationType = selectedRegistrationType;
+
+        // Get the current date
+        // var currentDate = DateTime.Now;
+
+        // // Determine years to add based on RegistrationType
+        // int yearsToAdd = Model.RegistrationType == RegistrationType.TransferLicense ? 4 : 2;
+
+        // // Calculate expiration date
+        // var expirationDate = currentDate.AddYears(yearsToAdd);
+
+        // // Convert expiration date to Ethiopic date components
+        // Model.ExpirationYear = XAPI.EthiopicDateTime.GetEthiopicYear(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+        // Model.ExpirationMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+        // Model.ExpirationDay = XAPI.EthiopicDateTime.GetEthiopicDay(expirationDate.Day, expirationDate.Month, expirationDate.Year);
+    }
+    //     private async Task LoadApplicant()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync(baseUrl + "applicant/list-by-id/{id}");
+    //     if (response.IsSuccessStatusCode)
+    //     {
+    //         applicants = await response.Content.ReadFromJsonAsync<List<Applicant>>();
+    //     }
+    // }
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+    private async Task LoadRegions()
+    {
+        if (Model.CountryId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Region/list/{Model.CountryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones(int regionId)
+    {
+        if (regionId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Zone/list/{regionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+            }
+        }
+    }
+
+    private async Task LoadWeredas(int zoneId)
+    {
+        if (zoneId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Wereda/list/{zoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+            }
+        }
+    }
+
+    private async Task LoadKebeles(int weredaId)
+    {
+        if (weredaId != 0)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Kebele/list/{weredaId}");
+            if (response.IsSuccessStatusCode)
+            {
+                kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+            }
+        }
+    }
+    private async Task LoadLicenseTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+        }
+    }
+    private async Task LoadTrainingCenters()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}training-center/list");
+        if (response.IsSuccessStatusCode)
+        {
+            trainingcenters = await response.Content.ReadFromJsonAsync<List<TrainingCenter>>();
+        }
+    }
+
+    private async Task LoadLicenseLevels()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-level/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseLevels = await response.Content.ReadFromJsonAsync<List<LicenseLevel>>();
+        }
+    }
+
+    // Change event handlers
+    private async Task OnCountryChangeAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int countryId))
+        {
+            Model.CountryId = countryId;
+            await LoadRegions(); // Load regions based on selected country
+            zones.Clear();
+            weredas.Clear();
+            kebeles.Clear();
+        }
+    }
+
+    private async Task OnRegionChangeAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int regionId))
+        {
+            Model.RegionId = regionId;
+            await LoadZones(regionId); // Load zones based on selected region
+            weredas.Clear();
+            kebeles.Clear();
+        }
+    }
+
+    private async Task OnZoneChangeAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int zoneId))
+        {
+            Model.ZoneId = zoneId;
+            await LoadWeredas(zoneId); // Load weredas based on selected zone
+            kebeles.Clear();
+        }
+    }
+
+    private async Task OnWeredaChangeAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int weredaId))
+        {
+            Model.WeredaId = weredaId;
+            await LoadKebeles(weredaId); // Load kebeles based on selected wereda
+        }
+    }
+
+
+    private void SelectedApplicantChanged1(Applicant applicant)
+    {
+        selectedApplicant = applicant;
+        IsReadOnly = true; // Make it read-only once an applicant is selected
+    }
+    private void PreventSelection()
+    {
+        if (IsReadOnly)
+        {
+            // Prevent further selection if readonly is true
+            return;
+        }
+    }
+    private async Task<IEnumerable<Applicant>> SearchApplicant(string searchText)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        int.TryParse(searchText, out int id);
+        var applicants = new List<Applicant>();
+        using (var response = await Http.GetAsync(baseUrl + $"applicant/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                applicants = (await response.Content.ReadFromJsonAsync<List<Applicant>>()) ?? new List<Applicant>();
+            }
+        }
+        return applicants;
+    }
+
+    private async Task onApplicantChange(ChangeEventArgs e)
+    {
+        int.TryParse(e.Value?.ToString(), out int id);
+        Model!.ApplicantId = id;
+        var selectedApplicant = applicants!.Find(a => a.ApplicantId == id);
+        if (selectedApplicant is not null)
+        {
+            Model.FirstName = selectedApplicant.FirstName;
+            Model.MiddleName = selectedApplicant.MiddleName;
+            Model.LastName = selectedApplicant.LastName;
+            Model.FirstNameEnglish = selectedApplicant.FirstNameEnglish;
+            Model.MiddleNameEnglish = selectedApplicant.MiddleNameEnglish;
+            Model.LastNameEnglish = selectedApplicant.LastNameEnglish;
+            Model.BirthDate = selectedApplicant.BirthDate;
+            Model.BirthDay = selectedApplicant.Date;
+            Model.BirthMonth = selectedApplicant.Month;
+            Model.BirthYear = selectedApplicant.Year;
+            Model.PhoneNumber = selectedApplicant.PhoneNumber;
+            Model.Email = selectedApplicant.Email;
+            Model.HouseNumber = selectedApplicant.HouseNumber;
+            Model.KebeleName = selectedApplicant.KebeleName;
+            Model.LicenseTypeId = selectedApplicant.LicenseTypeId;
+            Model.LicenseLevelId = selectedApplicant.LicenseLevelId;
+            Model.RegionId = selectedApplicant.RegionId;
+            Model.ZoneId = selectedApplicant.ZoneId;
+            Model.WeredaId = selectedApplicant.WeredaId;
+            Model.Photo = selectedApplicant.ApplicantPhoto;
+            Model.Gender = selectedApplicant.Gender;
+            Model.CountryId = selectedApplicant.CountryId;
+
+        }
+    }
+    private async Task SelectedApplicantChanged(Applicant result)
+    {
+        selectedApplicant = result;
+        Model!.ApplicantId = selectedApplicant.ApplicantId;
+        Model.FirstName = selectedApplicant.FirstName;
+        Model.MiddleName = selectedApplicant.MiddleName;
+        Model.LastName = selectedApplicant.LastName;
+        Model.FirstNameEnglish = selectedApplicant.FirstNameEnglish;
+        Model.MiddleNameEnglish = selectedApplicant.MiddleNameEnglish;
+        Model.LastNameEnglish = selectedApplicant.LastNameEnglish;
+        Model.BirthDate = selectedApplicant.BirthDate;
+        Model.BirthDay = selectedApplicant.Date;
+        Model.BirthMonth = selectedApplicant.Month;
+        Model.BirthYear = selectedApplicant.Year;
+        Model.PhoneNumber = selectedApplicant.PhoneNumber;
+        Model.Email = selectedApplicant.Email;
+        Model.HouseNumber = selectedApplicant.HouseNumber;
+        Model.KebeleName = selectedApplicant.KebeleName;
+        Model.LicenseTypeId = selectedApplicant.LicenseTypeId;
+        Model.LicenseLevelId = selectedApplicant.LicenseLevelId;
+        Model.CountryId = selectedApplicant.CountryId;
+        Model.RegionId = selectedApplicant.RegionId;
+        Model.ZoneId = selectedApplicant.ZoneId;
+        Model.WeredaId = selectedApplicant.WeredaId;
+        Model.Photo = selectedApplicant.ApplicantPhoto;
+        Model.Gender = selectedApplicant.Gender;
+    }
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file != null)
+        {
+            using var stream = file.OpenReadStream();
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var bytes = ms.ToArray();
+            Model.Photo = Convert.ToBase64String(bytes);
+        }
+    }
+
+    private async Task Submit()
+    {
+        bool isValidBirthDate = XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.BirthDay, Model.BirthMonth, Model.BirthYear);
+        if (!isValidBirthDate)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Please fill a valid Birth date.",
+                });
+            return;
+        }
+
+        Model.BirthDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.BirthDay, Model.BirthMonth, Model.BirthYear);
+        DateTime today = DateTime.Today;
+        int age = today.Year - Model.BirthDate.Year;
+
+        if (today.Month < Model.BirthDate.Month || (today.Month == Model.BirthDate.Month && today.Day < Model.BirthDate.Day))
+        {
+            age--;
+        }
+
+        if (age < 18)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Age must be greater than 18."
+                });
+            return;
+        }
+
+        var selectedLicenseType = licenseTypes.FirstOrDefault(lt => lt.LicenseTypeId == Model.LicenseTypeId);
+        if (selectedLicenseType != null && age < selectedLicenseType.MinAge)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Age must be greater than {selectedLicenseType.MinAge} for this license type."
+                });
+            return;
+        }
+        Model.ExpirationDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.ExpirationDay, Model.ExpirationMonth, Model.ExpirationYear);
+        Model.IssueDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.IssueDay, Model.IssueMonth, Model.IssueYear);
+
+        bool isValidIssueDate = XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.IssueDay, Model.IssueMonth, Model.IssueYear);
+        if (!isValidIssueDate)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Please fill a valid Issue date.",
+                });
+            return;
+        }
+
+        bool isValidExpirationDate = XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.ExpirationDay, Model.ExpirationMonth, Model.ExpirationYear);
+        if (!isValidExpirationDate)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Please fill a valid Expiration date.",
+                });
+            return;
+        }
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model.ModifiedBy = userName;
+
+        var response = await Http.PutAsJsonAsync($"{baseUrl}license", Model);
+
+        // ✅ Handle BadRequest (400) responses explicitly
+        if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            var errorMessage = await response.Content.ReadAsStringAsync();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = errorMessage ?? "An error occurred while updating the license."
+                });
+            return;
+        }
+
+        // ✅ Handle other successful responses
+        if (response.IsSuccessStatusCode)
+        {
+            saved = true;
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = "License updated successfully!"
+                });
+            NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses");
+        }
+        else
+        {
+            // Handle other errors (e.g., 500, network errors)
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = resultMessage?.Message ?? "An unexpected error occurred."
+                });
+        }
+    }
+}

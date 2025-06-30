@@ -1,0 +1,681 @@
+﻿@page "/Settings/Owner/add"
+@using BlazorBootstrap
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS
+@using global::Models.VMS
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using Microsoft.Extensions.Localization
+@inject IStringLocalizer<Resource> localizer
+
+<EditForm Model="@Model" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<h5>@localizer["OwnerRegistration"] </h5><hr />
+
+	<div class="row">
+		<div class="col-md-3">
+			<label class="form-label">@localizer["RegistrationNumber"]:</label>
+			@* <Select @onchange="OnServiceNumberChange" class="form-select me-2">
+			<option value="">@localizer["SelectRegistrationNumber"]</option>
+			@foreach (var registration in VehicleRegistrations)
+			{
+			<option value="@registration.VehicleRegistrationId">
+			@VehcleRegistrationIdGenerate(registration.VehicleRegistrationId)
+			</option>
+			}
+			</Select> *@
+			<BlazoredTypeahead SearchMethod="SearchVehicle"
+							   TValue="VehicleRegistration"
+							   TItem="VehicleRegistration"
+							   Value="selectedVehicle"
+							   ValueChanged="SelectedVehicleChanged"
+							   ValueExpression="@(() => selectedVehicle)"
+							   placeholder="Search Vehicle...">
+
+				<SelectedTemplate Context="vehicleContext">
+					@{
+						if (vehicleContext != null)
+						{
+							<text>@($"V{vehicleContext?.VehicleRegistrationId.ToString("D5")}")</text>
+						}
+					}
+				</SelectedTemplate>
+				<ResultTemplate Context="vehicle">
+					@($"V{vehicle.VehicleRegistrationId.ToString("D5")}")
+				</ResultTemplate>
+			</BlazoredTypeahead>
+		</div>
+
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["OwnerType"]:</label>
+			<InputSelect @bind-Value="Model!.OwnerType" class="form-control">
+				<option value="">@localizer["SelectOwnerType"]</option>
+				@foreach (var ownerType in Enum.GetValues(typeof(OwnerType)).Cast<OwnerType>())
+				{
+					<option value="@ownerType">@localizer[$"OwnerType_{ownerType}"]</option>
+
+				}
+			</InputSelect>
+			<ValidationMessage For="@(() => Model.OwnerType)" />
+		</div>
+	</div>
+	<br />
+
+	@if (Model!.OwnerType == OwnerType.Individual)
+	{
+		<div class="row">
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["FirstName"]:</label>
+				<InputText @bind-Value="Model!.FristName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.FristName)" />
+			</div>
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["MiddleName"]:</label>
+				<InputText @bind-Value="Model!.MiddleName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.MiddleName)" />
+			</div>
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["LastName"]:</label>
+				<InputText @bind-Value="Model!.LastName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LastName)" />
+			</div>
+
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["LocalFirstName"]:</label>
+				<InputText @bind-Value="Model!.LocalLanguageFristName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LocalLanguageFristName)" />
+			</div>
+
+		</div>
+		<br />
+		<div class="row">
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["LocalMiddleName"]:</label>
+				<InputText @bind-Value="Model!.LocalLanguageMiddleName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LocalLanguageMiddleName)" />
+			</div>
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["LocalLastName"]:</label>
+				<InputText @bind-Value="Model!.LocalLanguageLastName" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.LocalLanguageLastName)" />
+			</div>
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["Gender"]:</label>
+				<InputSelect @bind-Value="Model.Gender" class="form-control">
+					<option value="">@localizer["SelectGender"]</option>
+					@foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+					{
+						<option value="@gender">@localizer[$"Gender_{gender}"]</option>
+
+
+
+					}
+				</InputSelect>
+				<ValidationMessage For="@(() => Model.Gender)" />
+			</div>
+			<div class="col-md-3">
+				<label class="form-label">@localizer["Profession"]:</label>
+				<InputText @bind-Value="Model!.Profession" class="form-control" placeholder="" />
+			</div>
+		</div>
+
+		<br />
+	}
+
+
+	@if (Model!.OwnerType == OwnerType.Government)
+	{
+		<div class="row">
+			<div class="col-md-6">
+				<label class="form-label">@localizer["GovernmentName"]:</label>
+				<InputText @bind-Value="Model!.GovernmentBodyOwnerName" class="form-control" placeholder="" />
+			</div>
+			<div class="col-md-6">
+				<label class="form-label">@localizer["GovernmentLocalName"]:</label>
+				<InputText @bind-Value="Model!.GovernmentBodyOwnerLocalName" class="form-control" placeholder="" />
+
+			</div>
+		</div>
+		<br />
+	}
+
+
+
+	@if (Model!.OwnerType == OwnerType.Company)
+	{
+		<div class="row">
+			<div class="col-md-6">
+				<label class="form-label">@localizer["CompanyName"]:</label>
+				<InputText @bind-Value="Model!.OrganizationName" class="form-control" placeholder="" />
+			</div>
+			<div class="col-md-6">
+				<label class="form-label">@localizer["CompanyLocalName"]:</label>
+				<InputText @bind-Value="Model!.OrganizationLocalName" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<br>
+	}
+	@if (Model!.OwnerType == OwnerType.Group)
+	{
+		<div class="row">
+			<div class="col-md-6">
+				<label class="form-label"> @localizer["GroupName"]:</label>
+				<InputText @bind-Value="Model!.GroupName" class="form-control" placeholder="" />
+			</div>
+			<div class="col-md-6">
+				<label class="form-label">@localizer["GroupLocalName"]:</label>
+				<InputText @bind-Value="Model!.GroupLocalName" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<br>
+	}
+
+	@if (Model!.OwnerType == OwnerType.Government || Model!.OwnerType == OwnerType.Company)
+	{
+		<div class="row">
+			<div class="col-md-3">
+				<label class="form-label">@localizer["WebSite"]:</label>
+				<InputText @bind-Value="Model!.Website" class="form-control" placeholder="" />
+			</div>
+			<div class="col-md-3">
+				<label class="form-label">@localizer["POBox"]:</label>
+				<InputText @bind-Value="Model!.POBox" class="form-control" placeholder="" />
+			</div>
+
+			<div class="col-md-3">
+				<label class="form-label">@localizer["Fax"]:</label>
+				<InputText @bind-Value="Model!.Fax" class="form-control" placeholder="" />
+
+			</div>
+			<div class="col-md-3">
+				<label class="form-label">@localizer["TinNumber"]:</label>
+				<InputText @bind-Value="Model!.TinNo" class="form-control" placeholder="" />
+			</div>
+		</div>
+		<br />
+	}
+
+
+	<div class="row">
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["HouseNumber"]:</label>
+			<InputText @bind-Value="Model!.HouseNumber" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.HouseNumber)" />
+		</div>
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["Phone"]:</label>
+			<InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.PhoneNumber)" />
+		</div>
+		<div class="col-md-3">
+			<label class="form-label">@localizer["SecondPhoneNumber"]:</label>
+			<InputText @bind-Value="Model!.SecondaryPhoneNumber" class="form-control" placeholder="" />
+		</div>
+		<div class="col-md-3">
+			<label class="form-label">@localizer["Email"]:</label>
+			<InputText @bind-Value="Model!.EmailAddress" class="form-control" placeholder="" />
+		</div>
+	</div>
+	<br />
+
+	<div class="row">
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["Country"]:</label>
+			<select @onchange="OnCountryChangeAsync" class="form-control">
+				<option value="">Select Country</option>
+				@foreach (var country in countries!)
+				{
+					<option value="@country.CountryId">@country.CountryLocalLanguageDescription</option>
+				}
+			</select>
+		</div>
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["Region"]:</label>
+			<select @onchange="OnRegionChangeAsync" class="form-control">
+				<option value="">Select Region</option>
+				@foreach (var region in regions)
+				{
+					<option value="@region.RegionId">@region.LocalLanguageDescription</option>
+				}
+			</select>
+		</div>
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["Zone"]:</label>
+			<select @onchange="OnZoneChangeAsync" class="form-control">
+				<option value="">Select Zone</option>
+				@foreach (var zone in zones)
+				{
+					<option value="@zone.ZoneId">@zone.LocalLanguageDescription</option>
+				}
+			</select>
+		</div>
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["Wereda"]:</label>
+			<select @onchange="OnWeredaChangeAsync" class="form-control">
+				<option value="">Select Wereda</option>
+				@foreach (var wereda in weredas)
+				{
+					<option value="@wereda.WeredaId">@wereda.LocalLanguageDescription</option>
+				}
+			</select>
+		</div>
+	</div>
+	<br />
+
+	<div class="row">
+		<div class="form-group col-md-4">
+			<label class="form-label">@localizer["Kebele"]:</label>
+			<InputText @bind-Value="Model!.KebeleName" class="form-control" placeholder="Enter Kebele" />
+			<ValidationMessage For="@(() => Model.KebeleName)" />
+		</div>
+		@*  <div class="form-group col-md-3">
+		<label class="form-label">Kebele:</label>
+		<select @bind="Model!.KebeleId" class="form-control">
+		<option value="">Select Kebele</option>
+		@foreach (var kebele in kebeles)
+		{
+		<option value="@kebele.KebeleId">@kebele.Description</option>
+		}
+		</select>
+		<ValidationMessage For="@(() => Model.KebeleId)" />
+		</div> *@
+
+		<div class="col-md-4">
+			<label class="form-label">@localizer["Remark"]:</label>
+			<InputText @bind-Value="Model!.Remark" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Remark)" />
+		</div>
+		@*     <div class="form-group col-md-4">
+		<label class="form-label">@localizer["UploadOwnerPhoto"]:</label>
+		<InputFile OnChange="UploadPhoto" class="form-control" />
+		</div> *@
+
+
+	</div>
+
+	<br />
+	<div class="form-group">
+		<a href="/Settings/Owner" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> @localizer["Cancel"] </a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> @localizer["Save"]</button>
+		@* <a href="/VMS/plateNumber-Issuances/add" type="button" class="btn btn-success"<i class="fa fa-arrow-right"></i> Next</a> *@
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	public Owner? Model { get; set; }
+	private ResultMessage? resultMessage;
+
+	private List<Country>? countries = new List<Country>();
+	private List<Region>? regions = new List<Region>();
+	private List<Zone>? zones = new List<Zone>();
+	private List<Wereda>? weredas = new List<Wereda>();
+	private List<Kebele>? kebeles = new List<Kebele>();
+	//private List<VehicleRegistration>? VehicleRegistrations = new List<VehicleRegistration>();
+	public bool saved = false;
+	private bool isServiceNumberUnique = true;
+	string? userName = string.Empty;
+	AuthenticationState authState = default!;
+	private VehicleRegistration selectedVehicle;
+	string? baseUrl = string.Empty;
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"];
+		Model = new Owner
+			{
+				PhoneNumber = string.Empty,
+				EmailAddress = string.Empty,
+				CreatedBy = userName,
+				CreatedDate = DateTime.Now,
+					IsActive = true
+	};
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+		// Fetch and generate the service number
+		await LoadData();
+	}
+
+	private async Task LoadData()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+
+		using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+			}
+		}
+		// using (var response = await Http.GetAsync(baseUrl + "Vehicle-Registration/list"))
+		// {
+		// 	if (response.IsSuccessStatusCode && response.Content != null)
+		// 	{
+		// 		VehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+		// 	}
+		// }
+
+		// Uncomment and implement if needed
+		// using (var response = await Http.GetAsync(baseUrl + "vehicle-Registration/list"))
+		// {
+		//     if (response.IsSuccessStatusCode && response.Content != null)
+		//     {
+		//         vehicleRegistrations = await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>();
+		//     }
+		// }
+	}
+
+	private async Task<IEnumerable<VehicleRegistration>> SearchVehicle(string searchText)
+	{
+		int.TryParse(searchText, out int id);
+		var registrations = new List<VehicleRegistration>();
+		using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Registration/list-by-id/{id}"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				registrations = (await response.Content.ReadFromJsonAsync<List<VehicleRegistration>>()) ?? new List<VehicleRegistration>();
+			}
+		}
+		return registrations;
+	}
+	private async Task SelectedVehicleChanged(VehicleRegistration result)
+	{
+		selectedVehicle = result;
+
+		Model!.VehicleRegistrationId = result?.VehicleRegistrationId ?? 0;
+		Model!.ServiceNumber = result?.ServiceNumber;
+		try
+		{
+			var apiUrl = $"{baseUrl}Owner/CheckUnique/{Model.VehicleRegistrationId}";
+
+			Console.WriteLine($"API URL: {apiUrl}");
+
+			var response = await Http.GetFromJsonAsync<bool>(apiUrl);
+
+			isServiceNumberUnique = response;
+
+			if (!isServiceNumberUnique)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Service Number already exists. Please choose a different one."
+					});
+			}
+		}
+		catch (HttpRequestException ex)
+		{
+			Console.WriteLine($"HTTP Request Error: {ex.Message}");
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = "Failed to check service number uniqueness. Please try again later."
+				});
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error checking service number uniqueness: {ex.Message}");
+			isServiceNumberUnique = false;
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = "An error occurred while checking service number uniqueness."
+				});
+		}
+
+	}
+
+	// private async Task OnServiceNumberChange(ChangeEventArgs e)
+	// {
+	// 	if (int.TryParse(e.Value?.ToString(), out int registrationId))
+	// 	{
+	// 		var selectedRegistration = VehicleRegistrations.FirstOrDefault(r => r.VehicleRegistrationId == registrationId);
+
+	// 		if (selectedRegistration != null)
+	// 		{
+	// 			Model.VehicleRegistrationId = selectedRegistration.VehicleRegistrationId;
+	// 			Model.ServiceNumber = selectedRegistration.ServiceNumber;
+
+	// 			try
+	// 			{
+	// 				var baseUrl = Configuration["BaseApiUrl"];
+	// 				var apiUrl = $"{baseUrl}Owner/CheckUnique/{Model.ServiceNumber}/{Model.VehicleRegistrationId}";
+
+	// 				Console.WriteLine($"API URL: {apiUrl}");
+
+	// 				var response = await Http.GetFromJsonAsync<bool>(apiUrl);
+
+	// 				isServiceNumberUnique = response;
+
+	// 				if (!isServiceNumberUnique)
+	// 				{
+	// 					ToastService.Notify(new ToastMessage
+	// 						{
+	// 							Type = ToastType.Danger,
+	// 							Title = "Error",
+	// 							Message = "Service Number already exists. Please choose a different one."
+	// 						});
+	// 				}
+	// 			}
+	// 			catch (HttpRequestException ex)
+	// 			{
+	// 				Console.WriteLine($"HTTP Request Error: {ex.Message}");
+	// 				ToastService.Notify(new ToastMessage
+	// 					{
+	// 						Type = ToastType.Danger,
+	// 						Title = "Error",
+	// 						Message = "Failed to check service number uniqueness. Please try again later."
+	// 					});
+	// 			}
+	// 			catch (Exception ex)
+	// 			{
+	// 				Console.WriteLine($"Error checking service number uniqueness: {ex.Message}");
+	// 				isServiceNumberUnique = false;
+	// 				ToastService.Notify(new ToastMessage
+	// 					{
+	// 						Type = ToastType.Danger,
+	// 						Title = "Error",
+	// 						Message = "An error occurred while checking service number uniqueness."
+	// 					});
+	// 			}
+	// 		}
+	// 	}
+	// }
+
+	private string VehcleRegistrationIdGenerate(int Id)
+	{
+		return "V" + Id.ToString().PadLeft(5, '0');
+	}
+
+	private async Task OnCountryChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.CountryId = int.Parse(e.Value.ToString());
+
+			using var response = await Http.GetAsync(baseUrl + $"Region/list/{Model.CountryId}");
+			if (response.IsSuccessStatusCode)
+			{
+				regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Info,
+						Title = "Data Count",
+						Message = $"Regions in {Model.CountryId} are {regions.Count}"
+					});
+			}
+			StateHasChanged();
+		}
+		else
+		{
+			Model!.CountryId = 0;
+		}
+	}
+
+	private async Task OnRegionChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.RegionId = int.Parse(e.Value.ToString());
+
+			using var response = await Http.GetAsync(baseUrl + $"Zone/list/{Model.RegionId}");
+			if (response.IsSuccessStatusCode)
+			{
+				zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Info,
+						Title = "Data Count",
+						Message = $""
+					});
+			}
+			StateHasChanged();
+		}
+		else
+		{
+			Model!.RegionId = 0;
+		}
+	}
+
+	private async Task OnZoneChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.ZoneId = int.Parse(e.Value.ToString());
+
+			using var response = await Http.GetAsync(baseUrl + $"Wereda/list/{Model.ZoneId}");
+			if (response.IsSuccessStatusCode)
+			{
+				weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Info,
+						Title = "Data Count",
+						Message = $"Weredas in {Model.ZoneId} are {weredas.Count}"
+					});
+			}
+			StateHasChanged();
+		}
+		else
+		{
+			Model!.ZoneId = 0;
+		}
+	}
+
+	private async Task OnWeredaChangeAsync(ChangeEventArgs e)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (e.Value != null)
+		{
+			Model!.WeredaId = int.Parse(e.Value.ToString());
+
+			using var response = await Http.GetAsync(baseUrl + $"Kebele/list/{Model.WeredaId}");
+			if (response.IsSuccessStatusCode)
+			{
+				kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Info,
+						Title = "Data Count",
+						Message = $"Kebeles in {Model.WeredaId} are {kebeles.Count}"
+					});
+			}
+			StateHasChanged();
+		}
+		else
+		{
+			Model!.WeredaId = 0;
+		}
+	}
+	// private async Task UploadPhoto(InputFileChangeEventArgs e)
+	// {
+	//     var file = e.File;
+	//     if (file != null)
+	//     {
+	//         using var stream = file.OpenReadStream();
+	//         using var memoryStream = new MemoryStream();
+	//         await stream.CopyToAsync(memoryStream);
+	//         Model.OwnerPhoto = Convert.ToBase64String(memoryStream.ToArray());
+	//     }
+	// }
+
+	private async Task Submit()
+	{
+
+
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+		Model.CreatedDate = DateTime.Now;
+		Model.CreatedBy = userName;
+		Model.IsActive = true;
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + "Owner", Model);
+
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase ?? "An error occurred"
+				});
+			saved = true;
+		}
+		else
+		{
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			if (resultMessage == null)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Failed to retrieve the result message"
+					});
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage.Message
+					});
+				NavManager.NavigateTo("/Settings/Owner");
+			}
+		}
+
+	}
+	// private string fileErrorMessage = string.Empty;
+	// private void OnInputFileChange(InputFileChangeEventArgs e)
+	// {
+	//     var file = e.File;
+	//     var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
+	//     var fileExtension = Path.GetExtension(file.Name).ToLower();
+	//     if (!allowedExtensions.Contains(fileExtension))
+	//     {
+	//         fileErrorMessage = "Invalid file type. Please upload an image (jpg, jpeg, png).";
+	//         return;
+	//     }
+	//     if (file.Size > 50 * 1024 * 1024)
+	//     {
+	//         fileErrorMessage = "File size exceeds the allowed limit of 50 MB.";
+	//         return;
+	//     }
+	//     fileErrorMessage = string.Empty;
+	//     //Model.VehiclePhoto = file; // Assuming Model.VehiclePhoto is an IBrowserFile
+		// }
+}

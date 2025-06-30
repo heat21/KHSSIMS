@@ -1,0 +1,44 @@
+﻿@using DAV.Client.Pages.Settings.LetterHeader
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<LetterHeaderForm> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+
+<div class="card">
+    <div class="card-header">
+        <h6>@Model.LocalLanguageTitle</h6>
+        <img src="@Model.Logo" alt="Logo" style="max-height: 50px; margin-right: 15px;" />
+        <div style="display: inline-block;">
+         <h5>@Model.Title</h5>
+      
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public LetterHeader Model { get; set; } = new LetterHeader
+    {
+            Title = string.Empty,
+            SubTitle = string.Empty,
+            LocalLanguageSubTitle = string.Empty,
+
+            LocalLanguageTitle = string.Empty,
+            Logo = string.Empty
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Letter-Header");
+        if (response.IsSuccessStatusCode)
+        {
+            Model = await response.Content.ReadFromJsonAsync<LetterHeader>();
+        }
+        else
+        {
+            Logger.LogError("Failed to load letter header details");
+        }
+    }
+}

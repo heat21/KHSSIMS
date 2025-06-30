@@ -1,0 +1,108 @@
+﻿@page "/Settings/education-level/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using global::Models.Settings
+@inject ILogger<Edit> Logger
+@using DAV.Client.Models.Settings
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5 class="text-center">Education Levels</h5>
+    <hr />
+    <div class="row">
+        <div class="col-md-6">
+            <div class="form-group">
+                <label class="form-label">
+                    @localizer["EducationLevel"]
+                </label>
+                <InputText @bind-Value="Model!.Name" class="form-control" placeholder="" />
+                @* <small class="form-text text-muted">Enter a proper type.</small> *@
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label class="form-label">
+                    @localizer["Index"]
+                </label>
+                <InputNumber @bind-Value="Model!.Index" class="form-control" placeholder="" />
+                @* <small class="form-text text-muted">Enter a proper type.</small> *@
+            </div>
+        </div>
+
+
+    </div>
+    <br />
+    <div class="form-group">
+        <a href="/Settings/education-level" type="button" class="btn btn-secondary"> <i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public EducationLevel? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    [Parameter]
+    public string? id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new EducationLevel
+            {
+                Name = string.Empty,
+                Index = 0,
+                
+            };
+
+        var response = await Http.GetAsync(baseUrl + $"education-level/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<EducationLevel>>();
+            Model = detailResponse?.Data;
+        }
+
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Education-level", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+        }
+        NavManager.NavigateTo("Settings/education-level");
+    }
+}

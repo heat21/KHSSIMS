@@ -1,0 +1,790 @@
+﻿@page "/lms/applicant-registration/applicants/detail/{id}"
+@using System.Net
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using Microsoft.Extensions.Configuration
+@using System.Text.Json
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject IJSRuntime JS
+@inject ToastService ToastService
+@using System.Net.Http
+@using Microsoft.AspNetCore.Components
+@inject IConfiguration Configuration
+@using Microsoft.AspNetCore.Components.Forms
+
+
+<PageTitle>Applicant Details</PageTitle>
+
+@if (Model == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="card">
+		<div class="card-header">
+			@* <h5>Applicant Details</h5>
+			<button class="btn btn-primary btn-back" @onclick="Back">
+				<i class="fa fa-arrow-left"></i> Back
+			</button> *@
+			<div style="display: flex; flex-direction:row; justify-content: space-between;">
+				<h5>Applicant Detail</h5>
+				<div>
+					<a href="/lms/applicant-registration/applicants" class="btn btn-secondary"><i class="fa fa-arrow-left"></i>Back</a>
+					<select @onchange="OnPaymentSubCategoryChange" class="form-select" style="display:inline; width:auto;">
+						<option value=@((int)PaymentSubCategory.New_Applicant) selected>New Applicant</option>
+						<option value=@((int)PaymentSubCategory.Fail_Theory_Exam)>Failed Theory Exam</option>
+						<option value=@((int)PaymentSubCategory.Fail_Practical_Exam)>Failed Practical Exam</option>
+					</select>
+					<a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Driver Payment&paymentCategory=1&paymentSubCategory=@SelectedPaymentSubCategory&paymentSubCategoryDesc=@SelectedPaymentSubCategoryDesc&registrationNumber=@($"A{Model?.ApplicantId:D7}")&serviceNumber=@($"A{Model?.ApplicantId:D7}")&sourceId=@Model?.ApplicantId&subSourceId=@Model?.ApplicantId&reference=@($"A{Model?.ApplicantId:D7}-{Model?.FirstName} {Model?.MiddleName} {Model?.LastName}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+					<a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+				</div>
+			</div>
+			<img src="@($"{serverUrl}{Model.ApplicantPhoto}")" width="100" height="150" class="float-right img-fluid img-thumbnail" style="border-radius: 15%;" />
+			<div class="row mt-2">
+				<div class="form-group col-md-3">
+					<InputText @bind-Value="applicantDocumentDto.FileName" placeholder="File Name" hidden />
+					<label class="file-label mt-2">
+						<InputFile class="file-input" OnChange="@OnInputFileChangeImage" />
+					</label>
+				</div>
+				<div class="form-group col-md-3 mt-2">
+					<button type="submit" class="btn btn-primary" @onclick="HandlePhotoSubmit">Upload Photo</button>
+				</div>
+			</div>
+			<hr />
+		</div>
+		<div class="card-body">
+			<div class="row">
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+							<tr>
+								<th>@localizer["RegistrationNumber"] (Local)</th>
+								<td>@ApplicantIdGenerate(Model.ApplicantId)</td>
+							</tr>
+							<tr>
+								<th>@localizer["OldApplicantId"] (Local)</th>
+								<td>@Model.OldApplicantId</td>
+							</tr>
+							<tr>
+								<th>@localizer["FirstName"] (Local)</th>
+								<td>@Model.FirstName</td>
+							</tr>
+							<tr>
+								<th>@localizer["FirstName"] (English)</th>
+								<td>@Model.FirstNameEnglish</td>
+							</tr>
+							<tr>
+								<th>@localizer["MiddleName"] (Local)</th>
+								<td>@Model.MiddleName</td>
+							</tr>
+							<tr>
+								<th>@localizer["MiddleName"] (English)</th>
+								<td>@Model.MiddleNameEnglish</td>
+							</tr>
+							<tr>
+								<th>@localizer["LastName"] (Local)</th>
+								<td>@Model.LastName</td>
+							</tr>
+							<tr>
+								<th>@localizer["LastName"] (English)</th>
+								<td>@Model.LastNameEnglish</td>
+							</tr>
+							<tr>
+								<th>@localizer["BloodType"] </th>
+								<td>@Model.Blood</td>
+							</tr>
+							<tr>
+								<th>@localizer["License"] @localizer["Type"]</th>
+								<td>@licenseTypes?.FirstOrDefault(r => r.LicenseTypeId == Model.LicenseTypeId)?.Name</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+
+							<tr>
+								<th>@localizer["BirthPlace"]</th>
+								<td>@Model.BirthPlace</td>
+							</tr>
+							<tr>
+								<th>@localizer["PhoneNumber"]</th>
+								<td>@Model.PhoneNumber</td>
+							</tr>
+
+							<tr>
+								<th>@localizer["Email"]</th>
+								<td>@Model.Email</td>
+							</tr>
+							<tr>
+								<th>@localizer["Gender"]</th>
+								<td>@Model.Gender.ToString()</td>
+							</tr>
+							<tr>
+								<th>@localizer["Approval"]</th>
+
+								<td>@Model.Approval.ToString()</td>
+
+							</tr>
+							<tr>
+								<th>@localizer["TheoreticalExam"] </th>
+								<td>@Model.TheoreticalExam</td>
+							</tr>
+
+							<tr>
+								<th>@localizer["PracticalExam"]</th>
+								<td>@Model.PracticalExam</td>
+							</tr>
+							<tr>
+								<th>@localizer["Language"]</th>
+								<td>@Model.Language</td>
+							</tr>
+							<tr>
+								<th>@localizer["TrainingCenter"]</th>
+								<td>@trainingCenters?.FirstOrDefault(r => r.TrainingCenterId == Model.TrainingCenterId)?.TradeName</td>
+							</tr>
+							<tr>
+								<th>@localizer["Registration"] @localizer["Date"]</th>
+								<td>@Model.RegistrationDay/@Model.RegistrationMonth/@Model.RegistrationYear</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="col-md-4">
+					<table class="table table-sm">
+						<tbody>
+
+							<tr>
+								<th>@localizer["Nationality"]</th>
+								<td>@countries?.FirstOrDefault(r => r.CountryId == Model.CountryId)?.NationalityLocalLanguageDescription</td>
+							</tr>
+							<tr>
+								<th>@localizer["Region"]</th>
+								<td>@regions?.FirstOrDefault(r => r.RegionId == Model.RegionId)?.LocalLanguageDescription</td>
+							</tr>
+
+							<tr>
+								<th>@localizer["Zone"]</th>
+								<td>@zones?.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.LocalLanguageDescription</td>
+							</tr>
+
+							<tr>
+								<th>@localizer["Wereda"]</th>
+								<td>@weredas?.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.LocalLanguageDescription</td>
+							</tr>
+
+							<tr>
+								<th> @localizer["Kebele"]</th>
+								<td>@Model.KebeleName</td>
+							</tr>
+							<tr>
+								<th> @localizer["BirthDate"]</th>
+								<td>@Model.Date/@Model.Month/@Model.Year</td>
+							</tr>
+							<tr>
+								<th>@localizer["License"]@localizer["Level"]</th>
+								<td>@licenseLevels?.FirstOrDefault(r => r.LicenseLevelId == Model.LicenseLevelId)?.Name</td>
+							</tr>
+							<tr>
+								<th>@localizer["EducationLevel"]</th>
+								<td>@educationLevels?.FirstOrDefault(r => r.EducationLevelId == Model.EducationLevelId)?.Name</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+		</div>
+	</div>
+}
+
+
+<br />
+<EditForm Model="@applicantDocumentDto" OnValidSubmit="@HandleValidSubmit">
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<div class="row">
+		<div class="form-group col-md-3">
+			<label for="documentType">Document Type:</label>
+			<select id="documentType" class="form-control" @bind="applicantDocumentDto.ApplicantDocumentTypes">
+				@foreach (var docType in Enum.GetValues(typeof(ApplicantDocumentDto.ApplicantDocumentType)).Cast<ApplicantDocumentDto.ApplicantDocumentType>())
+				{
+					<option value="@docType">@docType</option>
+				}
+			</select>
+
+		</div>
+		<div class="form-group col-md-3">
+			<InputText @bind-Value="applicantDocumentDto.FileName" placeholder="File Name" hidden />
+			<br />
+			<label class="file-label">
+				<InputFile class="file-input" OnChange="@OnInputFileChange" />
+			</label>
+		</div>
+		<div class="form-group col-md-3">
+			<br />
+			<button type="submit" class="btn btn-primary" @* @onclick="HandleValidSubmit" *@>Upload</button>
+		</div>
+	</div>
+
+	<hr />
+
+	<h5>Attachments</h5>
+	@if (Documents != null && Documents.Any())
+	{
+		<table class="table table-bordered table-striped table-hover table-responsive">
+			<thead>
+				<tr>
+					<th>File Name</th>
+					<th>File Size (bytes)</th>
+					<th>Document Type</th>
+					@* <th>Actions</th> *@
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var file in Documents)
+				{
+					<tr>
+						<td>@file.FileName</td>
+						<td>@(file.FileSize / (1024 * 1024)) MB</td>
+						<td>@file.ApplicantDocumentTypes</td>
+						@*  <td>@file.ApplicantId</td> *@
+						<td>
+							<button class="btn btn-primary" @onclick="() => DownloadFile(file.FilePath, file.FileName)"><i class="fa fa-cloud-download"></i>Download</button>
+							<button class="btn btn-primary" @onclick="() => OpenFile(file.ApplicantDocumentId)"><i class="fa fa-file"></i>@localizer["Open"]</button>
+							<button class="btn btn-danger" @onclick="() => DeleteFile(file.ApplicantDocumentId)"><i class="fa fa-remove"></i>Remove</button>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	}
+	else
+	{
+		<p>No attachments found.</p>
+	}
+</EditForm>
+
+
+<Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large">
+
+</Offcanvas>
+@code {
+	[Parameter]
+	public string id { get; set; }
+	private Applicant Model { get; set; }
+	private ResultMessage? resultMessage;
+	private List<Country>? countries = new List<Country>();
+	private List<Region>? regions = new List<Region>();
+	private List<Zone>? zones = new List<Zone>();
+	private List<Wereda>? weredas = new List<Wereda>();
+	private List<Kebele>? kebeles = new List<Kebele>();
+	private List<EducationLevel>? educationLevels = new List<EducationLevel>();
+	private List<LicenseType>? licenseTypes = new();
+	private List<LicenseLevel>? licenseLevels = new();
+	private List<TrainingCenter>? trainingCenters = new();
+
+	private Offcanvas PaymentDetailOffCanvas = default!;
+	int SelectedPaymentSubCategory = 100;
+	string SelectedPaymentSubCategoryDesc = "New Applicant";
+	// public Detail(List<TrainingCenter> trainingCenters)
+	// {
+	//     this.trainingCenters = trainingCenters;
+	// }
+
+	//private List<Applicant>? Applicants = new List<Applicant>();
+	private List<ApplicantDocumentDto> Documents { get; set; } = new List<ApplicantDocumentDto>();
+	private string selectedFileUrl;
+	private string selectedFileName;
+	private string serverUrl = "";
+	private ApplicantDocumentDto applicantDocumentDto = new ApplicantDocumentDto
+		{
+			FileName = string.Empty, // Initialize required properties
+			FilePath = string.Empty,
+			FileSize = 0,
+			ContentType = string.Empty
+		};
+
+	private ApplicantDocumentDto applicantPhotoDto = new ApplicantDocumentDto
+		{
+			FileName = string.Empty, // Initialize required properties
+			FilePath = string.Empty,
+			FileSize = 0,
+			ContentType = string.Empty
+		};
+
+	protected override async Task OnInitializedAsync()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			serverUrl = baseUrl.Replace("api/", "");
+			var response = await Http.GetAsync(baseUrl + $"applicant/{id}");
+			response.EnsureSuccessStatusCode(); // Throw on error response
+			var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Applicant>>();
+			Model = detailResponse?.Data;
+			// Load file attachments for the applicant
+			await LoadAttachments();
+			await LoadTrainingCenters();
+			await LoadLicenseLevels();
+			await LoadEducationLevels();
+			await LoadLicenseTypes();
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error loading data: {ex.Message}");
+			// Handle error loading data, e.g., show error message to the user
+		}
+		await LoadData();
+		await LoadApplicantsDetails();
+	}
+	private async Task LoadData()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		// using (var response = await Http.GetAsync(baseUrl + "applicant/list"))
+		// {
+		// 	if (response.IsSuccessStatusCode && response.Content != null)
+		// 	{
+		// 		Applicants = await response.Content.ReadFromJsonAsync<List<Applicant>>();
+		// 	}
+		// }
+		using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+			}
+		}
+		using (var response = await Http.GetAsync(baseUrl + "Region/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+			}
+		}
+		using (var response = await Http.GetAsync(baseUrl + "Zone/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+			}
+		}
+		using (var response = await Http.GetAsync(baseUrl + "Wereda/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+			}
+		}
+	}
+	private async Task LoadApplicantsDetails()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + $"applicant/{id}");
+		if (response.IsSuccessStatusCode)
+		{
+			var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Applicant>>();
+			Model = detailResponse?.Data;
+		}
+		else
+		{
+			// Handle error response
+		}
+	}
+	private async Task LoadTrainingCenters()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "training-center/list");
+		if (response.IsSuccessStatusCode)
+		{
+			trainingCenters = await response.Content.ReadFromJsonAsync<List<TrainingCenter>>();
+		}
+	}
+	private async Task LoadLicenseLevels()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "license-level/list");
+		if (response.IsSuccessStatusCode)
+		{
+			licenseLevels = await response.Content.ReadFromJsonAsync<List<LicenseLevel>>();
+		}
+	}
+	private async Task LoadEducationLevels()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "education-level/list");
+		if (response.IsSuccessStatusCode)
+		{
+			educationLevels = await response.Content.ReadFromJsonAsync<List<EducationLevel>>();
+		}
+	}
+	private async Task LoadLicenseTypes()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "license-type/list");
+		if (response.IsSuccessStatusCode)
+		{
+			licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+		}
+	}
+	private async Task LoadAttachments()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.GetAsync(baseUrl + $"applicant-document/list/{Model.ApplicantId}");
+			response.EnsureSuccessStatusCode(); // Throw on error response
+			Documents = await response.Content.ReadFromJsonAsync<List<ApplicantDocumentDto>>();
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error loading file attachments: {ex.Message}");
+			// Handle error loading file attachments, e.g., show error message to the user
+		}
+	}
+
+	private void Back()
+	{
+		NavManager.NavigateTo("/lms/applicant-registration/applicants");
+	}
+
+	private async Task HandleValidSubmit()
+	{
+		try
+		{
+			// Check if the file already exists in the list of attachments
+			if (Documents.Any(f => f.FileName == applicantDocumentDto.FileName))
+			{
+				Console.WriteLine("File already exists in the list. Please choose a different file.");
+				return;
+			}
+			var baseUrl = Configuration["BaseApiUrl"];
+			var content = new MultipartFormDataContent();
+			content.Add(new StreamContent(applicantDocumentDto.File.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024)), "file", applicantDocumentDto.FileName);
+			content.Add(new StringContent(Model.ApplicantId.ToString()), "ApplicantId");
+			content.Add(new StringContent(((int)applicantDocumentDto.ApplicantDocumentTypes).ToString()), "ApplicantDocumentType");
+
+			var response = await Http.PostAsync(baseUrl + "applicant-document", content);
+			response.EnsureSuccessStatusCode(); // Throw on error response
+
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Success",
+					Message = "File uploaded successfully",
+				});
+			Console.WriteLine($"File uploaded successfully");
+			// Clear the form after successful upload
+			// Clear the form after successful upload
+			applicantDocumentDto = new ApplicantDocumentDto
+				{
+					FileName = string.Empty, // Initialize required properties
+					FilePath = string.Empty,
+					FileSize = 0,
+					ContentType = string.Empty,
+					ApplicantDocumentTypes = ApplicantDocumentDto.ApplicantDocumentType.OtherDocuments,
+					File = null,
+					ApplicantId = 0
+				};
+
+			var result = await response.Content.ReadFromJsonAsync<dynamic>();
+			await LoadAttachments(); // Reload file attachments after successful upload
+
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Exception during file upload: {ex.Message}");
+			// Handle exception, maybe show a message to the user
+		}
+
+	}
+	string ApplicantIdGenerate(int Id)
+	{
+		return 'A' + Id.ToString().PadLeft(6, '0');
+	}
+	private async Task HandlePhotoSubmit()
+	{
+		try
+		{
+			// Check if the file is null or empty
+			if (applicantPhotoDto == null || string.IsNullOrEmpty(applicantPhotoDto.FileName))
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "File cannot be empty. Please choose a file."
+					});
+				return;
+			}
+
+			// Check if the file already exists in the Documents list
+			if (Documents.Any(f => f.FileName == applicantPhotoDto.FileName))
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Duplicate File",
+						Message = "File already exists in the list. Please choose a different file."
+					});
+				return;
+			}
+
+			// Prepare the content for the API request
+			var baseUrl = Configuration["BaseApiUrl"];
+			var content = new MultipartFormDataContent();
+			content.Add(new StreamContent(applicantPhotoDto.File.OpenReadStream()), "file", applicantPhotoDto.FileName);
+			content.Add(new StringContent(Model.ApplicantId.ToString()), "ApplicantId");
+			content.Add(new StringContent(((int)applicantPhotoDto.ApplicantDocumentTypes).ToString()), "ApplicantDocumentType");
+
+			// Send the request
+			var response = await Http.PostAsync(baseUrl + "Applicant/photo", content);
+
+			// Handle the response
+			if (response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = "Photo is uploaded successfully."
+					});
+			}
+			else
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = "Failed to upload the photo. Please try again."
+					});
+			}
+		}
+		catch (Exception ex)
+		{
+			// Handle any exceptions that occur during the upload process
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"An error occurred: {ex.Message}"
+				});
+		}
+	}
+
+
+	private async Task<string> GetErrorMessage(HttpResponseMessage response)
+	{
+		if (response != null && response.Content != null)
+		{
+			var errorContent = await response.Content.ReadAsStringAsync();
+			try
+			{
+				// Try to parse the error content as JSON to get a more detailed error message
+				var errorObject = JsonSerializer.Deserialize<Dictionary<string, string>>(errorContent);
+				if (errorObject != null && errorObject.TryGetValue("message", out var message))
+				{
+					return message;
+				}
+			}
+			catch (JsonException)
+			{
+				// If parsing fails, return the raw error content
+			}
+			return errorContent;
+		}
+		return "An unknown error occurred.";
+	}
+
+	private void ShowErrorMessage(string errorMessage)
+	{
+		// Implement your logic to display the error message to the user
+		// This could be setting a property bound to the UI, showing a toast notification, etc.
+		Console.WriteLine($"Error: {errorMessage}");
+		// Example: ErrorMessage = errorMessage; StateHasChanged();
+	}
+
+
+	private async Task DownloadFile(string filePath, string fileName)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var downloadUrl = $"{baseUrl}applicant-document/download?filePath={Uri.EscapeDataString(filePath)}";
+		var response = await Http.GetAsync(downloadUrl);
+		response.EnsureSuccessStatusCode();
+		var content = await response.Content.ReadAsByteArrayAsync();
+		await JS.InvokeVoidAsync("downloadFileFromBytes", fileName, content);
+	}
+
+	// private async Task OpenFile(string fileName)
+	// {
+	// 	selectedFileName = fileName;
+	// 	var baseUrl = Configuration["BaseApiUrl"];
+	// 	baseUrl = baseUrl.Replace("api/", "");
+	// 	selectedFileUrl = $"{baseUrl}uploads/{Uri.EscapeDataString(fileName)}";
+
+	// 	// Log to ensure selectedFileUrl is correctly set
+	// 	Console.WriteLine($"Selected File URL: {selectedFileUrl}");
+
+	// 	// Ensure Blazor recognizes state change
+	// 	StateHasChanged();
+
+	// 	try
+	// 	{
+	// 		// Invoke JavaScript function to load the PDF viewer or file viewer
+	// 		await JS.InvokeVoidAsync("loadPdf", selectedFileUrl);
+	// 	}
+	// 	catch (Exception ex)
+	// 	{
+	// 		// Handle any exceptions thrown during JS interop
+	// 		Console.WriteLine($"Error invoking loadPdf JavaScript function: {ex.Message}");
+	// 	}
+	// }
+	// Function to determine if upload button should be disabled
+
+	private async Task OpenFile(int garageFileAttachmentId)
+	{
+		var baseUrl = Configuration["BaseApiUrl"]; // Get base URL from configuration
+		var fileUrl = $"{baseUrl}applicant-document/open/{garageFileAttachmentId}"; // Construct the file URL
+
+
+		await JS.InvokeVoidAsync("open", fileUrl, "_blank");
+	}
+	private bool IsImageFile(string fileName)
+	{
+		string[] imageExtensions = { ".jpg", ".jpeg", ".png", ".gif" };
+		return imageExtensions.Any(ext => fileName.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private bool IsPdfFile(string fileName)
+	{
+		return fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+	}
+	private async Task DeleteFile(int applicantDocumentId)
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.DeleteAsync($"{baseUrl}applicant-document/{applicantDocumentId}");
+
+			if (!response.IsSuccessStatusCode)
+			{
+				Console.WriteLine($"Failed to delete file: {response.StatusCode}");
+				// Handle specific error cases, e.g., 404 Not Found
+				if (response.StatusCode == HttpStatusCode.NotFound)
+				{
+					Console.WriteLine($"File with ID {applicantDocumentId} not found.");
+				}
+				else
+				{
+					// Handle other HTTP error codes
+				}
+			}
+			else
+			{
+				Console.WriteLine($"File with ID {applicantDocumentId} deleted successfully");
+				// Reload file attachments after successful deletion
+				await LoadAttachments();
+
+				// Refresh the component immediately
+				StateHasChanged();
+				await LoadAttachments();
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error deleting file: {ex.Message}");
+			// Handle general exceptions, e.g., network issues, server errors
+		}
+	}
+
+	private async void OnInputFileChange(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+
+		// Optional: Validate file size
+		if (file.Size > 1024 * 1024 * 1024) // 1 GB
+		{
+			Console.WriteLine("File size exceeds the 1GB limit.");
+			return;
+		}
+
+		// Read file into a byte array
+		var buffer = new byte[file.Size];
+		using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024); // Limit to 1GB
+		await stream.ReadAsync(buffer);
+
+		// Update DTO
+		applicantDocumentDto.File = file;
+		applicantDocumentDto.FileName = file.Name;
+		applicantDocumentDto.FileSize = file.Size;
+		applicantDocumentDto.ContentType = file.ContentType;
+	
+	}
+
+	private void OnInputFileChangeImage(InputFileChangeEventArgs e)
+	{
+		var file = e.File;
+		applicantPhotoDto.File = file;
+		applicantPhotoDto.FileName = file.Name;
+		applicantPhotoDto.FileSize = file.Size;
+
+	}
+	private async Task ShowPayments()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("PaymentCategory", PaymentCategory.Driver);
+		parameters.Add("SourceId", id);
+		await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "Applicant Payment History", parameters: parameters);
+	}
+	public class ApplicantDocumentDto
+	{
+		public int ApplicantDocumentId { get; set; }
+		public ApplicantDocumentType ApplicantDocumentTypes { get; set; }
+		public required string FilePath { get; set; } = string.Empty;
+		public required string FileName { get; set; } = string.Empty;
+		public long FileSize { get; set; } = 0;
+		public string ContentType { get; set; } = string.Empty;
+		public IBrowserFile File { get; set; }
+		public int ApplicantId { get; set; }
+
+		public enum ApplicantDocumentType
+		{
+			Id,
+			EducationalDocuments,
+			OtherDocuments,
+		}
+	}
+	void OnPaymentSubCategoryChange(ChangeEventArgs args)
+	{
+		if (args.Value != null)
+		{
+			var vl = (string)args.Value;
+			if (vl is not null)
+			{
+				if (int.TryParse(vl, out int numVal))
+				{
+					SelectedPaymentSubCategory = numVal;
+					SelectedPaymentSubCategoryDesc = numVal switch
+					{
+						100 => "New Applicant",
+						101 => "Failed Theory Exam",
+						102 => "Failed Practical Exam",
+						_ => "New Applicant"
+					};
+				}
+			}
+		}
+	}
+}

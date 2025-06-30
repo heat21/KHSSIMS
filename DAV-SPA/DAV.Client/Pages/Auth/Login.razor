@@ -1,0 +1,113 @@
+﻿@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@using Blazored.LocalStorage
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.Authorization
+@inject HttpClient Http
+@inject AuthenticationStateProvider AuthStateProvider
+@inject ILocalStorageService LocalStorage
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<div class="login-container">
+	<div style="display:flex; flex-direction:column; align-items:center">
+		<h1><i class="fa fa-car"></i></h1>
+		<label>@localizer["DriverAndVehicleManagement"]</label>
+	</div>
+	<br />
+	<br />
+
+	<EditForm Model="@user" OnValidSubmit="HandleLogin" class="login-form">
+		<AntiforgeryToken />
+		<DataAnnotationsValidator />
+		<div class="form-group">
+			<label for="username"><i class="fa fa-user"></i>@localizer["UserName"]</label>
+			<InputText id="username" @bind-Value="user.UserName" class="form-control" disabled="@isInProgress" />
+			<ValidationMessage For="@(() => user.UserName)" />
+
+		</div>
+		<br />
+		<div class="form-group">
+			<label for="password"><i class="fa fa-key"></i>@localizer["Password"]</label>
+			<InputText id="password" @bind-Value="user.Password" type="password" class="form-control" disabled="@isInProgress" />
+			<ValidationMessage For="@(() => user.Password)" />
+		</div>
+		<br />
+		@* <ValidationSummary /> *@
+		<br />
+		<button type="submit" class="btn btn-primary btn-block" style="width:100%;" disabled="@isInProgress">@localizer["Login"]</button>
+	</EditForm>
+</div>
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+
+	LoginDto user = new LoginDto();
+	[SupplyParameterFromQuery] public string returnUrl { get; set; } = string.Empty;
+	bool isInProgress = false;
+	async Task HandleLogin()
+	{
+		isInProgress = true;
+		try
+		{
+			if (string.IsNullOrEmpty(returnUrl))
+			{
+				returnUrl = "/";
+			}
+			PreloadService.Show();
+			var url = $"{Configuration["BaseApiUrl"]}login";
+			var result = await Http.PostAsJsonAsync(url, user);
+			if (result.IsSuccessStatusCode)
+			{
+				var loginResponse = await result.Content.ReadFromJsonAsync<LoginResponse>();
+				if (!string.IsNullOrEmpty(loginResponse?.LoginWarningMessage))
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Warning,
+							Title = "Warning!",
+							Message = loginResponse.LoginWarningMessage,
+							HelpText = "Weak Password",
+							//IconName = IconName.ExclamationTriangleFill
+						});
+					PreloadService.Hide();
+					await Task.Delay(6000);
+				}
+
+				await LocalStorage.SetItemAsStringAsync("token", loginResponse!.Token!);
+				await LocalStorage.SetItemAsStringAsync("refresh-token", loginResponse!.RefreshToken!);
+				await LocalStorage.SetItemAsStringAsync("full-name", loginResponse!.FullName!);
+				await LocalStorage.SetItemAsStringAsync("user-name", loginResponse!.UserName!);
+				await AuthStateProvider.GetAuthenticationStateAsync();
+
+				//NavManager.NavigateTo("/");
+				NavManager.NavigateTo(returnUrl);
+			}
+			else
+			{
+				ApiProblemDetail? problemDetail = await result.Content.ReadFromJsonAsync<ApiProblemDetail>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Message = problemDetail?.Detail,
+					});
+			}
+		}
+		catch (Exception e)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Login Failed",
+					Message = e.InnerException?.Message
+				});
+		}
+		finally
+		{
+			isInProgress = false;
+			PreloadService.Hide();
+		}
+	}
+}

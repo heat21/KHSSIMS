@@ -1,0 +1,80 @@
+﻿/* Style for the question text */
+/*.question-text {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 20px;
+}*/
+
+/* Styles for the radio buttons */
+/*.form-check {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+}
+.form-check-label {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    font-size: 16px;*/ /* Adjust font size */
+    /*position: relative;
+}
+
+    .form-check-label::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;*/ /* Adjust size of the radio button */
+        /*height: 18px;*/ /* Adjust size of the radio button */
+        /*border: 2px solid #ccc;
+        border-radius: 50%;
+        background-color: #fff;
+    }
+
+    .form-check-label:hover::before {
+        border-color: #666;
+    }
+
+.form-check-input:checked + .form-check-label::before {
+    background-color: #007bff;*/ /* Example color for checked state */
+    /*border-color: #007bff;*/ /* Example color for checked state */
+/*}
+
+.form-check-input:checked + .form-check-label::after {
+    content: '';
+    position: absolute;
+    left: 6px;*/ /* Adjust position */
+    /*top: 50%;
+    transform: translateY(-50%);
+    width: 10px;*/ /* Size of the dot */
+    /*height: 10px;*/ /* Size of the dot */
+    /*border-radius: 50%;
+    background-color: #007bff;*/ /* Example color for dot */
+/*}
+
+.radio-choices {
+    display: flex;
+    flex-wrap: wrap;
+}
+.modal.fade.show {
+    display: block;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: #fff;
+    border: none;
+    border-radius: 0.3rem;
+}
+
+.modal-header, .modal-footer {
+    border: none;
+}
+
+    .modal-header .btn-close {
+        border: none;
+        background: none;
+    }*/
+

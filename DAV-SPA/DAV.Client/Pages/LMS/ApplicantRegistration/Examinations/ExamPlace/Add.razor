@@ -1,0 +1,83 @@
+﻿  @page "/lms/applicant-registration/examinations/exam-place/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.Examination
+@using global::Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div><h5>@localizer["Exam"] @localizer["Place"]</h5></div>
+    <br />
+    <div class="row">
+        <div class="form-group  col col-4">
+            <label class="form-label">
+                 @localizer["Place"]:
+            </label>
+            <InputText @bind-Value="Model!.Place" class="form-control" />
+        </div>
+     
+
+    </div>
+    <div class="form-group container mt-5 ">
+        <a href="/lms/applicant-registration/examinations/exam-place" type="button" class="btn btn-secondary"> <i class="fa fa-cancel"></i>@localizer["Cancel"]</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> @localizer["Save"]</button>
+    </div>
+</EditForm>
+
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public ExamPLace? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized() => Model ??= new ExamPLace
+        {
+          Place=string.Empty,
+
+        };
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "exam-place", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            var msg = new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    //HelpText = $"{DateTime.Now}",
+                    Message = resultMessage!.Message,
+                };
+            ToastService.Notify(msg);
+        }
+        NavManager.NavigateTo("/lms/applicant-registration/examinations/exam-place");
+    }
+}

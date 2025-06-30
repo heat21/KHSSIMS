@@ -1,0 +1,103 @@
+﻿@page "/Settings/LetterRequesting_Registration/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>
+        
+            Letter Requesting Body Registration
+       
+    </h5>
+
+    <hr />
+    <br />
+    <div class="col-md-4">
+        
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Code)" />
+        </div>
+        <br />
+        <div class="col-md-4">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Description)" />
+        </div>
+        <br />
+        <div class="col-md-4">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+        </div>
+        <br />
+  
+
+    <div class="form-group">
+        <a href="/Settings/LetterRequesting_Registration" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public LetterRequestingRegistration? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new LetterRequestingRegistration
+        {
+        Description=string.Empty
+        };
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + $"LetterRequesting-Registration", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        if (resultMessage == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve the result message"
+                });
+            return;
+        }
+
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage.Message
+            });
+        NavManager.NavigateTo("/Settings/LetterRequesting_Registration");
+    }
+}

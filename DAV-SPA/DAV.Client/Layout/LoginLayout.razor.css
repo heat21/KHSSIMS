@@ -1,0 +1,67 @@
+/*.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+}
+.content{
+    flex:1;
+}*/
+/*
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+
+}*/
+main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+.content{
+    display:flex;
+    flex-direction: column;
+}
+.login-container {
+    width: 400px;
+    box-shadow: 0 0 20px #00000014;
+    border-radius: 10px;
+}
+/*.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}*/
+
+/*.login-form {
+    max-width: 300px;
+    padding: 20px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    background-color: #f9f9f9;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-control {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: #fff;
+    border-radius: 5px;
+}*/

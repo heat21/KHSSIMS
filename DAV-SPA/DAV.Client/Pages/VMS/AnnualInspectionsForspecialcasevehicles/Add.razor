@@ -1,0 +1,433 @@
+﻿@page "/VMS/Annual-Inspections-specialcase/add"
+
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using Microsoft.Extensions.Logging
+@using global::Models.VMS
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.Auth
+@using DAV.Client.Pages.Settings
+
+<h5> @localizer["SpecialCase"]</h5>
+<hr />
+<br />
+
+<EditForm Model="@Model" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	@* <div class="form-group col-md-3"> *@
+		<label class="form-label">@localizer["VehicleModel"]:</label>
+		<BlazoredTypeahead SearchMethod="SearchVehicleModel"
+						   TValue="VehicleModel"
+						   TItem="VehicleModel"
+						   Value="selectedVehicleModel"
+						   ValueExpression="@(() => selectedVehicleModel)"
+						   placeholder="Search Model...">
+
+			<SelectedTemplate Context="modelContext">
+				@{
+					if (modelContext != null)
+					{
+						<text>@modelContext.Model</text>
+					}
+				}
+			</SelectedTemplate>
+			<ResultTemplate Context="vehicle">
+				@vehicle.Model
+			</ResultTemplate>
+		</BlazoredTypeahead>
+@* 	</div>
+ *@	<br />
+	<br />
+	<div class="row">
+		@* <div class="col-md-3">
+			<label class="form-label">@localizer["VehicleModel"]:</label>
+			<InputSelect @bind-Value="Model!.VehicleModelId" class="form-control">
+				<option value="">Select Vehicle Model</option>
+				@foreach (var vehicleModel in VehicleModels)
+				{
+					<option value="@vehicleModel.VehicleModelId">@vehicleModel.Model</option>
+				}
+			</InputSelect>
+		</div> *@
+		<div class="col-md-3 mb-3">
+			<label class="form-label">@localizer["EngineNumber"]:</label>
+			<InputText @bind-Value="Model!.EngineNumber" class="form-control"
+					   oninput="this.value = this.value.toUpperCase()" />
+		</div>
+		<div class="col-md-3 mb-3">
+			<label class="form-label">@localizer["ChassisNumber"]:</label>
+			<InputText @bind-Value="Model!.ChasisNumber" class="form-control"
+					   oninput="this.value = this.value.toUpperCase()" />
+		</div>
+		<div class="col-md-3 mb-3">
+			<label class="form-label">@localizer["PlateNumber"]:</label>
+			<InputText @bind-Value="Model!.PlateNumber" class="form-control"
+					   />
+		</div>
+		<div class="form-group col-md-3">
+    <label class="form-label">@localizer["Institution"]:</label>
+    <select class="form-select me-2" @onchange="OnInstitutionChange">
+        <option value="">Select Institution</option>
+        @if (Institutions != null)
+        {
+            @foreach (var institution in Institutions!)
+            {
+                <option value="@institution.InspectionInstitutionId">@institution.Name</option>
+            }
+        }
+    </select>
+</div>
+	</div>
+<br />
+
+<div class="row">
+    <div class="form-group col-md-3">
+        <label class="form-label">@localizer["Technician"]:</label>
+        <select @bind="Model!.InspectionTechnicianId" class="form-select me-2">
+            <option value="">Select Technician</option>
+            @if (filteredInspectors != null && filteredInspectors.Any())
+            {
+                @foreach (var inspector in filteredInspectors!)
+                {
+                    <option value="@inspector.InspectionTechnicianId">@inspector.FullNameLocal</option>
+                }
+            }
+        </select>
+    </div>
+
+		<div class="form-group col-md-4">
+			<label class="form-label">@localizer["AnnualInspectionDate"]</label>
+			<div class="d-flex">
+				<InputNumber @bind-Value="Model.AnnualInspectioDay" class="form-control" placeholder="" style="width: 33%;" />
+				<InputNumber @bind-Value="Model!.AnnualInspectioMonth" class="form-control" placeholder="" style="width: 33%;" />
+				<InputNumber @bind-Value="Model!.AnnualInspectioYear" class="form-control" placeholder="" style="width: 33%;" />
+			</div>
+		</div>
+		<div class="form-group col-md-4">
+			<label class="form-label">@localizer["PerivousInspection"]</label>
+			<div class="d-flex">
+				<InputNumber @bind-Value="Model.PerviousInspectioDay" class="form-control" placeholder="" style="width: 33%;" />
+				<InputNumber @bind-Value="Model!.PerviousInspectioMonth" class="form-control" placeholder="" style="width: 33%;" />
+				<InputNumber @bind-Value="Model!.PerviousInspectioYear" class="form-control" placeholder="" style="width: 33%;" />
+			</div>
+		</div>
+
+	
+	</div>
+	<br />
+
+
+	<div class="row">
+	
+		 
+		
+ 
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["ServiceType"]:</label>
+			<select class="form-control" @bind="Model!.ServiceTypeId">
+				<option value="">Select Service</option>
+				@foreach (var service in services)
+				{
+					<option value="@service.ServiceTypeId">@service.Description</option>
+				}
+			</select>
+		</div>
+
+		<div class="form-group col-md-3">
+			<label class="form-label">@localizer["VehicleType"]:</label>
+			<select class="form-control" @bind="Model!.VehicleTypeId">
+				<option value="">Select Vehicle Type</option>
+				@foreach (var cause in VehicleTypes)
+
+				{
+					<option value="@cause!.VehicleTypeId"> @cause.Description </option>
+				}
+			</select>
+		</div>
+			<div class="form-group col-md-3">
+				<label class="form-label">@localizer["UnitOfMeasurement"]:</label>
+				<select class="form-control" @bind="Model!.UnitOfMesearmentId">
+					<option value="">select measurement</option>
+
+					@foreach (var service in VehicleTypes)
+					{
+						<option value="@service.VehicleTypeId">@service.UnitPOfMeasurement</option>
+					}
+				</select>
+			</div>
+		<div class="form-group col-md-3">
+		<label class="form-label">@localizer["VehicleCategory"]:</label>
+			<select class="form-control" @bind="Model!.VehiclePlateCategoryId">
+				<option value="">Select Catagory</option>
+				@foreach (var vehiclePlateCategory in VehiclePlateCategories)
+				{
+					<option value="@vehiclePlateCategory!.VehiclePlateCategoryId">
+						@vehiclePlateCategory!.Description
+					</option>
+				}
+			</select>
+		</div>
+		
+	
+	</div>
+	<br />
+	<div class="form-group col-md-3">
+		<br /><br />
+		<label class="form-label">@localizer["IsApproved"]</label>
+		<input type="checkbox" @bind="Model!.IsActive" class="form-check-input" />
+	</div>
+	<br />
+	
+
+
+	<br />
+
+	<div class="form-group">
+		<a href="/VMS/Annual-Inspections-specialcase" type="button" class="btn btn-secondary">
+			<i class="fa fa-cancel"></i> @localizer["Cancel"]
+		</a>
+		<button type="submit" class="btn btn-primary">
+			<i class="fa fa-check"></i> @localizer["Save"]
+		</button>
+	</div>
+</EditForm>
+
+@code {
+	[SupplyParameterFromForm]
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	public AnnualInspectionforSpecialCase? Model { get; set; }
+	//public AnnualInspection? Model { get; set; } //= AnnualInspectionforSpecialCase
+	private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+	private List<VehicleRegistration> registrations = new List<VehicleRegistration>();
+	private List<ServiceType> services = new List<ServiceType>();
+	private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+	private List<Major>? majors = new List<Major>();
+	private List<PlateNumberIssuance>? Issuance = new List<PlateNumberIssuance>();
+	private List<VehiclePlateCategory>? VehiclePlateCategories = new List<VehiclePlateCategory>();
+	private List<InspectionInstitution>? Institutions = new List<InspectionInstitution>();
+	private List<InspectionTechnician>? inspectors = new List<InspectionTechnician>();
+	private PlateNumberIssuance? issuances = new PlateNumberIssuance();
+	private List<VehicleInspection>? inspections = new List<VehicleInspection>();
+	private List<InspectionTechnician>? filteredInspectors = new List<InspectionTechnician>();
+	private VehicleModel selectedVehicleModel;
+
+
+	// Method triggered when an institution is selected
+	private void OnInstitutionChange(ChangeEventArgs e)
+	{
+		// Parse and validate the selected institution ID
+		if (int.TryParse(e.Value?.ToString(), out var selectedInstitutionId))
+		{
+			// Filter inspectors based on the selected institution, checking for null
+			if (inspectors != null)
+			{
+				filteredInspectors = inspectors.Where(i => i.InspectionInstitutionId == selectedInstitutionId).ToList();
+				Model!.InspectionInstitutionId = selectedInstitutionId; // Save to model
+
+				
+		}
+		else
+		{
+			// Clear the list if no valid institution is selected
+			filteredInspectors?.Clear();
+				Model.InspectionInstitutionId = 0;
+			}
+		}
+	}
+	private VehicleInspection? Inspectionss = new VehicleInspection();
+
+	private VehicleRegistration selectedVehicle;
+
+	private ResultMessage? resultMessage;
+	string? baseUrl = string.Empty;
+	private int VehicleId;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"];
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+		userName = authState.User?.Identity?.Name;
+		var currentDate = DateTime.Today;
+
+		// Convert current date to the Ethiopian calendar
+		var ethiopicYear = XAPI.EthiopicDateTime.GetEthiopicYear(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicMonth = XAPI.EthiopicDateTime.GetEthiopicMonth(currentDate.Day, currentDate.Month, currentDate.Year);
+		var ethiopicDay = XAPI.EthiopicDateTime.GetEthiopicDay(currentDate.Day, currentDate.Month, currentDate.Year);
+
+		// Initialize the AnnualInspection model with correct assignments
+		Model = new AnnualInspectionforSpecialCase
+			{
+				CreatedBy = userName,
+
+				InspectionDate = DateTime.Today,
+				AnnualInspectioDay = ethiopicDay,        // Corrected
+				AnnualInspectioMonth = ethiopicMonth,    // Correct
+				AnnualInspectioYear = ethiopicYear,      // Corrected
+				PerviousInspectioDay = null,      // Corrected
+				PerviousInspectioMonth = null,  // Correct
+				PerviousInspectioYear = null, 
+				CreatedDate = DateTime.Today
+				// Corrected
+			};
+
+
+		
+		using (var response = await Http.GetAsync(baseUrl + "inspection-institution/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				Institutions = await response.Content.ReadFromJsonAsync<List<InspectionInstitution>>();
+			}
+		}  
+		using (var response = await Http.GetAsync(baseUrl + "inspection-technician/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				inspectors = await response.Content.ReadFromJsonAsync<List<InspectionTechnician>>();
+			}
+		}
+		using (var response = await Http.GetAsync(baseUrl + "Vehicle-PlateCategory/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				VehiclePlateCategories = await response.Content.ReadFromJsonAsync<List<VehiclePlateCategory>>();
+			}
+		}
+
+		
+		using (var response = await Http.GetAsync(baseUrl + "Vehicle-Type/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				VehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+			}
+		}
+
+		using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+			}
+		}
+		// using (var response = await Http.GetAsync(baseUrl + "Vehicle-Model/list"))
+		// {
+		// 	if (response.IsSuccessStatusCode && response.Content != null)
+		// 	{
+		// 		VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>();
+		// 	}
+		// }
+
+	}
+	private async Task<IEnumerable<VehicleModel>> SearchVehicleModel(string searchText)
+	{
+		//int.TryParse(searchText, out int id);
+		var models = new List<VehicleModel>();
+		using (var response = await Http.GetAsync(baseUrl + $"Vehicle-Model/list-by-name/{searchText}"))
+		{
+			if (response.IsSuccessStatusCode && response.Content != null)
+			{
+				models = (await response.Content.ReadFromJsonAsync<List<VehicleModel>>()) ?? new List<VehicleModel>();
+			}
+		}
+		return models;
+	}
+	
+
+	private string VehcleRegistrationIdGenerate(int Id)
+	{
+		return "V" + Id.ToString().PadLeft(5, '0');
+	}
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		if (XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.AnnualInspectioDay.Value, Model.AnnualInspectioMonth.Value, Model.AnnualInspectioYear.Value))
+		{
+			Model.InspectionDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.AnnualInspectioDay.Value, Model.AnnualInspectioMonth.Value, Model.AnnualInspectioYear.Value);
+			DateTime today = DateTime.Today;
+		}
+		if (Model.PerviousInspectioDay.HasValue && Model.PerviousInspectioMonth.HasValue && Model.PerviousInspectioYear.HasValue)
+		{
+			// Convert nullable types to non-nullable using .Value
+			int day = Model.PerviousInspectioDay.Value;
+			int month = Model.PerviousInspectioMonth.Value;
+			int year = Model.PerviousInspectioYear.Value;
+
+			// Validate the Ethiopic date
+			if (XAPI.EthiopicDateTime.IsValidEthiopicDate(day, month, year))
+			{
+				// Convert the Ethiopic date to Gregorian
+				Model.PreviousInspectionDate = XAPI.EthiopicDateTime.GetGregorianDate(day, month, year);
+			}
+			else
+			{
+				// Handle invalid Ethiopic date here (optional)
+				Model.PreviousInspectionDate = null; // Or some error handling
+			}
+		}
+		else
+		{
+			// If any of the date components are missing, set PreviousInspectionDate to null
+			Model.PreviousInspectionDate = null;
+		}
+
+		Logger.LogInformation("Submitting AnnualInspection: {@Model}", Model);
+
+		try
+		{
+			var response = await Http.PostAsJsonAsync(baseUrl + "AnnualSpecial_Inspection", Model);
+
+			if (!response.IsSuccessStatusCode)
+			{
+				Logger.LogError("Failed to save vehicle inspection. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+					(int)response.StatusCode, response.ReasonPhrase);
+
+				var responseBody = await response.Content.ReadAsStringAsync();
+				Logger.LogError("Response body: {@ResponseBody}", responseBody);
+
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = $"Failed to save vehicle inspection. Status code: {response.StatusCode}, Reason: {response.ReasonPhrase}",
+					});
+			}
+			else
+			{
+				resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+
+				var msg = new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage.Message,
+					};
+
+				ToastService.Notify(msg);
+				NavManager.NavigateTo("/VMS/Annual-Inspections-specialcase");
+			}
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "An error occurred while submitting Annual inspection");
+
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = "An error occurred while saving the Annual inspection.",
+				});
+		}
+	}
+}

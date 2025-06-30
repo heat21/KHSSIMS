@@ -1,0 +1,140 @@
+﻿@page "/Settings/Wereda/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Wereda Registration</h5>
+    <hr />
+    <br />
+
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.WeredaCode" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.WeredaCode)" />
+        </div>
+        <br />
+        <div class="col-md-4">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.Description)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Zone</label>
+            <select @bind="Model!.ZoneId" class="form-select me-2">
+                <option value="">Select Zone</option>
+                @if (zones != null)
+                {
+                    @foreach (var country in zones)
+                    {
+                        <option value="@country.ZoneId">@country.LocalLanguageDescription</option>
+                    }
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.ZoneId)" />
+        </div>
+    </div>
+    <br />
+
+    <div class="form-group">
+        <a href="/Settings/Wereda" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Wereda? Model { get; set; }
+    private List<Zone>? zones = new List<Zone>();
+
+    private ResultMessage? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new Wereda();
+        await LoadRegions();
+    }
+
+    private async Task LoadRegions()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        try
+        {
+            var response = await Http.GetAsync(baseUrl + "Zone/list");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+                if (zones == null || !zones.Any())
+                {
+                    Logger.LogError("No zones found in the response.");
+                }
+            }
+            else
+            {
+                Logger.LogError($"Failed to load zones: {response.ReasonPhrase}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError($"Exception while loading zones: {ex.Message}");
+        }
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + $"Wereda", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        if (resultMessage == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to retrieve the result message"
+                });
+            return;
+        }
+
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage.Message
+            });
+        NavManager.NavigateTo("/Settings/Wereda");
+    }
+}

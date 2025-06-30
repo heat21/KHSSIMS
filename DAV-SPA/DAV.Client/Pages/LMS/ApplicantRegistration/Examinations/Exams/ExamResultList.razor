@@ -1,0 +1,153 @@
+﻿@page "/lms/applicant-registration/examinations/exam/exam-result-list/print/{id}"
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using Microsoft.Extensions.Configuration
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using BlazorBootstrap
+@using global::Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ToastService ToastService
+
+<PageTitle> @localizer["Exam"] @localizer["Applicants"] @localizer["Score"] @localizer["Detail"]</PageTitle>
+
+
+                <button class="btn btn-primary no-print" style="position: absolute; top: 20px; right: 20px;" @onclick="printSelectedDoc">
+                    <i class="fa fa-print"></i> @localizer["Print"]
+                </button>
+            
+<page id="printableDiv">
+    <div class="container">
+        <div class="container">
+            <h5>
+                @localizer["Exam"] @localizer["Applicants"] @localizer["Score"] @localizer["Detail"]
+            </h5>
+        </div>
+
+        @if (Model == null)
+        {
+            <p><em>@localizer["Loading..."]</em></p>
+        }
+        else
+        {
+            <div>
+               
+
+                <!-- Heading section with exam details -->
+             <div class="row d-flex">
+                    <p>
+                        <strong> @localizer["Date"]:</strong> @Model.ExamDay/@Model.ExamMonth/@Model.ExamYear
+                    </p>
+
+                    <p>
+                        <strong>@localizer["Place"]:</strong> @Model.ExamPlace
+                    </p>
+                    <p>
+                        <strong> @localizer["Shift"]:</strong> @Model.ExamShift
+
+                    </p>
+             </div>
+
+
+                <!-- Table structure -->
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>@localizer["RegistrationNumber"]</th>
+                            <th>@localizer["FullName"]</th>
+                            <th>@localizer["TrainingCenter"]</th>
+                            <th>@localizer["License"] @localizer["Type"]</th>
+                            <th>@localizer["Score"]</th>
+                            <th>@localizer["Status"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model.Applicants)
+                        {
+                            <tr>
+
+                                <td><span>@ApplicantIdGenerate(app.ApplicantId)</span></td>
+                                <td><span>@app.FullName</span></td>
+                                <td><span>@app.TrainingCenter</span></td>
+                                <td><span>@app.LicenseType</span></td>
+                                <td><span>@app.Score</span></td>
+                                <td><span>@app.ExamStatus</span></td>
+
+
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</page>
+
+
+@code {
+    [Parameter]
+    public string id { get; set; } = null!;
+
+    private ExamScoreDto? Model { get; set; }
+    private ApplicantExam? ApplicantExamModel { get; set; }
+    private List<Applicant>? AllApplicants { get; set; } = new();
+    private List<LicenseType>? licenseTypes { get; set; } = new();
+    private List<Examiner>? examiners { get; set; } = new();
+    List<ApplicantExamSchedule>? applicantExamSchedules = new List<ApplicantExamSchedule>();
+    private List<TrainingCenter>? trainingCenters = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+       
+
+        // Fetch Exam Schedule Details
+        var response = await Http.GetAsync($"{baseUrl}applicant-exam/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ExamScoreDto>();
+            Model = detailResponse;
+        }
+
+        //Fetch All Applicants
+       // var  examApplicantresponse = await Http.GetAsync($"{baseUrl}applicant-exam/");
+       //  if (examApplicantresponse.IsSuccessStatusCode && examApplicantresponse.Content != null)
+       //  {
+       //      var detailApExamResponse = await examApplicantresponse.Content.ReadFromJsonAsync<ApiDetailResponse<ExamScore>>();
+       //      ApplicantExamModel = detailApExamResponse?.Data;
+       //  }
+
+        // Fetch Applicant Exam Schedules List
+        response = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/schedule-list/{id}");
+        if (response.IsSuccessStatusCode && response.Content != null)
+        {
+            applicantExamSchedules = await response.Content.ReadFromJsonAsync<List<ApplicantExamSchedule>>();
+        }
+    }
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+    private string GetApplicantName(int applicantId)
+    {
+        var applicant = AllApplicants?.FirstOrDefault(a => a.ApplicantId == applicantId);
+        return applicant != null ? $"{applicant.FirstName} {applicant.MiddleName} {applicant.LastName}" : "Unknown";
+    }
+
+    private string GetExaminerName(int examinerId)
+    {
+        var examiner = examiners?.FirstOrDefault(i => i.ExaminerId == examinerId);
+        return examiner?.Name ?? "Unknown";
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}

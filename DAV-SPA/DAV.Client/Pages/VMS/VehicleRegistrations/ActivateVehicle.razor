@@ -1,0 +1,148 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using global::Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Registration No :</div>
+	<div class="col-7 col-md-8">@Inspection?.VehicleRegistrationId.ToString("D7")</div>
+</div>
+@* <div class="row">
+	<div class="col-5 col-md-4 text-end">Return Date :</div>
+	<div class="col-7 col-md-8">@Inspection?.returnDate</div>
+</div> *@
+
+	
+	<br />
+	<br />
+
+
+
+		<text>&nbsp;&nbsp;</text>
+		<AuthorizeView Roles="@VehicleManagementRoles.VehicleRegistration">
+@* 	<Button Color="ButtonColor.Primary" @onclick="vehicleInfo"> <i class="fa fa-print"></i>Vehicle Activate</Button>
+ *@@*  		<Button Color="ButtonColor.Primary" @onclick="PrintTransfer"> <i class="fa fa-print"></i> Print Transfer</Button>
+	 
+ *@<h2>እክቲቭ ማድረግያ ቅፅ</h2>
+</AuthorizeView>
+
+	<br />
+	<br><br />
+	<br>
+
+
+	<EditForm Model="@Model" OnValidSubmit="ApproveInspection">
+		<AntiforgeryToken />
+		<DataAnnotationsValidator />
+		<ValidationSummary />
+		<div class="col-md-6">
+			<label class="form-label">@localizer["ኣክቲቭ የማድረግ ምክንያት"]:</label>
+			<InputText @bind-Value="Model!.ReseanForAeactivate" class="form-control" placeholder="" />
+		</div>
+	</EditForm>
+	<br />
+	<br>
+	<AuthorizeView Roles="@VehicleManagementRoles.VehicleRegistration">
+
+			<Button Color="ButtonColor.Success" @onclick="ApproveInspection"> <i class="fa fa-check"></i> Activate</Button>
+		</AuthorizeView>
+		<br />
+		<br>
+
+
+	
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] public VehicleRegistration Inspection { get; set; } = default!;
+	public VehicleRegistration? Model = new VehicleRegistration
+		{
+
+			ChassisNumber = string.Empty,
+			EngineNumber = string.Empty,
+			RegistrationNumber = string.Empty,
+			//CreatedBy = userName,
+			CreatedDate = DateTime.Now
+		};
+
+	bool ShowForm { get; set; } = false;
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	protected override async Task OnParametersSetAsync()
+	{  
+		try
+		{
+			PreloadService.Show();
+
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private void PrintTransfer()
+	{
+		NavManager.NavigateTo($"/VMS/vehicle-Registration/print2/{Inspection.VehicleRegistrationId}");
+
+	}
+	private void vehicleInfo()
+	{
+		NavManager.NavigateTo($"/VMS/Vehicle-Info/detail/{Inspection.VehicleRegistrationId}");
+
+	}
+	async Task ApproveInspection()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to return this Vehicle?");
+		if (confirmed)
+		{
+			PreloadService.Show();
+			Inspection.IsDeactivated = false;
+			Inspection.IsActivated = true;
+			Inspection.ActivatedDate = DateTime.Now;
+			using var response = await Http.PutAsJsonAsync(baseUrl + "Vehicle-Registration", Inspection);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+
+				// Navigate to the edit page of the inspection after the operation completes
+				NavManager.NavigateTo("/VMS/vehicle-Registration");
+
+				await InvokeAsync(StateHasChanged);
+			}
+			PreloadService.Hide();
+		}
+	}
+}
+	

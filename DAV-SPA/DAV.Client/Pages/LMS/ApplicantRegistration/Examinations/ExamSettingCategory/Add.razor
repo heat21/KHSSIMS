@@ -1,0 +1,151 @@
+﻿@page "/lms/applicant-registration/examinations/exam-setting-category/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using global::Models.Settings
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model="@Model" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div><h5> @localizer["Exam"] @localizer["Setting"] @localizer["Category"] </h5></div>
+    <hr />
+    <div class="row">
+
+        <div class="col-md-3 mb-3">
+            <label class="form-label">@localizer["Licese"]@localizer["Type"]:</label>
+            <select class="form-select me-2" @bind="Model!.LicenseTypeId">
+                <option value="">@localizer["Select"] @localizer["Licese"]@localizer["Type"]:</option>
+                @foreach (var licensetype in licensetypes ?? Enumerable.Empty<LicenseType>())
+                {
+                    <option value="@licensetype.LicenseTypeId">@licensetype.Name</option>
+                }
+            </select>
+            <ValidationMessage For="@(() => Model.QuestionCategoryId)" />
+        </div>
+        <div class="form-group col col-3">
+            <label class="form-label">@localizer["Questions"]  @localizer["Category"] :</label>
+            <select @bind="@Model.QuestionCategoryId" class="form-select me-2">
+                <option value="">@localizer["Select"]  @localizer["Category"] </option>
+                @foreach (var category in questionCategories ?? new List<QuestionCategory>())
+                {
+                    <option value="@category.QuestionCategoryId">@category.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col col-3">
+            <label class="form-label">@localizer["Number"]@localizer["Questions"]:</label>
+            <InputNumber @bind-Value="Model.NumberOfQuestion" class="form-control" />
+        </div>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <a href="/lms/applicant-registration/examinations/exam-setting-category" class="btn btn-secondary"><i class="fa fa-cancel"></i> @localizer["Cancel"] </a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> @localizer["Save"]</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public ExamSettingCategory? Model { get; set; }
+ 
+    private List<QuestionCategory>? questionCategories = new List<QuestionCategory>();
+    private List<LicenseType>? licensetypes = new List<LicenseType>();
+    private List<ExamSettingCategory>? examSettingCategories = new List<ExamSettingCategory>();
+    public bool saved = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new ExamSettingCategory
+            {
+         NumberOfQuestion=0,
+            };
+
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "exam-setting-category/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                examSettingCategories = await response.Content.ReadFromJsonAsync<List<ExamSettingCategory>>();
+            }
+        }
+
+
+     
+        using (var response = await Http.GetAsync(baseUrl + "question-category/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                questionCategories = await response.Content.ReadFromJsonAsync<List<QuestionCategory>>();
+            }
+        }
+        using var licensetyperesponse = await Http.GetAsync($"{baseUrl}license-type/list");
+        if (licensetyperesponse.IsSuccessStatusCode && licensetyperesponse.Content != null)
+        {
+            licensetypes = await licensetyperesponse.Content.ReadFromJsonAsync<List<LicenseType>>();
+        }
+    }
+
+
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "exam-setting-category", Model);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            saved = true;
+        }
+        else
+        {
+          var  resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            if (resultMessage == null)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to retrieve the result message"
+                    });
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage.Message
+                    });
+                NavManager.NavigateTo("/lms/applicant-registration/examinations/exam-setting-category");
+            }
+        }
+    }
+
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        // Handle the file upload logic here
+    }
+}

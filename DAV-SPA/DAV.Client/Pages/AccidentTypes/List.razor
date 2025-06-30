@@ -1,0 +1,107 @@
+﻿@page "/setting/accident-types"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Accident Types</PageTitle>
+
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+    <h5>Accident Types</h5>
+    <a href="/setting/accident-types/add" class="btn btn-primary">
+        <i class="fa fa-add"></i>Add
+    </a>
+</div>
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="card">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.AccidentTypeName)" Sortable="true" Title="Accident Type" Class="main-info-col">
+                <ColumnOptions>
+                    <div class="search-box">
+                        <input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+                        <i class="fa fa-Search"></i>
+                    </div>
+                </ColumnOptions>
+            </PropertyColumn>
+            <TemplateColumn>
+                <button @onclick="() => Edit(context)" class="btn btn-link">
+                    <i class="fa fa-edit"></i>
+                </button>
+                <button @onclick="() => Delete(context)" class="btn btn-link">
+                    <i class="fa fa-trash"></i>
+                </button>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<AccidentType> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<AccidentType>? apiItemResponse;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+
+    IQueryable<AccidentType>? FilteredItems => apiItemResponse?
+        .Where(x => x.AccidentTypeName.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase))
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "accident-type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            apiItemResponse = await response.Content.ReadFromJsonAsync<List<AccidentType>>();
+        }
+    }
+
+    void Edit(AccidentType p)
+    {
+        NavManager.NavigateTo($"/setting/accident-types/edit/{p.AccidentTypeId}");
+    }
+
+    async Task Delete(AccidentType p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.AccidentTypeName}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.DeleteAsync(baseUrl + $"accident-type?id={p.AccidentTypeId}");
+            if (response.IsSuccessStatusCode)
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+                apiItemResponse!.Remove(p);
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase!,
+                    });
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

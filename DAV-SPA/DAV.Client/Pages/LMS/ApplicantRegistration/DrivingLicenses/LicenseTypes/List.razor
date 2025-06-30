@@ -1,0 +1,124 @@
+﻿@page "/lms/applicant-registration/driving-licenses/license-types"
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>@localizer["License"] @localizer["Type"]</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["License"] @localizer["Type"]</h5>
+    <a href="/lms/applicant-registration/driving-licenses/license-types/add" class="btn btn-primary">
+        <i class="fa fa-add"></i>Add
+    </a>
+</div>
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="Name">@localizer["Name"]</option>
+        
+    </select>
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+        @* <button class="btn btn-primary ms-2" @onclick="Search">Search</button> *@
+    </div>
+</div>
+
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="card">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.Name)" Sortable="true" Title="@localizer["Type"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.MinAge)" Sortable="true" Title="@localizer["Age"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetPrerequisiteName(c.PreRequest))" Sortable="true" Title="@localizer["Prerequisite"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.Years)" Sortable="true" Title="@localizer["Years"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c => GetLicenseEducationName(c.EducationLevelId))" Title="@localizer["EducationLevel"]" Class="main-info-col" />
+            <TemplateColumn>
+                <button @onclick="@(() => Edit(context))" class="btn btn-link">
+                    <i class="fa fa-edit"></i>
+                </button>
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<LicenseType> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<LicenseType>? apiItemResponse;
+    private List<EducationLevel>? educationlevels = new();
+    private List<LicenseType>? licenseTypes = new List<LicenseType>();
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string selectedSearchAttribute = "Name";
+    string nameFilter = string.Empty;
+
+    IQueryable<LicenseType>? FilteredItems =>
+        apiItemResponse?
+        .Where(x => x.Name.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase))
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        try
+        {
+            var licenseResponse = await Http.GetAsync(baseUrl + "License-Type/list");
+            var educationResponse = await Http.GetFromJsonAsync<List<EducationLevel>>(baseUrl + "education-level/list");
+
+            if (licenseResponse.IsSuccessStatusCode)
+            {
+                apiItemResponse = await licenseResponse.Content.ReadFromJsonAsync<List<LicenseType>>();
+                licenseTypes = apiItemResponse ?? new List<LicenseType>();
+            }
+            else
+            {
+                Console.WriteLine($"Failed to fetch License Types: {licenseResponse.ReasonPhrase}");
+            }
+
+            if (educationResponse != null)
+            {
+                educationlevels = educationResponse;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error during initialization: {ex.Message}");
+        }
+    }
+
+    void Edit(LicenseType licenseType)
+    {
+        NavManager.NavigateTo($"/lms/applicant-registration/driving-licenses/license-types/edit/{licenseType.LicenseTypeId}");
+    }
+
+    private string GetLicenseEducationName(int educationLevelId)
+    {
+        var educationLevel = educationlevels?.FirstOrDefault(e => e.EducationLevelId == educationLevelId);
+        return educationLevel?.Name ?? "Unknown";
+    }
+
+    private string GetPrerequisiteName(int? preRequestId)
+    {
+        if (preRequestId == null || preRequestId == 0)
+        {
+            return "No prerequisite assigned";
+        }
+
+        var licenseType = licenseTypes?.FirstOrDefault(l => l.LicenseTypeId == preRequestId);
+        return licenseType?.Name ?? $"Unknown LicenseType with ID: {preRequestId}";
+    }
+}

@@ -1,0 +1,61 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Controllers\ExamReportController\**" />
+    <Content Remove="Controllers\ExamReportController\**" />
+    <EmbeddedResource Remove="Controllers\ExamReportController\**" />
+    <None Remove="Controllers\ExamReportController\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Controllers\Lookups\AccidentCauseController.cs" />
+    <Compile Remove="Controllers\Lookups\AccidentTypeController.cs" />
+    <Compile Remove="Helper\BiometricHelper - jwt.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Autofac" Version="8.0.0" />
+    <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="9.0.0" />
+    <PackageReference Include="Autofac.Extras.DynamicProxy" Version="7.1.0" />
+    <PackageReference Include="Cronos" Version="0.10.0" />
+    <PackageReference Include="FuzzySharp" Version="2.0.2" />
+    <PackageReference Include="Humanizer.Core" Version="2.14.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Cors" Version="2.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.3">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="Quartz" Version="3.14.0" />
+    
+	  <PackageReference Include="QuestPDF" Version="2024.7.1" />
+
+	  <PackageReference Include="Serilog.AspNetCore" Version="8.0.1" />
+
+	  <PackageReference Include="SkiaSharp" Version="3.116.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+    <PackageReference Include="TimeZoneConverter" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DAV.Application\DAV.Application.csproj" />
+    <ProjectReference Include="..\DAV.Domain\DAV.Domain.csproj" />
+    <ProjectReference Include="..\DAV.Infrastructure\DAV.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Controllers\Lookups\" />
+    <Folder Include="uploads\applicant\" />
+    <Folder Include="uploads\Vehicle\4142\" />
+  </ItemGroup>
+
+</Project>

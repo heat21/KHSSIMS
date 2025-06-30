@@ -1,0 +1,98 @@
+﻿@page "/VMS/VMSSetting/Service_Type"
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using DAV.Client.Models.VMS.VMSSetting
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Service Types</PageTitle>
+
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5><b></b>Service Types<b/></h5>
+    <a href="/VMS/VMSSetting/Service_Type/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<hr/>
+<div class="search-box">
+    <i class="fa fa-search"></i>
+    <input type="search" autofocus @bind="codeFilter" @bind:event="oninput" placeholder="Search" />
+</div>
+<br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+      
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c => c.Code)" Sortable="true" Title="Code" />
+            <PropertyColumn Property="@(c => c.Description)" Sortable="true" Title="Description" />
+            <PropertyColumn Property="@(c => c.LocalLanguageDescription)" Sortable="true" Title="Local Description" />
+            <PropertyColumn Property="@(c => c.MinCapacity)" Sortable="true" Title="Min Capacity" />
+            <PropertyColumn Property="@(c => c.MaxCapacity)" Sortable="true" Title="Max Capacity" /> 
+            <TemplateColumn>
+                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+@*                 <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@            </TemplateColumn>
+        </QuickGrid>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<ServiceType> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<ServiceType>? apiItemResponse;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string codeFilter = string.Empty;
+
+    IQueryable<ServiceType>? FilteredItems =>
+        apiItemResponse?
+        .Where(x => x.Code.Contains(codeFilter, StringComparison.CurrentCultureIgnoreCase))
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ServiceType>>(baseUrl + "Service-Type/list");
+    }
+
+    void Edit(ServiceType item)
+    {
+        NavManager.NavigateTo($"/VMS/VMSSetting/Service_Type/edit/{item.ServiceTypeId}");
+    }
+
+    async Task Delete(ServiceType item)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete ?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Service-Type?id={item.ServiceTypeId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

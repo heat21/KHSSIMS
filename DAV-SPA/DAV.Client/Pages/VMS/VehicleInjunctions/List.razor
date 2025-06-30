@@ -1,0 +1,366 @@
+﻿@page "/VMS/vehicle-Injunctions"
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@using DAV.Client.Models.VMS.VMSSetting
+
+@using Microsoft.AspNetCore.Components.Authorization
+
+
+<PageTitle>Vehicle Injunction</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Injunction"]</h5>
+    <AuthorizeView Roles="@VehicleManagementRoles.VehicleInjunction" Context="editContext">
+        <a href="/VMS/vehicle-Injunctions/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+
+    </AuthorizeView>
+</div>
+<br />
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+@*         <option value="IsInjunctionApproved">@localizer["IsInjunctionApproved"]</option>
+ *@      
+@*  <option value="VehicleInjunctionId">እግድ ቁጥር</option>
+ *@      
+      <option value="CreatedBY">@localizer["InjunctionApprovedBy"]</option>
+        <option value="InjunctionStatus">@localizer["InjunctionStatus"]</option>
+        <option value="InjunctionDate">@localizer["InjunctionDate"]</option>
+        <option value="InjunctionLiftedDate">@localizer["InjunctionLiftedDate"]</option>
+    </select><i class="fa fa-search"></i>
+    <div class="search-box d-flex align-items-center" style="flex-grow: 1;">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control" style="width: 300px;" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="@localizer["Search"]" />
+
+        <button class="btn btn-primary ms-2" @onclick="Search">Search</button>
+
+    </div>
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (showNotFoundMessage)
+{
+    <p class="text-danger fw-bold"><em>Record not found/ሪከርዱ ኣልተገኘም.</em></p>
+}
+else
+{
+    <div class="card" style="overflow:scroll">
+   <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+    <PropertyColumn Property="@(c => GetServiceNumber(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="col7 main-info-col" />
+            <PropertyColumn Property="@(c => c.VehicleInjunctionId)" Sortable="true" Title="እግድ ቁጥር" Class="col7 main-info-col" />
+
+            <PropertyColumn Property="@(c => c.InjunctionStatus == InjunctionStatus.InjuctionLifted ? string.Empty : c.InjunctionStatus.ToString())"
+                            Sortable="true"
+                            Title="@localizer["InjunctionStatus"]"
+                            Class="main-info-col" />
+            <PropertyColumn Property="@(c => c.IsInjunctionApproved ? "ፀድቋል/ታግዷል" : "ኣልፀደቀም/ኣልታገደም")"
+                    Sortable="true"
+                            Title="@localizer["IsInjunctionApproved"]"
+                    Class="main-info-col" />
+            <PropertyColumn Property="@(c => Getthirdparty(c.ThirdPartyRegistrationId ?? 0) )"
+                            Sortable="true"
+                            Title="@localizer["EnjoinedBy"]" />
+
+    <PropertyColumn Property="@(c => c.InjunctionDate.HasValue ? XAPI.EthiopicDateTime.GetEthiopicDate(c.InjunctionDate.Value.Day, c.InjunctionDate.Value.Month, c.InjunctionDate.Value.Year) : string.Empty)"
+                    Sortable="true"
+                    Title="@localizer["InjunctionDate"]"
+                    Class="main-info-col" />
+    <PropertyColumn Property="@(c => c.InjunctionLiftedDate.HasValue ? c.InjunctionLiftedDate.Value.ToString("MM/dd/yyyy") : string.Empty)" Sortable="true" Title="@localizer["InjunctionLiftedDate"]" Class="main-info-col" />
+    <TemplateColumn>
+                <AuthorizeView Roles="@VehicleManagementRoles.InjunctionEdit" Context="editContext">
+                    <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                </AuthorizeView>
+                <AuthorizeView Roles="@VehicleManagementRoles.VehicleInjunction" Context="editContext">
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info"></i></button>
+                    @if (context.IsInjunctionApproved)
+                    {
+                        <button @onclick="@(() => Print(context))" class="btn btn-link">
+                            <i class="fa fa-print"></i> Injunction
+                        </button>
+                    }
+
+
+
+                    @if (context.IsInjunctionLiftedApprovedBy)
+                    {
+                        <button @onclick="@(() => Print2(context))" class="btn btn-link">
+                            <i class="fa fa-print"></i> Lifting
+                        </button>
+                    }
+                </AuthorizeView>
+      
+    </TemplateColumn>
+</QuickGrid>
+
+    </div>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<VehicleInjunction> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<VehicleInjunction>? apiItemResponse;
+    private List<VehicleRegistration> vehicle = new();
+    private List<ThirdPartyRegistration> ThirdPartys = new List<ThirdPartyRegistration>();
+    private bool showNotFoundMessage = false;
+
+    // private VehicleInjunction Model { get; set; } = new VehicleInjunction
+    //     {
+    //         VehicleRegistrationId = 0, // Set default values here
+    //         OwnerId = null,
+    //     };
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    string selectedSearchAttribute = "VehicleRegistrationId";
+    private string? loggedInUserName;
+
+    IQueryable<VehicleInjunction>? FilteredItems =>
+       apiItemResponse?
+           .Where(x => string.IsNullOrWhiteSpace(nameFilter)
+                       ? x.CreatedBy == loggedInUserName // Apply default filter if no search input
+                       : GetPropertyValue(x, selectedSearchAttribute)?
+                           .ToString().Contains(nameFilter, StringComparison.OrdinalIgnoreCase) ?? false)
+           .AsQueryable();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+        if (user.Identity != null && user.Identity.IsAuthenticated)
+        {
+            loggedInUserName = user.Identity.Name;
+        }
+        else
+        {
+            loggedInUserName = null;
+            NavManager.NavigateTo("/login");
+        }
+
+        // Always call LoadDefaultData on initialization
+        await LoadDefaultData();
+        // Load Vehicle Registration data
+        //vehicle = await Http.GetFromJsonAsync<List<VehicleRegistration>>(baseUrl + $"Vehicle-Registration/list-by-id/{Model.VehicleRegistrationId}");
+    }
+
+ 
+
+  private async Task LoadData()
+    {
+        try
+        {
+            showNotFoundMessage = false;
+
+            if (string.IsNullOrWhiteSpace(nameFilter))
+            {
+                await LoadDefaultData();
+                return;
+            }
+
+           var searchDto = new VehicleRegistrationSearchDto
+            {
+                VehicleRegistrationId = selectedSearchAttribute == "VehicleRegistrationId" && int.TryParse(nameFilter, out var id) ? id : (int?)null,
+                EntryDate = selectedSearchAttribute == "EntryDate" && DateTime.TryParse(nameFilter, out var date) ? date : (DateTime?)null,
+                  CreatedBY = selectedSearchAttribute == "CreatedBY" ? nameFilter : null,
+
+            };
+          var queryString = new QueryStringBuilder(searchDto).ToString();
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<VehicleInjunction>>(baseUrl + "Vehicle-Injunction/search" + queryString);
+
+            if (apiItemResponse == null || !apiItemResponse.Any())
+            {
+                showNotFoundMessage = true;
+            }
+        }
+        catch
+        {
+            showNotFoundMessage = true;
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    async Task Search()
+    {
+        if (!string.IsNullOrWhiteSpace(nameFilter))
+        {
+            if (selectedSearchAttribute == "VehicleRegistrationId")
+            {
+                var trimmed = nameFilter.Trim().ToUpperInvariant();
+
+                // Allow "V" at the beginning and digits after
+                if (trimmed.StartsWith("V") && trimmed.Length > 1 && trimmed.Skip(1).All(char.IsDigit))
+                {
+                    nameFilter = trimmed.Substring(1); // Remove the 'V'
+                }
+                else if (trimmed.All(char.IsDigit))
+                {
+                    // All digits, valid
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Format",
+                            Message = "Please enter only numbers/ቁጥር ብቻ ኣስገቡ, or 'V' followed by numbers (e.g., V1234)."
+                        });
+                    return;
+                }
+            }
+
+            await LoadData();
+        }
+        else
+        {
+            await LoadDefaultData();
+        }
+    }
+
+
+    private async Task LoadDefaultData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<VehicleInjunction>>(baseUrl + "Vehicle-Injunction/Defaultlist");
+        await InvokeAsync(StateHasChanged); // Ensure UI updates
+
+        using (var response = await Http.GetAsync(baseUrl + "ThirdParty-Registration/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                ThirdPartys = await response.Content.ReadFromJsonAsync<List<ThirdPartyRegistration>>();
+            }
+            else
+            {
+                Console.Error.WriteLine($"Failed to fetch Third Party Registrations. Status: {response.StatusCode}");
+            }
+        }
+
+    }
+
+
+    private bool FilterBySelectedAttribute(VehicleInjunction vehicleInjunction)
+    {
+        if (selectedSearchAttribute == "ServiceNumber")
+        {
+            return GetServiceNumber(vehicleInjunction.VehicleRegistrationId).Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase);
+        }
+
+        var propertyValue = GetPropertyValue(vehicleInjunction, selectedSearchAttribute)?.ToString();
+        return propertyValue?.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? false;
+    }
+    private string VehcleRegistrationIdGenerate(int id)
+    {
+        return 'V' + id.ToString().PadLeft(5, '0');
+    }
+
+    private void Edit(VehicleInjunction p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-Injunctions/edit/{p.VehicleInjunctionId}");
+    }
+
+    void Detail(VehicleInjunction p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-injunctions/detail/{p.VehicleInjunctionId}");
+    }
+    private void Print(VehicleInjunction p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-injunctions/print/{p.VehicleInjunctionId}");
+    }
+    private void Print2(VehicleInjunction p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicle-injunctions/print2/{p.VehicleInjunctionId}");
+    }
+    private async Task Delete(VehicleInjunction p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.InjunctionApprovedBy}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"Vehicle-Injunction?id={p.VehicleInjunctionId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private object? GetPropertyValue(VehicleInjunction vehicle, string propertyName)
+    {
+        var property = typeof(VehicleInjunction).GetProperty(propertyName);
+        return property?.GetValue(vehicle);
+    }
+
+    private string Getthirdparty(int ThirdRegistrationId)
+    {
+        Console.WriteLine($"Looking for Reason with ID: {ThirdRegistrationId}");
+        var reason = ThirdPartys.FirstOrDefault(r => r.ThirdPartyRegistrationId == ThirdRegistrationId);
+        Console.WriteLine($"Found Reason: {reason?.Name}");
+        return reason?.Name ?? "Unknown";
+    }
+
+
+    public class QueryStringBuilder
+    {
+        private readonly VehicleRegistrationSearchDto _searchDto;
+
+        public QueryStringBuilder(VehicleRegistrationSearchDto searchDto)
+        {
+            _searchDto = searchDto;
+        }
+
+        public override string ToString()
+        {
+            var queryParams = new List<string>();
+
+            if (_searchDto.VehicleRegistrationId.HasValue)
+                queryParams.Add($"VehicleRegistrationId={_searchDto.VehicleRegistrationId.Value}");
+
+            if (!string.IsNullOrEmpty(_searchDto.CreatedBY))
+                queryParams.Add($"CreatedBY={Uri.EscapeDataString(_searchDto.CreatedBY)}");
+
+            if (_searchDto.EntryDate.HasValue)
+                queryParams.Add($"EntryDate={_searchDto.EntryDate.Value.ToString("yyyy-MM-dd")}");
+
+            return queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : string.Empty;
+        }
+    }
+
+    private string GetServiceNumber(int? vehicleRegistrationId)
+    {
+        return vehicleRegistrationId.HasValue
+            ? VehcleRegistrationIdGenerate(vehicleRegistrationId.Value)
+            : "Unknown";
+    }
+}

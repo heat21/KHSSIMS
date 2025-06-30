@@ -1,0 +1,42 @@
+<style >
+@media print {
+    /* Set the page size to A4 */
+    @page {
+        size: A4;
+        margin: 20mm; /* Adjust margins as needed */
+    }
+    /* Hide elements that should not be printed */
+    .no-print
+
+{
+    display: none;
+}
+
+/* Ensure content fits within the page */
+body {
+    font-size: 12px; /* Adjust font size for printing if needed */
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+}
+
+/* Specific styles for the printable area */
+#printableDiv {
+    width: 100%;
+    height: auto; /* Allow height to adjust to content */
+    overflow: visible; /* Make sure content is not cut off */
+}
+
+/* Additional styling for tables and other elements */
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .table th, .table td {
+        border: 1px solid #000;
+        padding: 8px;
+    }
+
+}
+</style >

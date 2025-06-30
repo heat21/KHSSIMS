@@ -1,0 +1,48 @@
+﻿
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .search-box input[type="search"] {
+        padding: 12px 12px 12px 40px; /* Adjust padding to accommodate the icon */
+        font-size: 16px; /* Adjust font size */
+        height: 40px; /* Adjust height */
+        width: 350px; /* Adjust width */
+        box-sizing: border-box;
+    }
+
+    .search-box .fa-search {
+        position: absolute;
+        margin-left: -35px; /* Adjust the position relative to the input field */
+        font-size: 18px; /* Adjust icon size */
+        color: #aaa; /* Adjust color as needed */
+    }
+
+    .search-box select {
+        height: 42px; /* Adjust height */
+        width: 200px; /* Adjust width */
+        font-size: 16px; /* Adjust font size */
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        padding: 10px;
+        cursor: pointer;
+    }
+
+.select-search-box {
+    display: inline-block;
+    position: relative;
+}
+
+    .select-search-box::after {
+        content: "\f002"; /* Unicode character for search icon (e.g., magnifying glass) */
+        font-family: "Font Awesome 5 Free"; /* Adjust the font family */
+        font-weight: 900; /* Ensure the correct font weight is used */
+        position: absolute;
+        top: 40%;
+        right: 10px;
+        transform: translateY(-50%);
+        pointer-events: none;
+        font-size: 16px; /* Adjust icon size */
+    }

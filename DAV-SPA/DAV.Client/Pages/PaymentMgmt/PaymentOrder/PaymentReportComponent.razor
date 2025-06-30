@@ -1,0 +1,169 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.PaymentMgmt
+@using DAV.Client.Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject IConfiguration Configuration
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<div class="row">
+		<div class="col-md-12">
+			<div class="form-group">
+				<label class="form-label">
+					Category
+				</label>
+				<select @bind="Model!.Category" class="form-select" disabled>
+					@foreach (var state in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+					{
+						<option value="@state">@state.ToString()</option>
+					}
+				</select>
+				<ValidationMessage For="@(() => Model.Category)" />
+			</div>
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="col-md-12">
+			<div class="form-group">
+				<label class="form-label">
+					Reason
+				</label>
+				<select @bind="Model!.PaymentOrderTypeId" class="form-select">
+					<option value="0">...All...</option>
+					@foreach (var type in paymentOrderTypesOfCurrentCategory)
+					{
+						<option value="@type.PaymentOrderTypeId">@type.LocalLanguageDescription</option>
+					}
+				</select>
+				<ValidationMessage For="@(() => Model.PaymentOrderTypeId)" />
+			</div>
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="col-md-12">
+			<div class="form-group">
+				<label class="form-label">
+					Status
+				</label>
+				<select @bind="Model!.Status" class="form-select">
+					@foreach (var state in Enum.GetValues(typeof(PaymentStatusType)).Cast<PaymentStatusType>())
+					{
+						<option value="@state">@state.ToString()</option>
+					}
+				</select>
+				<ValidationMessage For="@(() => Model.Status)" />
+			</div>
+		</div>
+	</div>
+	<br />
+
+	@* <h5>
+		<span class="fa fa-calendar"></span>
+		Reporting Period
+	</h5>
+	<hr /> *@
+	<div class="row">
+		<div class="col-md-12">
+			<div class="form-group">
+				<label class="form-label">
+					From
+				</label>
+				<DateInput @bind-Value="Model!.Start" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.Start)" />
+			</div>
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="col-md-12">
+			<div class="form-group">
+				<label class="form-label">
+					To
+				</label>
+				<DateInput @bind-Value="Model!.End" class="form-control" placeholder="" />
+				<ValidationMessage For="@(() => Model.End)" />
+			</div>
+		</div>
+	</div>
+	<hr />
+	<div class="form-group">
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Generate</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[SupplyParameterFromForm]
+	PaymentReportParameter Model { get; set; } = default!;
+	[Parameter]
+	public string Category { get; set; } = string.Empty;
+	private ResultMessage? resultMessage;
+	string baseUrl = string.Empty;
+	List<PaymentOrderType> allPaymentOrderTypes = [];
+	List<PaymentOrderType> paymentOrderTypesOfCurrentCategory = [];
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		Model ??= new();
+		using (var response = await Http.GetAsync($"{baseUrl}payment-order-type"))
+		{
+			if (response.IsSuccessStatusCode)
+			{
+				allPaymentOrderTypes = await response.Content.ReadFromJsonAsync<List<PaymentOrderType>>() ?? [];
+			}
+		}
+	}
+	protected override void OnParametersSet()
+	{
+		Model.PaymentOrderTypeId = default;
+		int.TryParse(Category, out int catId);
+		var cat = (PaymentCategory)catId;
+
+		Model!.Category = cat;
+
+		paymentOrderTypesOfCurrentCategory = allPaymentOrderTypes
+		.Where(o => o.PaymentCategory == Model!.Category)
+		.ToList();
+	}
+	private async void Submit()
+	{
+		try
+		{
+			PreloadService.Show();
+			var url = Configuration["BaseApiUrl"] + "payment-order/payment-report";
+
+			using var response = await Http.PostAsJsonAsync(url, Model);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var fileBytes = await response.Content.ReadAsByteArrayAsync();
+				var base64String = Convert.ToBase64String(fileBytes);
+				PreloadService.Hide();
+				await JsRuntime.InvokeVoidAsync("previewPdf", fileBytes);
+			}
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+}

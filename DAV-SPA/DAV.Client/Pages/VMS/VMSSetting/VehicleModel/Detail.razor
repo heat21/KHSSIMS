@@ -1,0 +1,187 @@
+﻿@page "/VMS/VMSSetting/Vehicle_Model/detail/{id}"
+@using DAV.Client.Models.VMS.VMSSetting
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@using global::Models.Settings
+@inject NavigationManager NavManager
+
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.QuickGrid
+
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+<h5>Vehicle Model Detail</h5>
+<hr />
+
+@if (Model == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="container">
+		<table class="table table-bordered table-striped table-hover table-responsive">
+			<tbody>
+				<tr>
+					<th>Model</th>
+					<td>@Model.Model</td>
+					<th>Width</th>
+					<td>@Model.Width</td>
+					<th>Length</th>
+					<td>@Model.Length</td>
+				</tr>
+				<tr>
+					<th>Height</th>
+					<td>@Model.Height</td>
+					<th>Front Board Size</th>
+					<td>@Model.FrontBoardSize</td>
+					<th>Axel Length</th>
+					<td>@Model.AxelLength</td>
+				</tr>
+				<tr>
+					<th>Engine Capacity</th>
+					<td>@Model.EngineCapacity</td>
+					<th>Cylinder Quantity</th>
+					<td>@Model.CylinderQuantity</td>
+					<th>Horse Power</th>
+					<td>@Model.HorsePower</td>
+				</tr>
+				<tr>
+					<th>Fuel Type</th>
+					<td>@Model.FuelType</td>
+					<th>Manufacturer Factory</th>
+					<td>@Model.ManfacturerFactory</td>
+					<th>Tyer Front Type</th>
+					<td>@Model.TyerFrontType</td>
+				</tr>
+				<tr>
+					<th>Tyer Rear Type</th>
+					<td>@Model.TyerRearType</td>
+					<th>Tyer Front Quantity</th>
+					<td>@Model.TyerFrontQuantity</td>
+					<th>Tyer Rear Quantity</th>
+					<td>@Model.TyerRearQuantity</td>
+				</tr>
+				<tr>
+					<th>Axle Front Quantity</th>
+					<td>@Model.AxleFrontQuantity</td>
+					<th>Axel Rear Quantity</th>
+					<td>@Model.AxleRearQuantity</td>
+					<th>Total Weight</th>
+					<td>@Model.Totalweight</td>
+				</tr>
+				<tr>
+					<th>Unit Weight</th>
+					<td>@Model.Unitweight</td>
+					<th>Load Size</th>
+					<td>@Model.LoadSize</td>
+					<th>Load Amount</th>
+					<td>@Model.LoadAmount</td>
+				</tr>
+				<tr>
+					<th>Driving Type</th>
+					<td>@Model.DrivingType</td>
+					<th>Marsh Type</th>
+					<td>@Model.MarshType</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+}
+
+<div>
+</div>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<button class="btn btn-primary" @onclick="Back">
+		<i class="fa fa-arrow-left"></i> Back
+	</button>
+	<div>
+		@if (Model is not null)
+		{
+			<Button Color="ButtonColor.Danger" @onclick="BatchUpdate"> <i class="fa fa-sync"></i> Update Inspections</Button>
+			<br />
+			<small>
+				<i class="fa fa-warning"></i> This will affect all related inspections.
+			</small>
+		}
+	</div>
+</div>
+@code {
+	[Parameter]
+	public string id { get; set; }
+
+	string? baseUrl = string.Empty;
+
+	private VehicleModel Model { get; set; }
+
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync($"{baseUrl}Vehicle-Model/{id}");
+
+		if (response.IsSuccessStatusCode)
+		{
+			var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<VehicleModel>>();
+			Model = detailResponse?.Data;
+		}
+		else
+		{
+			// Handle error response
+		}
+	}
+
+	private void Back()
+	{
+		NavManager.NavigateTo("/VMS/VMSSetting/Vehicle_Model");
+	}
+	private async Task BatchUpdate()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to update all inspections related to this model?");
+		if (confirmed)
+		{
+			try
+			{
+				PreloadService.Show();
+				using var response = await Http.PostAsJsonAsync(baseUrl + $"Vehicle-Model/update-inspections", Model);
+				if (!response.IsSuccessStatusCode)
+				{
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Danger,
+							Title = "Error",
+							Message = response.ReasonPhrase,
+						});
+				}
+				else
+				{
+					var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+					ToastService.Notify(new ToastMessage
+						{
+							Type = ToastType.Success,
+							Title = "Operation Completed",
+							Message = resultMessage!.Message,
+						});
+				}
+			}
+			catch (Exception e)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = $"Unable to process your request. Error: {e.Message}",
+					});
+			}
+			finally
+			{
+				PreloadService.Hide();
+			}
+		}
+	}
+}

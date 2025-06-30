@@ -1,0 +1,137 @@
+﻿@page "/VMS/VMSSetting/Company_Made/edit/{Id}"
+@using System.Net.Http.Json
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+
+<h5> Company Made</h5>
+<hr />
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="Model!.CompanyMadeName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.CompanyMadeName)" />
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">Local Name:</label>
+            <InputText @bind-Value="Model!.CompanyMadeLocalName" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.CompanyMadeLocalName)" />
+        </div>
+
+        <div class="form-group col-md-3">
+            <label class="form-label">Code:</label>
+            <InputText @bind-Value="Model!.CompanyMadeCode" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.CompanyMadeCode)" />
+        </div>
+    </div>
+    <br />
+    <div class="row">
+        @*
+        <div class="form-group">
+        <label class="form-label">Service Type</label>
+        <InputNumber @bind-Value="Model!.ServiceTypeId" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.ServiceTypeId)" />
+        </div>
+        *@
+        <div class="form-group col-md-4">
+            <label class="form-label">Point:</label>
+            <InputNumber @bind-Value="Model!.CompanyMadePoint" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.CompanyMadePoint)" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Service Code:</label>
+            <InputSelect @bind-Value="Model!.ServiceTypeId" class="form-select me-2">
+                <option value="">select Service Code</option>
+
+                @foreach (var service in services)
+                {
+                    <option value="@service.ServiceTypeId">@service.Code</option>
+                }
+            </InputSelect>
+        </div>
+    </div>
+    <br />
+    <div class="form-group mt-3">
+        <a href="/VMS/VMSSetting/Company_Made" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    CompanyMade? Model { get; set; }
+    private List<ServiceType> services = new List<ServiceType>();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Loadservices();
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new CompanyMade
+            {
+                CompanyMadeName = string.Empty,
+                CompanyMadeLocalName = string.Empty,
+                CompanyMadeCode = string.Empty
+            };
+        var response = await Http.GetAsync(baseUrl + $"Company-Made/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<CompanyMade>>();
+        Model = detailResponse?.Data;
+    }
+    private async Task Loadservices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+            }
+        }
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Company-Made", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        //resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                // Message = resultMessage!.Message,
+            });
+        // NavManager.NavigateTo("/GMS/InspectionTechnician");
+    }
+}

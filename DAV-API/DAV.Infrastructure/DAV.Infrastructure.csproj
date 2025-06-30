@@ -1,0 +1,197 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Migrations\20240713235228_InitialResetMig.cs" />
+    <Compile Remove="Migrations\20240713235228_InitialResetMig.Designer.cs" />
+    <Compile Remove="Migrations\20240715093538_Addfields.cs" />
+    <Compile Remove="Migrations\20240715093538_Addfields.Designer.cs" />
+    <Compile Remove="Migrations\20240715132944_addletterhead.cs" />
+    <Compile Remove="Migrations\20240715132944_addletterhead.Designer.cs" />
+    <Compile Remove="Migrations\20240716135921_VehicleRegistrationaddfields.cs" />
+    <Compile Remove="Migrations\20240716135921_VehicleRegistrationaddfields.Designer.cs" />
+    <Compile Remove="Migrations\20240718125736_addserviceNumber.cs" />
+    <Compile Remove="Migrations\20240718125736_addserviceNumber.Designer.cs" />
+    <Compile Remove="Migrations\20240720083619_addinjunctionLiftAmount.cs" />
+    <Compile Remove="Migrations\20240720083619_addinjunctionLiftAmount.Designer.cs" />
+    <Compile Remove="Migrations\20240721123218_addfilelds.cs" />
+    <Compile Remove="Migrations\20240721123218_addfilelds.Designer.cs" />
+    <Compile Remove="Migrations\20240721145612_addfileldsSeviceNumberOnOWNER.cs" />
+    <Compile Remove="Migrations\20240721145612_addfileldsSeviceNumberOnOWNER.Designer.cs" />
+    <Compile Remove="Migrations\20240722125834_addfieldsownershipcertificate.cs" />
+    <Compile Remove="Migrations\20240722125834_addfieldsownershipcertificate.Designer.cs" />
+    <Compile Remove="Migrations\20240725150231_examineradding.cs" />
+    <Compile Remove="Migrations\20240725150231_examineradding.Designer.cs" />
+    <Compile Remove="Migrations\20240726074323_AddfileldsinQuestion.cs" />
+    <Compile Remove="Migrations\20240726074323_AddfileldsinQuestion.Designer.cs" />
+    <Compile Remove="Migrations\20240726121921_ExamSettingCategoryandlicenstype.cs" />
+    <Compile Remove="Migrations\20240726121921_ExamSettingCategoryandlicenstype.Designer.cs" />
+    <Compile Remove="Migrations\20240727061451_Applicant_licenseType.cs" />
+    <Compile Remove="Migrations\20240727061451_Applicant_licenseType.Designer.cs" />
+    <Compile Remove="Migrations\20240730073040_ThoeryExamType.cs" />
+    <Compile Remove="Migrations\20240730073040_ThoeryExamType.Designer.cs" />
+    <Compile Remove="Migrations\20240801095113_bloodType.cs" />
+    <Compile Remove="Migrations\20240801095113_bloodType.Designer.cs" />
+    <Compile Remove="Migrations\20240806093201_PaymentMdlsModf.cs" />
+    <Compile Remove="Migrations\20240806093201_PaymentMdlsModf.Designer.cs" />
+    <Compile Remove="Migrations\20240807132332_BirthDateChange.cs" />
+    <Compile Remove="Migrations\20240807132332_BirthDateChange.Designer.cs" />
+    <Compile Remove="Migrations\20240808122708_PracticalExam.cs" />
+    <Compile Remove="Migrations\20240808122708_PracticalExam.Designer.cs" />
+    <Compile Remove="Migrations\20240810123904_Oldplatenumber.cs" />
+    <Compile Remove="Migrations\20240810123904_Oldplatenumber.Designer.cs" />
+    <Compile Remove="Migrations\20240810133432_ExamPlace.cs" />
+    <Compile Remove="Migrations\20240810133432_ExamPlace.Designer.cs" />
+    <Compile Remove="Migrations\20240811080521_VehicleRegistratioupdate.cs" />
+    <Compile Remove="Migrations\20240811080521_VehicleRegistratioupdate.Designer.cs" />
+    <Compile Remove="Migrations\20240811131838_Additional-License.cs" />
+    <Compile Remove="Migrations\20240811131838_Additional-License.Designer.cs" />
+    <Compile Remove="Migrations\20240812144212_InspectionAddFields.cs" />
+    <Compile Remove="Migrations\20240812144212_InspectionAddFields.Designer.cs" />
+    <Compile Remove="Migrations\20240813060751_AddSubTitleforLetterHeader.cs" />
+    <Compile Remove="Migrations\20240813060751_AddSubTitleforLetterHeader.Designer.cs" />
+    <Compile Remove="Migrations\20240813145537_exam--date.cs" />
+    <Compile Remove="Migrations\20240813145537_exam--date.Designer.cs" />
+    <Compile Remove="Migrations\20240814120943_PaymentOrderReceiverAdd.cs" />
+    <Compile Remove="Migrations\20240814120943_PaymentOrderReceiverAdd.Designer.cs" />
+    <Compile Remove="Migrations\20240815074650_PaymentOrderRemarkAdd.cs" />
+    <Compile Remove="Migrations\20240815074650_PaymentOrderRemarkAdd.Designer.cs" />
+    <Compile Remove="Migrations\20240816122347_addfieldInspection.cs" />
+    <Compile Remove="Migrations\20240816122347_addfieldInspection.Designer.cs" />
+    <Compile Remove="Migrations\20240817140604_LicenseRenewal.cs" />
+    <Compile Remove="Migrations\20240817140604_LicenseRenewal.Designer.cs" />
+    <Compile Remove="Migrations\20240819095346_License.cs" />
+    <Compile Remove="Migrations\20240819095346_License.Designer.cs" />
+    <Compile Remove="Migrations\20240826100316_addfieldsinVehicleRegistrationandothers.cs" />
+    <Compile Remove="Migrations\20240826100316_addfieldsinVehicleRegistrationandothers.Designer.cs" />
+    <Compile Remove="Migrations\20240827065744_OldApplicant.cs" />
+    <Compile Remove="Migrations\20240827065744_OldApplicant.Designer.cs" />
+    <Compile Remove="Migrations\20240828121308_addfieldstoEstimation.cs" />
+    <Compile Remove="Migrations\20240828121308_addfieldstoEstimation.Designer.cs" />
+    <Compile Remove="Migrations\20240830090232_paymentOrder.cs" />
+    <Compile Remove="Migrations\20240830090232_paymentOrder.Designer.cs" />
+    <Compile Remove="Migrations\20240830125348_hospitalcheckUp.cs" />
+    <Compile Remove="Migrations\20240830125348_hospitalcheckUp.Designer.cs" />
+    <Compile Remove="Migrations\20240830155218_addfieldsinInspection.cs" />
+    <Compile Remove="Migrations\20240830155218_addfieldsinInspection.Designer.cs" />
+    <Compile Remove="Migrations\20240831132852_addfieldsregistration.cs" />
+    <Compile Remove="Migrations\20240831132852_addfieldsregistration.Designer.cs" />
+    <Compile Remove="Migrations\20240903144543_addfieldsvehicletype.cs" />
+    <Compile Remove="Migrations\20240903144543_addfieldsvehicletype.Designer.cs" />
+    <Compile Remove="Migrations\20240904091154_applicant-schedul.cs" />
+    <Compile Remove="Migrations\20240904091154_applicant-schedul.Designer.cs" />
+    <Compile Remove="Migrations\20240904142452_addfieldssss.cs" />
+    <Compile Remove="Migrations\20240904142452_addfieldssss.Designer.cs" />
+    <Compile Remove="Migrations\20240905141534_addfieldsnew.cs" />
+    <Compile Remove="Migrations\20240905141534_addfieldsnew.Designer.cs" />
+    <Compile Remove="Migrations\20240906073040_addfieldsinInspectionvehicle.cs" />
+    <Compile Remove="Migrations\20240906073040_addfieldsinInspectionvehicle.Designer.cs" />
+    <Compile Remove="Migrations\20240906092117_addfieldsinInspectionvehiclessnow.cs" />
+    <Compile Remove="Migrations\20240906092117_addfieldsinInspectionvehiclessnow.Designer.cs" />
+    <Compile Remove="Migrations\20240906161651_InspectionVoidFnAdd.cs" />
+    <Compile Remove="Migrations\20240906161651_InspectionVoidFnAdd.Designer.cs" />
+    <Compile Remove="Migrations\20240907101227_addfieldinchecklist.cs" />
+    <Compile Remove="Migrations\20240907101227_addfieldinchecklist.Designer.cs" />
+    <Compile Remove="Migrations\20240909135649_addfieldtocertificate.cs" />
+    <Compile Remove="Migrations\20240909135649_addfieldtocertificate.Designer.cs" />
+    <Compile Remove="Migrations\20240914144621_GlobalClass.cs" />
+    <Compile Remove="Migrations\20240914144621_GlobalClass.Designer.cs" />
+    <Compile Remove="Migrations\20240920134140_changerequired.cs" />
+    <Compile Remove="Migrations\20240920134140_changerequired.Designer.cs" />
+    <Compile Remove="Migrations\20240924085149_addfieldsininspectio.cs" />
+    <Compile Remove="Migrations\20240924085149_addfieldsininspectio.Designer.cs" />
+    <Compile Remove="Migrations\20240925144259_Boloinstitution.cs" />
+    <Compile Remove="Migrations\20240925144259_Boloinstitution.Designer.cs" />
+    <Compile Remove="Migrations\20241003082119_addfieldsannualinspection.cs" />
+    <Compile Remove="Migrations\20241003082119_addfieldsannualinspection.Designer.cs" />
+    <Compile Remove="Migrations\20241003095602_fieldsinregistrationvehicle.cs" />
+    <Compile Remove="Migrations\20241003095602_fieldsinregistrationvehicle.Designer.cs" />
+    <Compile Remove="Migrations\20241004141608_injucntiondate.cs" />
+    <Compile Remove="Migrations\20241004141608_injucntiondate.Designer.cs" />
+    <Compile Remove="Migrations\20241005084804_IsInjunctionApproved.cs" />
+    <Compile Remove="Migrations\20241005084804_IsInjunctionApproved.Designer.cs" />
+    <Compile Remove="Migrations\20241005143804_addvehicletype.cs" />
+    <Compile Remove="Migrations\20241005143804_addvehicletype.Designer.cs" />
+    <Compile Remove="Migrations\20241006111546_addfieldinLicence.cs" />
+    <Compile Remove="Migrations\20241006111546_addfieldinLicence.Designer.cs" />
+    <Compile Remove="Migrations\20241007142608_addfieldinregistration.cs" />
+    <Compile Remove="Migrations\20241007142608_addfieldinregistration.Designer.cs" />
+    <Compile Remove="Migrations\20241008114127_addfieldsowner.cs" />
+    <Compile Remove="Migrations\20241008114127_addfieldsowner.Designer.cs" />
+    <Compile Remove="Migrations\20241010133732_addfieldinowner.cs" />
+    <Compile Remove="Migrations\20241010133732_addfieldinowner.Designer.cs" />
+    <Compile Remove="Migrations\20241013104320_estimationprice.cs" />
+    <Compile Remove="Migrations\20241013104320_estimationprice.Designer.cs" />
+    <Compile Remove="Migrations\20241018135908_Index.cs" />
+    <Compile Remove="Migrations\20241018135908_Index.Designer.cs" />
+    <Compile Remove="Migrations\20241021070302_AddUniqueConstraintToEducationLevelIndex.cs" />
+    <Compile Remove="Migrations\20241021070302_AddUniqueConstraintToEducationLevelIndex.Designer.cs" />
+    <Compile Remove="Migrations\20241023080810_inspectionIsActive.cs" />
+    <Compile Remove="Migrations\20241023080810_inspectionIsActive.Designer.cs" />
+    <Compile Remove="Migrations\20241025125704_vehileregistration.cs" />
+    <Compile Remove="Migrations\20241025125704_vehileregistration.Designer.cs" />
+    <Compile Remove="Migrations\20241025141116_vehileregistrationreturn.cs" />
+    <Compile Remove="Migrations\20241025141116_vehileregistrationreturn.Designer.cs" />
+    <Compile Remove="Migrations\20241029075111_PaymentOrderRemoveCascadeDelete.cs" />
+    <Compile Remove="Migrations\20241029075111_PaymentOrderRemoveCascadeDelete.Designer.cs" />
+    <Compile Remove="Migrations\20241102090058_OwnerhipCertificateIsPrintField.cs" />
+    <Compile Remove="Migrations\20241102090058_OwnerhipCertificateIsPrintField.Designer.cs" />
+    <Compile Remove="Migrations\20241105090929_transfer.cs" />
+    <Compile Remove="Migrations\20241105090929_transfer.Designer.cs" />
+    <Compile Remove="Migrations\20241106132319_tcinLicense.cs" />
+    <Compile Remove="Migrations\20241106132319_tcinLicense.Designer.cs" />
+    <Compile Remove="Migrations\20241116111029_estimation.cs" />
+    <Compile Remove="Migrations\20241116111029_estimation.Designer.cs" />
+    <Compile Remove="Migrations\20241116140714_changeeuminownertransfer.cs" />
+    <Compile Remove="Migrations\20241116140714_changeeuminownertransfer.Designer.cs" />
+    <Compile Remove="Migrations\20241120102447_registrationaddfield.cs" />
+    <Compile Remove="Migrations\20241120102447_registrationaddfield.Designer.cs" />
+    <Compile Remove="Migrations\20241121121011_LicenseTypeAdd.cs" />
+    <Compile Remove="Migrations\20241121121011_LicenseTypeAdd.Designer.cs" />
+    <Compile Remove="Migrations\20241121132619_estimationchange.cs" />
+    <Compile Remove="Migrations\20241121132619_estimationchange.Designer.cs" />
+    <Compile Remove="Migrations\20241123065702_estimationcustomauthority.cs" />
+    <Compile Remove="Migrations\20241123065702_estimationcustomauthority.Designer.cs" />
+    <Compile Remove="Migrations\20241128133417_TransferOut.cs" />
+    <Compile Remove="Migrations\20241128133417_TransferOut.Designer.cs" />
+    <Compile Remove="Migrations\20241129073133_droptransferout.cs" />
+    <Compile Remove="Migrations\20241129073133_droptransferout.Designer.cs" />
+    <Compile Remove="Migrations\20241129075038_createtransferouttable.cs" />
+    <Compile Remove="Migrations\20241129075038_createtransferouttable.Designer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="13.0.1" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.9.0" />
+    <PackageReference Include="FuzzySharp" Version="2.0.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Abstractions" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Analyzers" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.3">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.3" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.3">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="QuestPDF" Version="2024.7.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="6.5.0" />
+    <PackageReference Include="System.Linq.Dynamic.Core" Version="1.3.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DAV.Domain\DAV.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

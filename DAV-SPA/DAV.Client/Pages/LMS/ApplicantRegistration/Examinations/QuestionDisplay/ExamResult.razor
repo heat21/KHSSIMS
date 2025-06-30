@@ -1,0 +1,101 @@
+﻿@page "/lms/applicant-registration/examinations/exam-result/{id}"
+@using DAV.Client.Models.LMS.Examination
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager NavManager
+@inject ILogger<QuestionDisplay> Logger
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<PageTitle>@localizer["Exam"]  @localizer["Result"]</PageTitle>
+
+<EditForm Model="examResults">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="container mt-5 d-flex justify-content-center">
+        <div class="card shadow-lg" style="width: 50rem; border-radius: 15px;border-top-left-radius: 15px; border-top-right-radius: 15px;">
+            <div class="card-header d-flex justify-content-between align-items-center" style="border-top-left-radius: 15px; border-top-right-radius: 15px; background-color:green;color:aliceblue">
+                <h5 class="mb-0 " style="text-align:center">@localizer["Exam"]  @localizer["Result"]</h5>
+                <button type="button" class="btn-close" aria-label="Close" @onclick="CloseExamResultPopup"></button>
+            </div>
+                @if (examResults != null)
+                {
+                    <div class="alert" style="color:@(examResults.IsPassed ? "green" : "red"); font-size: 20px;">
+                    <h1>@(examResults.IsPassed ? @localizer["Congratulations!YouSuccessfullypassedtheexam!"] : @localizer["Sorryoufailedtheexam."])</h1>
+                    <p>@localizer["Score"]: @examResults.Score</p>
+                    <p> @localizer["PassMark"]: @examResults.PassMark</p>
+                    </div>
+                }
+            
+            <div class="card-footer d-flex justify-content-end" style="border-bottom-left-radius: 15px; border-bottom-right-radius: 15px;">
+                <button type="button" class="btn btn-success" @onclick="CloseExamResultPopup">@localizer["Close"]</button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    private ExamResultDto examResults = new ExamResultDto();
+    private ExamAnswerDto questionAnswers = new ExamAnswerDto();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadExamResult();
+    }
+
+    private async Task LoadExamResult()
+    {
+        
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"exam-start/exam-result/{id}");
+            if (response.IsSuccessStatusCode)
+            {
+                examResults = await response.Content.ReadFromJsonAsync<ExamResultDto>();
+            }
+            else
+            {
+                Console.WriteLine("no result found");
+            }
+        } // Throw on error response
+
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error submitting answer: {ex.Message}");
+            // Handle error submitting answer, e.g., show error message to the user
+        }
+    }
+
+    private async Task FinishExam()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsJsonAsync($"{baseUrl}exam-start/finish-exam", questionAnswers);
+            examResults = await response.Content.ReadFromJsonAsync<ExamResultDto>();
+            if (response.IsSuccessStatusCode)
+            {
+               // ToastService.ShowSuccess("Exam finished successfully.");
+            }
+            else
+            {
+               // ToastService.ShowError("Failed to finish exam.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError($"Error submitting answer: {ex.Message}");
+            //ToastService.ShowError("Error submitting answer.");
+        }
+    }
+
+    private void CloseExamResultPopup()
+    {
+        NavManager.NavigateTo("/lms/applicant-registration/examinations/exam-start");
+    }
+}
+

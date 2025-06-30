@@ -1,0 +1,214 @@
+﻿@page "/lms/applicant-registration/driver-license/renewal-license/print/{id}"
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using BlazorBootstrap
+@using global::Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ToastService ToastService
+@page "/LicenseDetails"
+<PageTitle>License Details</PageTitle>
+
+<div class="d-flex justify-content-end mb-3">
+    <div class="button-group">
+        <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+    </div>
+</div>
+
+<div id="printableDiv">
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            @if (HeaderModel != null)
+            {
+                <table width="75%" style="text-align:center; margin:15px">
+                    <thead>
+                        <tr style="font-size:unset">
+                            <th width="20%">
+                                <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50">
+                            </th>
+                            <th width="40%">
+                                @HeaderModel.LocalLanguageTitle <br />
+                                @HeaderModel.LocalLanguageSubTitle<br />
+                                @HeaderModel.Title <br />
+                                @HeaderModel.SubTitle
+                            </th>
+                            <th width="20%">
+                                <img src="/Images/logo_city.jpeg" alt="Logo" width="50" height="50">
+                            </th>
+                        </tr>
+                    </thead>
+                </table>
+            }
+
+            <hr />
+
+            <table class="table table-sm table-borderless" style="width: 75%;">
+                <tr>
+                    <td>
+                        <table class="table table-sm table-borderless">
+                            <tbody>
+                                <tr>
+                                    <th>@localizer["Region"]</th>
+                                    <td>@Model.Region</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Zone"]</th>
+                                    <td>@Model.Zone</td>
+                                </tr>
+                                <tr>
+                                    <th class="w-50">@localizer["LicenseNumber"]</th>
+                                    <td>@LicenseIdGenerate(Model.LicenseNumber)</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["FullName"] (Local)</th>
+                                    <td>@Model.FulNameLocal</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["FullName"] (English)</th>
+                                    <td>@Model.FullNameEnglish</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["BirthDate"]</th>
+                                    <td>@Model.BirthDay/@Model.BirthMonth/@Model.BirthYear</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Gender"]</th>
+                                    <td>@Model.Gender</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Nationality"]</th>
+                                    <td>@Model.Nationality</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["IssueDate"]</th>
+                                    <td>@($"{Model.IssueDay}/{Model.IssueMonth}/{Model.IssueYear}")</td>
+                                </tr>  
+                                <tr>
+                                    <th>@localizer["RenewalDate"]</th>
+                                    <td>@($"{Model.RenewalDay}/{Model.RenewalMonth}/{Model.RenewalYear}")</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["ExpirationDate"]</th>
+                                    <td>@($"{Model.ExpirationDay}/{Model.ExpirationMonth}/{Model.ExpirationYear}")</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Wereda"]</th>
+                                    <td>@Model.Wereda</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Kebele"]</th>
+                                    <td>@Model.Kebele</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["PhoneNumber"]</th>
+                                    <td>@Model.PhoneNumber</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Type"]</th>
+                                    <td>@Model.LicenseType</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Level"]</th>
+                                    <td>@Model.LicenseLevel</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["PermissionGiver"] @localizer["Name"]</th>
+                                    <td>.......................................</td>
+                                </tr>
+                                <tr>
+                                    <th>@localizer["Signature"]</th>
+                                    <td>...................................</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                    <td style="text-align:left; vertical-align:top;">
+                        @if (Model.Photo != null)
+                        {
+                            <img src="@($"{serverUrl}{Model.Photo}")" class="img-fluid img-thumbnail" style="width: 120px; height: 160px; border-radius: 10%; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <em>No profile picture available</em>
+                        }
+                    </td>
+                </tr>
+            </table>
+            <i>ህትመት ቀን: @XAPI.EthiopicDateTime.GetEthiopicDate(DateTime.Today.Day, DateTime.Today.Month, DateTime.Today.Year)</i><br />
+            <i>Print on: @DateTime.Today.ToShortDateString()</i>
+            <footer class="text-center mt-4">
+                Powered by Exceed IT Systems.
+            </footer>
+        </div>
+    }
+</div>
+
+
+@code {
+    [Parameter]
+    public string id { get; set; } = null!;
+    private string serverUrl = "";
+    private RenewalLicensePrint? Model { get; set; }
+    private LetterHeader? HeaderModel { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        serverUrl = baseUrl.Replace("api/", "");
+
+        // Fetch Exam Schedule Details
+        var response = await Http.GetAsync($"{baseUrl}license-renewal-print/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<RenewalLicensePrint>();
+            Model = detailResponse;
+        }
+        else
+        {
+            // Handle error response
+        }
+        await GetLetterHeader();
+    }
+
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+            HeaderModel = await response.Content.ReadFromJsonAsync<LetterHeader>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+
+    // private string ApplicantIdGenerate(int Id)
+    // {
+    //     return 'A' + Id.ToString().PadLeft(6, '0');
+    // } 
+    private string LicenseIdGenerate(int Id)
+    {
+        return 'D' + Id.ToString().PadLeft(6, '0');
+    }
+}

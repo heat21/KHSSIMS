@@ -1,0 +1,87 @@
+﻿@page "/lms/applicant-registration/examinations/choices/edit/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.Examination
+@using global::Models.Settings
+@inject ILogger<Edit> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <div class="form-group">
+        <label class="form-label">
+
+        </label>
+        <InputText @bind-Value="Model!.Text" class="form-control" placeholder="Enter Choice Question" />
+        @* <small class="form-text text-muted">Enter a proper type.</small> *@
+    </div>
+    <hr />
+    <div class="form-group">
+        <a href="/lms/applicant-registration/examinations/choices" type="button" class="btn btn-primary"> <i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Choice? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    [Parameter]
+    public string? id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new Choice
+            {
+                Text = string.Empty,
+
+
+            };
+
+        var response = await Http.GetAsync(baseUrl + $"choice/{id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Choice>>();
+        Model = detailResponse?.Data;
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "choice", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                });
+        }
+        NavManager.NavigateTo("lms/applicant-registration/examinations/choices");
+    }
+}

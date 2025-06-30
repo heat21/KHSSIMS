@@ -1,0 +1,162 @@
+﻿@page "/payment-mgmt/payment-order-type/add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	@* <ValidationSummary></ValidationSummary> *@
+	<div style="display: flex; flex-direction:row; justify-content: space-between;">
+		<h5>Add <small>Payment Order Type</small></h5>
+		@* <a href="/payment-mgmt/payment-order-type" type="button" class="btn btn-secondary">
+			<Tooltip Title="Close" Placement="TooltipPlacement.Top">
+				<i class="fa fa-close"></i>
+			</Tooltip>
+		</a> *@
+	</div>
+	<hr />
+	<div class="row">
+		@* <div class="form-group col-md-6">
+			<label class="form-label">Code</label>
+			<InputText @bind-Value="Model!.Code" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Code)" />
+		</div> *@
+		<div class="form-group col-md-6">
+			<label class="form-label">Payment Category</label>
+			<select @bind="Model!.PaymentCategory" class="form-control">
+				<option value="">Select Category...</option>
+				@foreach (var item in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+				{
+					<option value="@item">@item.ToString()</option>
+				}
+			</select>
+			<ValidationMessage For="@(() => Model.PaymentCategory)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Sub Category</label>
+			<select @bind="Model!.PaymentSubCategory" class="form-control">
+				<option value="">Select Sub Category...</option>
+				@{
+					subCategories = Model!.PaymentCategory switch
+					{
+						PaymentCategory.Driver => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => ((int)d >= 100 && (int)d < 200) || d == PaymentSubCategory.None),
+						PaymentCategory.License => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => ((int)d >= 200 && (int)d < 300) || d == PaymentSubCategory.None),
+						PaymentCategory.Vehicle => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 300 && (int)d < 400|| d == PaymentSubCategory.None),
+						PaymentCategory.QualityAssurance => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 400 && (int)d < 500 || d == PaymentSubCategory.None),
+						PaymentCategory.SpecialCaseVehicle => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 500 || d == PaymentSubCategory.None),
+						_ => new List<PaymentSubCategory> { PaymentSubCategory.None }
+					};
+				}
+				@foreach (var item in subCategories)
+				{
+					<option value="@item">@item.ToString()</option>
+				}
+			</select>
+			<ValidationMessage For="@(() => Model.PaymentSubCategory)" />
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Description</label>
+			<InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Description)" />
+		</div>
+		<div class="form-group col-md-6">
+			<label class="form-label">Local Description</label>
+			<InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+		</div>
+	</div>
+	<br />
+	<div class="row">
+		<div class="form-group col-md-6">
+			<label class="form-label">Amount</label>
+			<InputNumber @bind-Value="Model!.Amount" class="form-control" placeholder="" />
+			<ValidationMessage For="@(() => Model.Amount)" />
+		</div>
+
+	</div>
+	<br />
+	<div class="form-group">
+		<a href="/payment-mgmt/payment-order-type" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public PaymentOrderType? Model { get; set; }
+
+	private ResultMessage? resultMessage;
+	IEnumerable<PaymentSubCategory> subCategories = Enumerable.Empty<PaymentSubCategory>();
+	protected override void OnInitialized()
+	{
+		//var l = Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>();
+		Model ??= new PaymentOrderType
+			{
+				Code = string.Empty
+			};
+	}
+
+	private async Task Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + $"payment-order-type", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase ?? "An error occurred"
+				});
+			return;
+		}
+
+		resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+		if (resultMessage == null)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = "Failed to retrieve the result message"
+				});
+			return;
+		}
+
+		ToastService.Notify(new ToastMessage
+			{
+				Type = ToastType.Success,
+				Title = "Operation Completed",
+				Message = resultMessage.Message
+			});
+		NavManager.NavigateTo("/payment-mgmt/payment-order-type");
+	}
+	// void OnPaymentCategoryChange(ChangeEventArgs args)
+	// {
+	// 	if (args.Value != null)
+	// 	{
+	// 		var vl = (string)args.Value;
+	// 		if (int.TryParse(vl, out int typeId))
+	// 		{
+	// 			PaymentCategory category = (PaymentCategory)typeId;
+	// 			Model!.PaymentCategory = category;
+	// 			subCategories = category switch
+	// 			{
+	// 				PaymentCategory.Driver => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 100 && (int)d < 200),
+	// 				PaymentCategory.License => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 200 && (int)d < 300),
+	// 				PaymentCategory.Vehicle => (Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()).Where(d => (int)d >= 300),
+	// 				_ => Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>()
+	// 			};
+	// 		}
+	// 	}
+	// }
+}

@@ -1,0 +1,579 @@
+﻿@page "/lms/applicant-registration/driving-licenses/licenses-injunction/print/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using global::Models.VMS
+@using System.Text.Json;
+@inject ILogger<Print> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using DAV.Client.Models.Settings
+@inject ILogger<Print> Logger
+@using System.Text.Json
+@using System.Globalization
+@inject ToastService ToastService
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+    <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+    <button class="btn btn-primary no-print" @onclick="PrintSelectedDoc"><i class="fa fa-print"></i> Print</button>
+</div>
+<br />
+<hr />
+
+<page id="printableDiv">
+
+
+
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+
+
+    {
+        if (selectedHeader != null)
+        {
+            <table width="100%" style="text-align:center;margin:15px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+
+            </table>
+
+        }
+
+        <div class="card-body">
+
+
+
+
+
+
+            <br />
+
+
+            <!-- Table 1: Injunction Registered By -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftingBody"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(75% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @ThirdPartys?.FirstOrDefault(v => v.ThirdPartyRegistrationId == Model.ThirdPartyRegistrationId)?.Name
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+            <!-- Table 2: Letter Numbers, Injunction Date, Reference -->
+            <table style="width: 90%; text-align: left; font-size: 10px; margin-left: 20px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["LetterNumbers"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(50% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLetterNumber
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedDate"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(50% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @{
+                                if (Model.InjunctionLiftedDate.HasValue)
+                                {
+                                    @XAPI.EthiopicDateTime.GetEthiopicDate(Model.InjunctionLiftedDate.Value.Day, Model.InjunctionLiftedDate.Value.Month, Model.InjunctionLiftedDate.Value.Year)
+                                }
+                            }
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedReferenceNumber"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLiftedReferenceNumber
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+            <!-- Table 3: Owner Name -->
+            <!-- Table 6: Injunction Amount, Created Dates -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tbody>
+                    <tr>
+
+
+                        <th style="padding-right: 5px;">
+                            @localizer["CreatedDates"]:
+                            <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(67% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                @{
+                                    if (Model.InjunctionDate.HasValue)
+                                    {
+                                        @XAPI.EthiopicDateTime.GetEthiopicDate(Model.CreatedDate.Value.Day, Model.CreatedDate.Value.Month, Model.CreatedDate.Value.Year)
+                                    }
+
+                                }
+                            </span>
+                        </th>
+                    </tr>
+                </tbody>
+            </table>
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftingRemark"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(85% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLiftingRemark
+                        </span>
+                    </th>
+                </tr>
+
+            </table>
+
+
+            <!-- Table 7: Injunction Remark, Registered By, Approved By -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionRegisteredBys"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.CreatedByFullName
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedApprovedBy"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.CreatedByFullName
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+
+
+            <br />
+            <br />
+
+            <table border="0" cellpadding="3" cellspacing="0" style="width: 70%; margin-left:20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 10px;">@localizer["Signature"]:__________________________________</th>
+
+                </tr>
+            </table>
+            <br />
+            <br />
+            <br />
+            <br />
+            <hr />
+
+           @*  <table width="100%" style="text-align:center;margin:15px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+
+            </table> *@
+
+            <table width="100%" style="text-align:center;margin:15px">
+
+       
+                <tr>
+                    <th>@localizer["License"]</th>
+                    <td>
+                        @{
+                            var license = licenses.FirstOrDefault(z => z.LicenseId == Model.LicenseId);
+                            if (license != null)
+                            {
+                                var fullName = $"{license.FirstName} {license.MiddleName} {license.LastName}";
+                                <span>@fullName</span>
+                            }
+                            else
+                            {
+                                <span>License not found</span>
+                            }
+                        }
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>@localizer["License"] @localizer["Type"]</th>
+                    <td>@licenseTypes.FirstOrDefault(z => z.LicenseTypeId == Model.LicenseTypeId)?.Name</td>
+
+                </tr>
+                <tr>
+                    <th> @localizer["License"]@localizer["Level"] </th>
+                    <td>@licenseLevels.FirstOrDefault(z => z.LicenseLevelId == Model.LicenseLevelId)?.Name</td>
+                </tr>
+
+            </table>
+
+            <table class="table table-sm" style="width: 90%; margin-left: 20px;">
+                <thead>
+                    <tr>
+                        <th style="text-align: center; border-bottom: 2px solid black; padding-bottom: 5px; width: 100%;">
+                            <span style="font-weight: bold; font-size: 16px;">@localizer["License Injunction and InjunctionLiftDetail"]</span>
+                        </th>
+                    </tr>
+                </thead>
+            </table>
+
+            <table style="width: 70%; text-align: right;">
+                <tr>
+                    <td>
+                        <strong>@localizer["LetterNumbers"]:ቁጥር: </strong>
+                        <span style="border-bottom: 1px solid black; width: 20%; padding-bottom: 1px; display: inline-block; font-weight: bold;">
+                            @Model.LicenseId
+                        </span>
+                    </td>
+                </tr>
+            </table>
+
+            <br />
+
+            <!-- Table 1: Injunction Registered By -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedBy"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(75% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @ThirdPartys?.FirstOrDefault(v => v.ThirdPartyRegistrationId == Model.ThirdPartyRegistrationId)?.Name
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+            <!-- Table 2: Letter Numbers, Injunction Date, Reference -->
+            <table style="width: 90%; text-align: left; font-size: 10px; margin-left: 20px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["LetterNumbers"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(50% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLetterNumber
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedDate"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(50% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @{
+                                if (Model.InjunctionLiftedDate.HasValue)
+                                {
+                                    @XAPI.EthiopicDateTime.GetEthiopicDate(Model.InjunctionLiftedDate.Value.Day, Model.InjunctionLiftedDate.Value.Month, Model.InjunctionLiftedDate.Value.Year)
+                                }
+                            }
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftedReferenceNumber"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 20px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLiftedReferenceNumber
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+            <!-- Table 3: Owner Name -->
+            <!-- Table 4: Plate Number, Vehicle Type -->
+@*             <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tr>
+
+
+                    <th style="padding-right: 5px;">
+                        @localizer["VehicleType"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(65% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+
+                        </span>
+                    </th>
+                </tr>
+            </table> *@
+
+            <!-- Table 5: Engine Number, Chassis Number -->
+            <!-- Table 6: Injunction Amount, Created Dates -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tbody>
+                    <tr>
+
+
+                        <th style="padding-right: 5px;">
+                            @localizer["CreatedDates"]:
+                            <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(67% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                                @{
+                                    if (Model.InjunctionDate.HasValue)
+                                    {
+                                        @XAPI.EthiopicDateTime.GetEthiopicDate(Model.CreatedDate.Value.Day, Model.CreatedDate.Value.Month, Model.CreatedDate.Value.Year)
+                                    }
+                                    else
+                                    {
+                                    }
+                                }
+                            </span>
+                        </th>
+                    </tr>
+                </tbody>
+            </table>
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftingRemark"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(85% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.InjunctionLiftingRemark
+                        </span>
+                    </th>
+                </tr>
+
+            </table>
+
+
+            <!-- Table 7: Injunction Remark, Registered By, Approved By -->
+            <table border="0" cellpadding="1" cellspacing="0" style="width: 90%; margin-left: 20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionRegisteredBy"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.CreatedByFullName
+                        </span>
+                    </th>
+
+                    <th style="padding-right: 5px;">
+                        @localizer["InjunctionLiftingApprovedBy"]:
+                        <span style="font-size: 12px; margin-left: 20px; font-weight: bold; display: inline-block; width: calc(60% - 30px); border-bottom: 1px solid rgba(0, 0, 0, 0.3);">
+                            @Model.CreatedByFullName
+                        </span>
+                    </th>
+                </tr>
+            </table>
+
+
+
+            <br />
+            <br />
+
+            <table border="0" cellpadding="3" cellspacing="0" style="width: 70%; margin-left:20px; font-size: 10px;">
+                <tr>
+                    <th style="padding-right: 10px;">@localizer["Signature"]:__________________________________</th>
+
+                </tr>
+            </table>
+
+        </div>
+
+    }
+
+</page>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    public LicenseInjunction? Model { get; set; }
+    private List<License> licenses = new List<License>(); // Collection to hold licenses
+
+
+    private List<Major>? majors = new List<Major>();
+    private List<LicenseType>? licenseTypes = new List<LicenseType>();
+    private List<LicenseLevel>? licenseLevels = new List<LicenseLevel>();
+    private List<VehicleOwnershipCertificate>? Certificate = new List<VehicleOwnershipCertificate>();
+    private List<ThirdPartyRegistration>? ThirdPartys = new List<ThirdPartyRegistration>();
+    private List<PlateNumberIssuance>? Issuance = new List<PlateNumberIssuance>();
+ 
+
+    private LetterHeader selectedHeader; // Store selected letter header
+   
+    private List<VehicleInspection>? inspections = new List<VehicleInspection>();
+
+    protected override async Task OnInitializedAsync()
+    {
+
+        await LoadLicenseInjunction();
+      //  await GetLetterHeader();
+       // await LoadLicenses();
+        await LoadLicenseTypes();
+        await LoadLicenseLevels();
+        await LoadThirdPart();
+        if (Model != null && Model.LicenseId > 0)
+        {
+            licenses = (await SearchLicense(Model.LicenseId.ToString())).ToList();
+        }
+        else
+        {
+            Logger.LogWarning("Invalid or missing LicenseId in the model.");
+        }
+
+
+
+    }
+
+
+    private async Task LoadLicenseInjunction()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}license-injunction/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<LicenseInjunction>>();
+            Model = detailResponse?.Data;
+        }
+        else
+        {
+            Logger.LogError("Failed to fetch vehicle inspection details. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+                (int)response.StatusCode, response.ReasonPhrase);
+
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Failed to fetch vehicle inspection details. Status code: {response.StatusCode}, Reason: {response.ReasonPhrase}",
+                });
+        }
+    }
+    private async Task<IEnumerable<License>> SearchLicense(string searchText)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        int.TryParse(searchText, out int id);
+        var licenses = new List<License>();
+
+        using (var response = await Http.GetAsync(baseUrl + $"license/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                licenses = (await response.Content.ReadFromJsonAsync<List<License>>()) ?? new List<License>();
+            }
+        }
+
+        return licenses;
+    }
+    private async Task LoadThirdPart()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        var response = await Http.GetAsync($"{baseUrl}ThirdParty-Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            ThirdPartys = await response.Content.ReadFromJsonAsync<List<ThirdPartyRegistration>>();
+        }
+    }
+
+    private List<License> license = new List<License>(); // Collection to hold licenses
+
+    // private async Task LoadLicenses()
+    // {
+    //     try
+    //     {
+    //         var baseUrl = Configuration["BaseApiUrl"];
+    //         if (string.IsNullOrEmpty(baseUrl))
+    //         {
+    //             Logger.LogError("BaseApiUrl is not configured.");
+    //             return;
+    //         }
+
+    //         var response = await Http.GetAsync($"{baseUrl}license/{Model?.LicenseId}");
+    //         var jsonResponse = await response.Content.ReadAsStringAsync(); // Read response as string
+    //         Logger.LogInformation("API Response: {JsonResponse}", jsonResponse); // Log the raw response
+
+    //         if (response.IsSuccessStatusCode)
+    //         {
+    //             try
+    //             {
+    //                 var license = await response.Content.ReadFromJsonAsync<License>();
+    //                 if (license != null)
+    //                 {
+    //                     licenses.Add(license); // Add to the list of licenses
+    //                     Logger.LogInformation($"License fetched: {license.LicenseId}, Profile Picture: {license.Photo}");
+    //                 }
+    //             }
+    //             catch (JsonException ex)
+    //             {
+    //                 Logger.LogError("Error deserializing License: {Message}", ex.Message);
+    //             }
+    //         }
+    //         else
+    //         {
+    //             Logger.LogError($"Failed to fetch license details. Status code: {response.StatusCode}, Error: {jsonResponse}");
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Logger.LogError("An error occurred while loading licenses: {Message}", ex.Message);
+    //     }
+    // }
+
+
+    private async Task LoadLicenseTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "license-type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+        }
+    }
+    // private async Task LoadLicenses()
+    // {
+    //     var baseUrl = Configuration["BaseApiUrl"];
+    //     var response = await Http.GetAsync($"{baseUrl}license/List");
+    //     {
+    //         licenses = await response.Content.ReadFromJsonAsync<List<License>>();
+    //     }
+    // }
+    private async Task LoadLicenseLevels()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "license-level/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseLevels = await response.Content.ReadFromJsonAsync<List<LicenseLevel>>();
+        }
+    }
+
+
+
+
+    // private async Task GetLetterHeader()
+    // {
+    //     try
+    //     {
+    //         var baseUrl = Configuration["BaseApiUrl"];
+    //         var response = await Http.GetAsync($"{baseUrl}Letter-Header/{3}");
+
+    //         if (response.IsSuccessStatusCode)
+    //         {
+    //             var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+    //             selectedHeader = detailResponse;
+    //         }
+    //         else
+    //         {
+    //             Logger.LogError("Failed to fetch letter header. Status code: {StatusCode}, Reason: {ReasonPhrase}",
+    //                 (int)response.StatusCode, response.ReasonPhrase);
+    //         }
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Logger.LogError("Error loading letter header: {Message}", ex.Message);
+    //     }
+    // }
+    private void Back()
+    {
+        NavManager.NavigateTo("/lms/applicant-registration/driving-licenses/licenses-injunction");
+    }
+
+    private async Task PrintSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+}

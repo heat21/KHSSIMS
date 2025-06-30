@@ -1,0 +1,85 @@
+﻿@page "/VMS/VMSSetting/Depreciation_Adjustment/edit/{Id}"
+@using System.Net.Http.Json
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS.VMSSetting
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="row">
+        <div class="form-group col-md-3">
+            <label class="form-label">Service Period</label>
+            <InputNumber @bind-Value="Model!.ServicePeriod" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.ServicePeriod)" />
+        </div>
+        <div class="form-group col-md-3">
+            <label class="form-label">Point</label>
+            <InputNumber @bind-Value="Model!.DepreciationAdjustmentPoint" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => Model.DepreciationAdjustmentPoint)" />
+        </div>
+    </div>
+    <br />
+    <div class="form-group mt-3">
+        <a href="/VMS/VMSSetting/Depreciation_Adjustment" type="button" class="btn btn-secondary"><i class="fa fa-cancel"></i> Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+    </div>
+</EditForm>
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public DepreciationAdjustment? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    [Parameter]
+    public string Id { get; set; }
+
+   
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        Model ??= new DepreciationAdjustment();
+        var response = await Http.GetAsync(baseUrl + $"Depreciation-Adjustment/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<DepreciationAdjustment>>();
+        Model = detailResponse?.Data;
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PutAsJsonAsync(baseUrl + "Depreciation-Adjustment", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        //resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                // Message = resultMessage!.Message,
+            });
+        NavManager.NavigateTo("/VMS/VMSSetting/Depreciation_Adjustment");
+    }
+}

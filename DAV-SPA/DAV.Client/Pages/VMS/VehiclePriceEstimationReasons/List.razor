@@ -1,0 +1,113 @@
+﻿@page "/VMS/vehiclePriceEstimation-Reasons"
+@using BlazorBootstrap
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+
+
+
+<PageTitle>Vehicle Price Estimation Reason</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>Vehicle Price Estimation Reasons</h5>
+	<a href="/VMS/vehiclePriceEstimation-Reasons/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br />
+<div class="search-box">
+	<i class="fa fa-search"> </i>
+	<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+		<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+			@* <PropertyColumn Property="@(p => p.AccidentTypeId)" Sortable="true" Title="ID" /> *@
+			<PropertyColumn Property="@(c=> c.PriceEstimationReason)" Sortable="true" Title="Vehicle Price Estimation Reason" Class="main-info-col"/>
+			<TemplateColumn>
+				<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+				<button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+
+			</TemplateColumn>
+		</QuickGrid>
+	<Paginator State="@pagination" />
+}
+
+@code {
+	QuickGrid<VehiclePriceEstimationReason> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	private List<VehiclePriceEstimationReason>? apiItemResponse;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+
+    
+	IQueryable<VehiclePriceEstimationReason>? FilteredItems =>
+	apiItemResponse?
+		.Where(x => x.PriceEstimationReason.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase))
+	.AsQueryable();
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+		apiItemResponse = await Http.GetFromJsonAsync<List<VehiclePriceEstimationReason>>(baseUrl + "Vehicle-PriceEstimationReason/list");
+    }
+
+	void Edit(VehiclePriceEstimationReason p)
+    {
+		NavManager.NavigateTo($"/VMS/vehiclePriceEstimation-Reasons/edit/{p.VehiclePriceEstimationReasonId}");
+		
+    }
+
+    public override bool Equals(object obj)
+    {
+        return obj is List list &&
+						EqualityComparer<IQueryable<VehiclePriceEstimationReason>>.Default.Equals(FilteredItems, list.FilteredItems);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(FilteredItems);
+    }
+
+	async Task Delete(VehiclePriceEstimationReason p)
+    {
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.PriceEstimationReason}?");
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"Vehicle-PriceEstimationReason?id={p.VehiclePriceEstimationReasonId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			//await grid.RefreshDataAsync();
+			await InvokeAsync(StateHasChanged);
+			//NavManager.NavigateTo("/setting/accident-types/add");
+			//NavManager.NavigateTo("/setting/accident-types");
+		}
+	}
+}

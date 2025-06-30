@@ -1,0 +1,484 @@
+﻿@page "/lms/applicant-registration/examinations/exam-schedules/print-single/{id}"
+@using Blazorise
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Pages.AccidentTypes
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using Microsoft.Extensions.Configuration
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.Settings
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using BlazorBootstrap
+@using global::Models.Settings
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ToastService ToastService
+<PageTitle>Exam Schedule Details</PageTitle>
+
+<link href="css/Print.Razor.css" rel="stylesheet" />
+<link rel="stylesheet" href="css/app.css" />
+<style>
+    /* Reduce table font size and spacing */
+    .table {
+        font-size: 12px;
+        width: 100%;
+        border-collapse: collapse; /* Ensure proper table structure */
+    }
+
+        .table th, .table td {
+            font-size: 10px;
+            padding: 2px !important; /* Reduce padding */
+            white-space: nowrap; /* Prevent table breaking */
+            border: 1px solid black; /* Ensure clear table separation */
+        }
+
+    /* Reduce card body font size */
+    .card-body {
+        font-size: 12px;
+        padding: 5px;
+    }
+
+    /* Adjust headings */
+    h3, h5, h6 {
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+
+    /* Minimize overall spacing */
+    .container {
+        padding: 10px;
+    }
+
+    .card {
+        margin-bottom: 10px;
+        border: none;
+        box-shadow: none;
+        padding: 5px;
+    }
+
+    /* Optimize photo position */
+    .photo-container {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end; /* Align the photo to the right */
+    }
+
+        .photo-container img {
+            width: 120px !important;
+            height: auto !important;
+        }
+
+    /* Adjust table headers */
+    .table-header {
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    /* Flexbox for responsive layout */
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .col-md-6, .col-md-8, .col-md-4 {
+        width: 50% !important; /* Reduce column width */
+    }
+
+    /* Reduce margin for buttons */
+    .btn {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
+
+}
+<style>
+
+   
+
+    .container {
+        max-width: 100%;
+    }
+
+    .table, .card {
+        page-break-inside: avoid;
+    }
+
+    /* Prevent breaking between elements */
+    .row {
+        display: flex;
+        flex-wrap: nowrap;
+    }</style>
+</style>
+
+<div class="d-flex justify-content-end mb-3 " >
+    <div class="button-group">
+        <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+    </div>
+</div>
+<page id="printableDiv" style="font-size: 12px; width: 100%; padding: 10px 20px; margin: 0; page-break-inside: avoid; position: relative;">
+    <div class="container">
+        @if (Applicant == null || ExamSchedule == null)
+        {
+            <p><em>@localizer["Loading..."]</em></p>
+        }
+        else
+        {
+            @if (HeaderModel != null)
+            {
+                <table width="100%" style="text-align:center; margin:15px">
+                    <thead>
+                        <tr style="font-size:large">
+                            <th width="40%">@HeaderModel.LocalLanguageTitle</th>
+                            <th width="20%"><img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                            <th width="40%">@HeaderModel.Title</th>
+                        </tr>
+                    </thead>
+                </table>
+            }
+            <div class="container">
+                <h5>@localizer["Exam"] @localizer["Schedules"] @localizer["Detail"]</h5>
+            </div>
+            <div class="card-body">
+                <div class="row d-flex align-items-center justify-content-between image-container">
+                    <!-- Left side: Text content -->
+                    <div class="col-md-8">
+                        <h3>ዝኾነ ተፈታኒ፦</h3>
+                        <p>1) ናይ ፈተና መዓልትን ስዓትን ከኽብር አለዎ!</p>
+                        <p>2) አገልግሎት ምርካብ ዝክኣል ዝኸፈልሉ ደረሰኝ ሒዞም ብግማባር ምስ ዝቀረቡ እዩ!</p>
+                        <p>3) ናይ ከተማ ፈተና ምስ ሓለፈ አብ ውሽጢ 30 መዓልቲ ቀሪቡ እንተዘይወሲዱ ከም ብሓድሽ ይጅምር!</p>
+                    </div>
+
+                    <!-- Right side: Photo -->
+                    <div class="col-md-4 d-flex justify-content-end">
+                        <div class="photo-container">
+                            <img src="@($"{serverUrl}{Applicant.ApplicantPhoto}")" width="180" height="200" class="img-fluid img-thumbnail" style="border-radius: 15%;" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+                <div class="card mt-4">
+
+                    <div class="card-body">
+
+                        <table class="table">
+                            <thead>
+
+                            <th class="table-header">@localizer["RegistrationNumber"]</th>
+                            <th class="table-header">@localizer["Name"]</th>
+                            <th class="table-header">@localizer["TrainingCenter"]</th>
+                            <th class="table-header">@localizer["License"] @localizer["Type"]</th>
+
+                            </thead>
+                            <tbody>
+                                @if (Applicant != null)
+                                {
+                                    <tr>
+                                        <td><span>@ApplicantIdGenerate(Applicant.ApplicantId)</span></td>
+                                        <td><span>@Applicant.FirstName @Applicant.MiddleName @Applicant.LastName</span></td>
+                                        <td>@trainingCenters?.FirstOrDefault(s => s.TrainingCenterId == Applicant.TrainingCenterId)?.TradeName</td>
+
+                                        <td>@licenseTypes?.FirstOrDefault(s => s.LicenseTypeId == specificApplicantSchedule?.LicenseTypeId)?.Name  </td>
+
+
+
+                                    </tr>
+                                }
+
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="2"><em>No details found for the specified applicant.</em></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                    </div>
+                </div>
+                <!-- Theoretical Exams Column (Right) -->
+            <div class="card-body">
+                <h5>@localizer["Exam History"]</h5>
+                <div class="row d-flex g-3">
+                    <!-- Theoretical Exam History -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="text-center text-success">@localizer["Theoretical Exam History"]</h6>
+                                <table class="table table-bordered table-striped exam-history">
+                                    <thead>
+                                        <tr>
+                                            <th>@localizer["Date"]</th>
+                                            <th>@localizer["Place"]</th>
+                                            <th>@localizer["Shift"]</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (examHistory != null && examHistory.Any(e => e.ExamType == 0))
+                                        {
+                                            @foreach (var history in examHistory.Where(e => e.ExamType == 0))
+                                            {
+                                                <tr>
+                                                    <td>@history.ExamDate.ToShortDateString()</td>
+                                                    <td>@examPLaces?.FirstOrDefault(s => s.ExamPlaceId == history.ExamPlaceId)?.Place</td>
+                                                    <td>@shifts?.FirstOrDefault(s => s.ExamShiftId == history.ExamShiftId)?.Name</td>
+                                                </tr>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="3"><em>@localizer["No theoretical exam history found."]</em></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Practical Exam History -->
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6 class="text-center text-primary">@localizer["Practical Exam History"]</h6>
+                                <table class="table table-bordered table-striped exam-history">
+                                    <thead>
+                                        <tr>
+                                            <th>@localizer["Date"]</th>
+                                            <th>@localizer["Place"]</th>
+                                            <th>@localizer["Shift"]</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @if (examHistory != null && examHistory.Any(e => e.ExamType != 0))
+                                        {
+                                            @foreach (var history in examHistory.Where(e => e.ExamType != 0))
+                                            {
+                                                <tr>
+                                                    <td>@history.ExamDate.ToShortDateString()</td>
+                                                    <td>@examPLaces?.FirstOrDefault(s => s.ExamPlaceId == history.ExamPlaceId)?.Place</td>
+                                                    <td>@shifts?.FirstOrDefault(s => s.ExamShiftId == history.ExamShiftId)?.Name</td>
+                                                </tr>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <tr>
+                                                <td colspan="3"><em>@localizer["No practical exam history found."]</em></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p>current schedule</p>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th colspan="3" style="height: 10px; width:30px;">@localizer["Date"]</th>
+                        <th colspan="3" style="height: 30px; width:30px;">@localizer["Place"]</th>
+                        <th colspan="3" style="height: 30px;width:30px;">@localizer["Shift"]</th>
+                        <th colspan="3" style="height: 30px; width:30px;">@localizer["StartingTime"]</th>
+                        <th colspan="3" style="height: 30px; width:30px;">@localizer["EndingTime"]</th>
+                        <th colspan="3" style="height: 30px; width:30px;">@localizer["Examiner"]</th>
+                        <th colspan="3" style="height: 30px; width:30px;">@localizer["Exam"] @localizer["Type"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="3" style="height: 30px; width:30px;">@ExamSchedule.ExamDay/@ExamSchedule.ExamMonth/@ExamSchedule.ExamYear</td>
+                        <td colspan="3" style="height: 30px; width:50px; ">@examPLaces?.FirstOrDefault(s => s.ExamPlaceId == ExamSchedule.ExamPlaceId)?.Place</td>
+                        <td colspan="3" style="height: 30px; width:50px;">@shifts?.FirstOrDefault(s => s.ExamShiftId == ExamSchedule.ExamShiftId)?.Name</td>
+                        <td colspan="3" style="height: 30px; width:30px;:30px;">@ExamSchedule.StartTime</td>
+                        <td colspan="3" style="height: 30px;width:30px;">@ExamSchedule.EndTime</td>
+                        <td colspan="3" style="height: 30px; width:30px;">@examiners?.FirstOrDefault(s => s.ExaminerId == ExamSchedule.ExaminerId)?.Name</td>
+                        <td colspan="3" style="height: 30px; width:30px;">@ExamSchedule.ExamType</td>
+                    </tr>
+                </tbody>
+            </table>
+                               
+
+                       @*  <table class="table table-bordered table-striped">
+                            <thead>
+                                <tr>
+                                    <th>@localizer["Date"]</th>
+                                    <th>@localizer["Place"]</th>
+                                    <th>@localizer["Shift"]</th>
+                                    <th>@localizer["StartingTime"]</th>
+                                    <th>@localizer["EndingTime"]</th>
+                                    <th>@localizer["Examiner"]</th>
+                                    <th>@localizer["Exam"] @localizer["Type"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>@ExamSchedule.ExamDay/@ExamSchedule.ExamMonth/@ExamSchedule.ExamYear</td>
+                                    <td>@examPLaces?.FirstOrDefault(s => s.ExamPlaceId == ExamSchedule.ExamPlaceId)?.Place</td>
+                                    <td>@shifts?.FirstOrDefault(s => s.ExamShiftId == ExamSchedule.ExamShiftId)?.Name</td>
+                                    <td>@ExamSchedule.StartTime</td>
+                                    <td>@ExamSchedule.EndTime</td>
+                                    <td>@examiners?.FirstOrDefault(s => s.ExaminerId == ExamSchedule.ExaminerId)?.Name</td>
+                                    <td>@ExamSchedule.ExamType</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                     *@
+                
+            
+
+                   
+                
+        <footer style="text-align: center; margin-top: 10px; font-size: 10px;">
+            Powered by Exceed IT Systems.
+        </footer>
+        
+    }
+    </div>
+</page>
+
+@* <button class="btn btn-primary no-print" style="position: absolute; top: 20px; right: 20px;" @onclick="printSelectedDoc">
+    <i class="fa fa-print"></i> @localizer["Print"]
+</button> *@
+
+
+
+@code {
+    [Parameter]
+    public string id { get; set; } = null!;
+
+    // The ApplicantId is stored in ApplicantExamSchedule, so it will be set after fetching the details.
+    [Parameter]
+    public int applicantId { get; set; }
+
+    private string serverUrl = "";
+    private ExamSchedule? ExamSchedule { get; set; }
+    private Applicant? Applicant { get; set; }
+    private LetterHeader? HeaderModel { get; set; }
+    private List<ExamShift>? shifts { get; set; } = new();
+    private List<Examiner>? examiners { get; set; } = new();
+    private List<ExamPLace>? examPLaces { get; set; } = new();
+    private List<LicenseType>? licenseTypes { get; set; } = new();
+    private ApplicantExamSchedule? specificApplicantSchedule { get; set; }
+    private List<TrainingCenter>? trainingCenters { get; set; } = new();
+
+    // The exam history is returned as ExamScheduleDto objects.
+    private List<ExamSchedule>? examHistory { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        serverUrl = baseUrl.Replace("api/", "");
+
+        // Load supporting lists.
+        shifts = await Http.GetFromJsonAsync<List<ExamShift>>(baseUrl + "exam-shift/list");
+        examiners = await Http.GetFromJsonAsync<List<Examiner>>(baseUrl + "examiner/list");
+        examPLaces = await Http.GetFromJsonAsync<List<ExamPLace>>(baseUrl + "exam-place/list");
+        licenseTypes = await Http.GetFromJsonAsync<List<LicenseType>>(baseUrl + "license-type/list");
+        trainingCenters = await Http.GetFromJsonAsync<List<TrainingCenter>>(baseUrl + "training-center/list");
+
+        // Fetch ApplicantExamSchedule details (which includes ApplicantId).
+        var appExamScheduleResponse = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/{id}");
+        if (appExamScheduleResponse.IsSuccessStatusCode)
+        {
+            var detailResponse = await appExamScheduleResponse.Content.ReadFromJsonAsync<ApiDetailResponse<ApplicantExamSchedule>>();
+            if (detailResponse?.Data != null)
+            {
+                // Extract ApplicantId from the ApplicantExamSchedule.
+                applicantId = detailResponse.Data.ApplicantId;
+                Console.WriteLine("Fetched ApplicantId: " + applicantId);
+            }
+            else
+            {
+                Console.WriteLine("Detail response data is null.");
+            }
+
+            // Fetch ExamSchedule details.
+            var scheduleRes = await Http.GetAsync($"{baseUrl}exam-schedule/{detailResponse?.Data.ExamScheduleId}");
+            if (scheduleRes.IsSuccessStatusCode)
+            {
+                var schedResp = await scheduleRes.Content.ReadFromJsonAsync<ApiDetailResponse<ExamSchedule>>();
+                ExamSchedule = schedResp?.Data;
+            }
+
+            // Fetch Applicant details.
+            var appRes = await Http.GetAsync($"{baseUrl}applicant/{detailResponse?.Data.ApplicantId}");
+            if (appRes.IsSuccessStatusCode)
+            {
+                var appResp = await appRes.Content.ReadFromJsonAsync<ApiDetailResponse<Applicant>>();
+                Applicant = appResp?.Data;
+            }
+
+            // Fetch specific ApplicantExamSchedule details if needed.
+            var appScheduleRes = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/{detailResponse?.Data.ApplicantExamScheduleId}");
+            if (appScheduleRes.IsSuccessStatusCode)
+            {
+                var appResp = await appScheduleRes.Content.ReadFromJsonAsync<ApiDetailResponse<ApplicantExamSchedule>>();
+                specificApplicantSchedule = appResp?.Data;
+            }
+            else
+            {
+                Console.WriteLine("Failed to fetch Applicant Exam Schedule.");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Failed to fetch applicant exam schedule details: " + appExamScheduleResponse.StatusCode);
+        }
+
+        // Now fetch exam history using the ApplicantId from ApplicantExamSchedule.
+        Console.WriteLine("Fetching exam history for applicantId: " + applicantId);
+        var historyRes = await Http.GetAsync($"{baseUrl}applicant-exam-schedule/exam-history/{applicantId}");
+        Console.WriteLine("History request URL: " + $"{baseUrl}applicant-exam-schedule/exam-history/{applicantId}");
+        if (historyRes.IsSuccessStatusCode)
+        {
+            var historyResponse = await historyRes.Content.ReadFromJsonAsync<List<ExamSchedule>>();
+            examHistory = historyResponse;
+            Console.WriteLine("Exam history count: " + (examHistory?.Count ?? 0));
+        }
+        else
+        {
+            Console.WriteLine("Failed to fetch exam schedule history. Status code: " + historyRes.StatusCode);
+        }
+    }
+
+    string ApplicantIdGenerate(int Id)
+    {
+        return 'A' + Id.ToString().PadLeft(6, '0');
+    }
+
+    private string GetExaminerName(int examinerId)
+    {
+        var examiner = examiners?.FirstOrDefault(i => i.ExaminerId == examinerId);
+        return examiner?.Name ?? "Unknown";
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JsRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+
+
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            HeaderModel = detailResponse;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+}

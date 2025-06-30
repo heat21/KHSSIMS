@@ -1,0 +1,973 @@
+﻿@page "/VMS/Vehicle-Info/detail"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.VMS
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@using global::Models.VMS
+
+<PageTitle>Vehicle Detail</PageTitle>
+
+<div style="padding: 20px; background: #f8f9fa; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; align-items: end;">
+        <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #2c3e50;">ኣልሽ/ሺ</label>
+            <select style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px; background: white; font-size: 14px;"
+                    @bind="SelectedSearchAttribute">
+                <option value="VehicleRegistrationId">ናይ መኪና መዝገብ ቁፅሪ</option>
+                <option value="FullPlateNumber">ሙሉእ ታርጋ ቁፅሪ </option>
+                <option value="PlateNumber">ታርጋ ቁፅሪ ብቻ</option>
+                <option value="FullName">ናይ ብዓል ዋና ምሉእ ሽም</option>
+                <option value="ChassisNumber">ቻንሲ ቁፅሪ</option>
+                <option value="EngineNumber">ሞተር ቁፅሪ</option>
+                <option value="PhoneNumber">ስልኪ ቁፅሪ ብዓልል ዋና</option>
+                <option value="OldPlateNumber">ናይ ቀደም ታርጋ ቁፅሪ</option>
+            </select>
+        </div>
+
+        @if (SelectedSearchAttribute == "PlateNumber")
+        {
+            <div>
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #2c3e50;">Major Code</label>
+                <input type="text"
+                       style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px;"
+                       @bind="ManualMajorCode"
+                       placeholder="ሜጀር ኮድ ኣእትው" />
+            </div>
+        }
+
+        <div>
+            <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #2c3e50;">Search Term</label>
+            <input style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px;"
+                   @bind="nameFilter"
+                   placeholder="Enter search term..." />
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button style="padding: 8px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; transition: background 0.3s; font-size: 14px;"
+                    @onclick="Search"
+                    disabled="@isSearching">
+                @(isSearching ? "Searching..." : "Search")
+            </button>
+
+            @if (isSearching)
+            {
+                <div class="spinner-border text-primary" style="width: 1.5rem; height: 1.5rem;"></div>
+            }
+        </div>
+    </div>
+</div>
+
+<div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    @if (Model == null)
+    {
+        <p style="text-align: center; color: #7f8c8d; font-style: italic; margin: 20px 0;">Search a Vehicle...</p>
+    }
+    @if (Model is not null && Model.VehicleRegistration is not null && Model.CurrentOwner is not null && Model.PreviousOwners is not null)
+    {
+        <!-- Registration Details Table -->
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">
+                <tbody>
+                    <tr style="background: #f8f9fa;">
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; min-width: 150px;">@localizer["CreatedBy"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.CreatedBy</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; min-width: 150px;">@localizer["CreatedDate"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.CreatedDate</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; min-width: 150px;">@localizer["ModifiedBy"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.ModifiedBy</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left; min-width: 150px;">@localizer["ModifiedDate"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.ModifiedDate</td>
+                    </tr>
+                    <tr>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["RegistrationNumber"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.VehicleRegistrationId</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["EngineNumber"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.EngineNumber</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["ChassisNumber"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.ChassisNumber</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["OldPlateNumber"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.OldPlateNumber</td>
+                    </tr>
+                    <tr style="background: #f8f9fa;">
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["VehicleSourceType"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.VehicleSourceType.ToString()</td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["DutyFree"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            <input type="checkbox"
+                                   style="width: 18px; height: 18px; accent-color: #3498db;"
+                                   checked="@Model.VehicleRegistration.DutyFree"
+                                   disabled />
+                        </td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["StampDuty"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            <input type="checkbox"
+                                   style="width: 18px; height: 18px; accent-color: #3498db;"
+                                   checked="@Model.VehicleRegistration.StampDuty"
+                                   disabled />
+                        </td>
+                        <th style="padding: 12px; border: 1px solid #dee2e6; text-align: left;">@localizer["BillOfLadingNumber"]</th>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.BillOfLadingNumber</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Transfer Information -->
+        <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">የዝውውር መረጃ</h5>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background: #3498db; color: white;">
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">የተዘዋወርበት ቦታ</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">የተዘዋወርበት ቀን</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">የኣሁኑ �ዝውውር ሁኔታ</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">ከዝውውር የተመለሰበት ቀን</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">የነበረበት ቦታ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @examPlaces?.FirstOrDefault(c => c.ExamPlaceId == Model.VehicleRegistration.ExamPlaceId)?.Place
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.TransferedDate?.ToString("yyyy-MM-dd")</td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @(Model.VehicleRegistration.IsTransfered == true ? "ኣልተመለሰም/ተዘዋውሯል" :
+                                Model.VehicleRegistration.IsTransfered == false ? "ተመልሰዋል" : " ")
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.returnDate?.ToString("yyyy-MM-dd")</td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.VehicleRegistration.PlaceWhereItWas</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Injunction Status -->
+        <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">እግድ ላይ ነው?</h5>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <tr>
+                    <th style="padding: 12px; border: 1px solid #dee2e6; background: #f8f9fa; width: 200px;">Injunction Status</th>
+                    <td style="padding: 12px; border: 1px solid #dee2e6;">
+                        <span style="display: inline-block; padding: 4px 12px; border-radius: 12px; background: @(Model.VehicleRegistration.IsInjucted==true ? "#e74c3c" : "#2ecc71"); color: white;">
+                            @(Model.VehicleRegistration.IsInjucted==true ? "ታግዷል/እግዱ ኣልተነሳም" :
+                                Model.VehicleRegistration.IsInjucted == false ? "ኣልታገደም" : " ")
+                        </span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Transfer History -->
+        @if (Model.TansferHistory is not null)
+        {
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ናይ ዝውውር ዝርዝር ጠቅላላ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RegistrationNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Date"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["TransferedReason"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["የተዘዋወርበት ቦታ"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var plate in Model.TansferHistory)
+                        {
+                            <tr style="@(Model.TansferHistory.IndexOf(plate) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.TansferHistory.IndexOf(plate) + 1)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.VehicleRegistrationId</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.TransferedDate</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.TransferedReason</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                    @examPlaces?.FirstOrDefault(c => c.ExamPlaceId == plate.ExamPlaceId)?.Place
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Current Owner -->
+        <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ናይ ሕዚ ብዓል ዋና</h5>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background: #3498db; color: white;">
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["OwnerID"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Name"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Region"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Zone"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Wereda"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Kebele"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Phone"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentOwner.OwnerId</td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @{
+                                string displayName = string.Empty;
+                                if (Model.CurrentOwner != null && Model.CurrentOwner.OwnerType.HasValue)
+                                {
+                                    var ownerType = (int)Model.CurrentOwner.OwnerType.Value;
+                                    switch (ownerType)
+                                    {
+                                        case 0:
+                                            string middleName = string.IsNullOrWhiteSpace(Model.CurrentOwner.MiddleName) ? "" : $" {Model.CurrentOwner.MiddleName}";
+                                            displayName = $"{Model.CurrentOwner.FristName}{middleName} {Model.CurrentOwner.LastName}".Trim();
+                                            break;
+                                        case 1:
+                                            displayName = Model.CurrentOwner.OrganizationName ?? string.Empty;
+                                            break;
+                                        case 2:
+                                            displayName = Model.CurrentOwner.GovernmentBodyOwnerName ?? string.Empty;
+                                            break;
+                                        case 3:
+                                            displayName = Model.CurrentOwner.GroupName ?? string.Empty;
+                                            break;
+                                        default:
+                                            displayName = Model.CurrentOwner.FristName ?? string.Empty;
+                                            break;
+                                    }
+                                }
+                            }
+                            @displayName
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @regions?.FirstOrDefault(vm => vm.RegionId == Model.CurrentOwner.RegionId)?.LocalLanguageDescription
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @zones?.FirstOrDefault(vm => vm.ZoneId == Model.CurrentOwner.ZoneId)?.LocalLanguageDescription
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">
+                            @weredas?.FirstOrDefault(vm => vm.WeredaId == Model.CurrentOwner.WeredaId)?.LocalLanguageDescription
+                        </td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentOwner.KebeleName</td>
+                        <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentOwner.PhoneNumber</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Previous Owners -->
+        <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ቅድሚ ሕዚ ዝነበሩ ብዓል ውና</h5>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                <thead>
+                    <tr style="background: #3498db; color: white;">
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">Fax</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Name"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Region"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Zone"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Wereda"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Kebele"]</th>
+                        <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Phone"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var owner in Model.PreviousOwners)
+                    {
+                        <tr style="@(Model.PreviousOwners.IndexOf(owner) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.PreviousOwners.IndexOf(owner) + 1)</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@owner.Fax</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                @{
+                                    string displayNames = string.Empty;
+                                    if (owner != null && owner.OwnerType.HasValue)
+                                    {
+                                        var ownerType = (int)owner.OwnerType.Value;
+                                        switch (ownerType)
+                                        {
+                                            case 0:
+                                                string middleName = string.IsNullOrWhiteSpace(owner.MiddleName) ? "" : $" {owner.MiddleName}";
+                                                displayNames = $"{owner.FristName}{middleName} {owner.LastName}".Trim();
+                                                break;
+                                            case 1:
+                                                displayNames = owner.OrganizationName ?? string.Empty;
+                                                break;
+                                            case 2:
+                                                displayNames = owner.GovernmentBodyOwnerName ?? string.Empty;
+                                                break;
+                                            case 3:
+                                                displayNames = owner.GroupName ?? string.Empty;
+                                                break;
+                                            default:
+                                                displayNames = owner.FristName ?? string.Empty;
+                                                break;
+                                        }
+                                    }
+                                }
+                                @displayNames
+                            </td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                @regions?.FirstOrDefault(vm => vm.RegionId == @owner.RegionId)?.LocalLanguageDescription
+                            </td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                @zones?.FirstOrDefault(vm => vm.ZoneId == @owner.ZoneId)?.LocalLanguageDescription
+                            </td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                @weredas?.FirstOrDefault(vm => vm.WeredaId == @owner.WeredaId)?.LocalLanguageDescription
+                            </td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@owner.KebeleName</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@owner.PhoneNumber</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Current Plate -->
+        @if (Model is not null && Model.CurrentPlate is not null && Model.PreviousPlates is not null)
+        {
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ሕዚ ዘሎ ታርጋ ቁፅሪ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RegistrationNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["IssueDate"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["PlateNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["ReceivedBy"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentPlate.VehicleRegistrationId</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentPlate.PlateNumberIssuanceDate</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentPlate.FullPlateNumber</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentPlate.ReceivedBy</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Previous Plates -->
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ቅድሚ ሕዚ ዝነበሩ ታርጋ ቁፅሪታት</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RegistrationNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["IssueDate"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["PlateNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["ReceivedBy"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var plate in Model.PreviousPlates)
+                        {
+                            <tr style="@(Model.PreviousPlates.IndexOf(plate) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.PreviousPlates.IndexOf(plate) + 1)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentPlate.VehicleRegistrationId</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.PlateNumberIssuanceDate</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.FullPlateNumber</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@plate.ReceivedBy</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Current Inspection -->
+        @if (Model is not null && Model.CurrentInspection is not null && Model.PreviousInspections is not null)
+        {
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ሕዚ ዘሎ ናይ መኪና ምርመራ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; white-space: nowrap;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RegistrationNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Date"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["ManufactureYear"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CountryMade"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleModel"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["BodyType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleColor"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["FuelType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["HorsePower"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Totalweight"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["UnitWeight"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["LoadAmount"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["LoadSize"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["EngineCapacity"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CylinderQuantity"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Service"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.VehicleRegistrationId</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.ManufacturerYear</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleTypes?.FirstOrDefault(vm => vm.VehicleTypeId == Model.CurrentInspection.VehicleTypeId)?.LocalLanguageDescription</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@countries?.FirstOrDefault(vm => vm.CountryMadeId == Model.CurrentInspection.CountryMadeId)?.CountryMadeLocalName</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == Model.CurrentInspection.VehicleModelId)?.Model</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleTypes?.FirstOrDefault(vm => vm.VehicleTypeId == Model.CurrentInspection.BodyTypeId)?.BodyType</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.VehicleColor</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.FuelType</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.HorsePower</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.Totalweight</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.LoadUnit</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == Model.CurrentInspection.VehicleModelId)?.LoadAmount</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == Model.CurrentInspection.VehicleModelId)?.LoadSize</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.EngineCapacity</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInspection.CylinderQuantity</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@services?.FirstOrDefault(vm => vm.ServiceTypeId == Model.CurrentInspection.ServiceTypeId)?.LocalLanguageDescription</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Previous Inspections -->
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ቅድሚ ሕዚ ዝነበራ ምርመራ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; white-space: nowrap;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RegistrationNumber"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Date"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["ManufactureYear"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CountryMade"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleModel"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["BodyType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["VehicleColor"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["FuelType"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["HorsePower"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Totalweight"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["UnitWeight"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["LoadAmount"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["LoadSize"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["EngineCapacity"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CylinderQuantity"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Service"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inspection in Model.PreviousInspections)
+                        {
+                            <tr style="@(Model.PreviousInspections.IndexOf(inspection) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.PreviousInspections.IndexOf(inspection) + 1)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.VehicleRegistrationId</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@XAPI.EthiopicDateTime.GetEthiopicDate(inspection.InspectionDate.Day, inspection.InspectionDate.Month, inspection.InspectionDate.Year)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.ManufacturerYear</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleTypes?.FirstOrDefault(vm => vm.VehicleTypeId == @inspection.VehicleTypeId)?.LocalLanguageDescription</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@countries?.FirstOrDefault(vm => vm.CountryMadeId == @inspection.CountryMadeId)?.CountryMadeLocalName</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == @inspection.VehicleModelId)?.Model</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleTypes?.FirstOrDefault(vm => vm.VehicleTypeId == @inspection.BodyTypeId)?.BodyType</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.VehicleColor</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.FuelType</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.HorsePower</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.Totalweight</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.LoadUnit</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == @inspection.VehicleModelId)?.LoadAmount</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@VehicleModels?.FirstOrDefault(vm => vm.VehicleModelId == @inspection.VehicleModelId)?.LoadSize</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.EngineCapacity</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.CylinderQuantity</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@services?.FirstOrDefault(vm => vm.ServiceTypeId == @inspection.ServiceTypeId)?.LocalLanguageDescription</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Injunctions -->
+        @if (Model is not null && Model.CurrentInjunction is not null && Model.PreviousInjunctions is not null)
+        {
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ሕዚ ዘሎ እግድ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionDate"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionAmount"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["EnjoinedBy"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionStatus"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInjunction.InjunctionDate</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentInjunction.InjunctionAmount</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@ThirdPartys?.FirstOrDefault(vm => vm.ThirdPartyRegistrationId == @Model.CurrentInjunction.ThirdPartyRegistrationId)?.Name</td>
+
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                <span style="display: inline-block; padding: 4px 12px; border-radius: 12px; background: #3498db; color: white;">
+                                    
+                                    @{
+                                        // Assuming ijunction is an instance of a class that has InjunctionStatus property
+                                        var statusMessage = "";
+
+                                        switch (@Model.CurrentInjunction.InjunctionStatus)
+                                        {
+                                            case InjunctionStatus.Injuction:
+                                                statusMessage = "ታግዷል/እግዱ ኣልተነሳም"; // Message for Injuction
+                                                break;
+                                            case InjunctionStatus.InjuctionLifted:
+                                                statusMessage = "እግዱ ተነስቷል/ኣልታገደም"; // Message for InjuctionLifted
+                                                break;
+                                            default:
+                                                statusMessage = " "; // Default message if no match found
+                                                break;
+                                        }
+                                    }
+
+                                    @statusMessage
+
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Previous Injunctions -->
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ቅድሚ ሕዚ ዘነበሩ እግዳት</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionDate"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionAmount"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["EnjoinedBy"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["InjunctionStatus"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ijunction in Model.PreviousInjunctions)
+                        {
+                            <tr style="@(Model.PreviousInjunctions.IndexOf(ijunction) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.PreviousInjunctions.IndexOf(ijunction) + 1)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@ijunction.InjunctionDate</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@ijunction.InjunctionAmount</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@ThirdPartys?.FirstOrDefault(vm => vm.ThirdPartyRegistrationId == @ijunction.ThirdPartyRegistrationId)?.Name</td>
+
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">
+                                    <span style="display: inline-block; padding: 4px 12px; border-radius: 12px; background: #3498db; color: white;">
+                                        @{
+                                            // Assuming ijunction is an instance of a class that has InjunctionStatus property
+                                            var statusMessages = "";
+
+                                            switch (ijunction.InjunctionStatus)
+                                            {
+                                                case InjunctionStatus.Injuction:
+                                                    statusMessages = "ታግዷል/እግዱ ኣልተነሳም"; // Message for Injuction
+                                                    break;
+                                                case InjunctionStatus.InjuctionLifted:
+                                                    statusMessages = "እግዱ ተነስቷል/ ኣልታገደም"; // Message for InjuctionLifted
+                                                    break;
+                                                default:
+                                                    statusMessages = " "; // Default message if no match found
+                                                    break;
+                                            }
+                                        }
+
+                                        @statusMessages
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <!-- Annual Inspections -->
+        @if (Model is not null && Model.CurrentAnnualInspection is not null && Model.PreviousAnnualInspections is not null)
+        {
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ሕዚ ዘሎ ዓመታዊ ምርመራ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Date"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CreatedBy"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentAnnualInspection.InspectionDate</td>
+                            <td style="padding: 12px; border: 1px solid #dee2e6;">@Model.CurrentAnnualInspection.CreatedBy</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Previous Annual Inspections -->
+            <h5 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px; margin: 25px 0 15px;">ቅድሚ ሕዚ ዘነበሩ ዓመታዊ ምርመራ</h5>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                    <thead>
+                        <tr style="background: #3498db; color: white;">
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["RollNumbers"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["Date"]</th>
+                            <th style="padding: 12px; border: 1px solid #dee2e6;">@localizer["CreatedBy"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inspection in Model.PreviousAnnualInspections)
+                        {
+                            <tr style="@(Model.PreviousAnnualInspections.IndexOf(inspection) % 2 == 0 ? "background: #f8f9fa;" : "")">
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@(Model.PreviousAnnualInspections.IndexOf(inspection) + 1)</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.PreviousInspectionDate</td>
+                                <td style="padding: 12px; border: 1px solid #dee2e6;">@inspection.CreatedBy</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</div>
+
+
+
+@code {
+    // Default search attribute
+    private VehicleInformation? Model;
+
+    List<ExamPLace>? examPlaces = new List<ExamPLace>();
+    private string SelectedPlateCode = "01";
+    private List<ThirdPartyRegistration>? ThirdPartys = new List<ThirdPartyRegistration>();
+    private string ManualMajorCode = string.Empty;
+    private string selectedSearchAttribute = "VehicleRegistrationId";
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private List<VehicleModel> VehicleModels = new List<VehicleModel>();
+    private List<VehicleInspectionReason> Reasons = new List<VehicleInspectionReason>();
+    private List<ServiceType> services = new List<ServiceType>();
+    private List<CountryMade> countries = new List<CountryMade>();
+    private List<VehicleType>? VehicleTypes = new List<VehicleType>();
+    private List<CompanyMade>? companyMades = new List<CompanyMade>();
+    private List<Major>? majors = new List<Major>();
+
+    // private string nameFilter = string.Empty;
+    private string nameFilter = "";
+    private bool isSearching = false;
+
+  
+    public string SelectedSearchAttribute
+    {
+        get => selectedSearchAttribute;
+        set
+        {
+            if (selectedSearchAttribute != value)
+            {
+                selectedSearchAttribute = value;
+                NameFilter = string.Empty;
+                ManualMajorCode = string.Empty;// Reset the search term when the selection changes
+            }
+        }
+    }
+
+    public string NameFilter
+    {
+        get => nameFilter;
+        set => nameFilter = value;
+    }
+
+
+
+    private async Task Search()
+    {
+        isSearching = true; // Show "Searching..."
+        StateHasChanged();  // ✅ Force UI update before any delays
+
+        // Load necessary data
+        await LoadWeredas();
+        await LoadRegions();
+        await LoadZones();
+        await Loadservices();
+        await LoadCountryMade();
+        await LoadcompanyMades();
+        await Loadmajors();
+        await LoadVehicleTypes();
+        await LoadVehicleModels();
+        await LoadExamPlace();
+        await LoadThirdPartyRegistration();
+        await Task.Delay(500); // Short delay to ensure UI updates
+
+        if (string.IsNullOrWhiteSpace(nameFilter))
+        {
+            isSearching = false;
+            StateHasChanged(); // ✅ Update UI before returning
+            return;
+        }
+
+        var searchDto = new VehicleRegistrationSearchDto();
+
+        // Set search parameter dynamically
+        switch (selectedSearchAttribute)
+        {
+            case "VehicleRegistrationId":
+                if (int.TryParse(nameFilter, out int registrationId))
+                {
+                    searchDto.VehicleRegistrationId = registrationId;
+                }
+                else
+                {
+                    isSearching = false;
+                    StateHasChanged();
+                    return;
+                }
+                break;
+            case "PlateNumber":
+                searchDto.PlateNumber = nameFilter;
+                break;
+            case "PhoneNumber":
+                searchDto.PhoneNumber = nameFilter;
+                break;
+            case "FullPlateNumber":
+                searchDto.FullPlateNumber = nameFilter;
+                break;
+            case "FullName":
+                searchDto.FullName = nameFilter;
+                break;
+            case "OldPlateNumber":
+                searchDto.OldPlateNumber = nameFilter;
+                break;
+            case "ChassisNumber":
+                searchDto.ChassisNumber = nameFilter;
+                break;
+            case "EngineNumber":
+                searchDto.EngineNumber = nameFilter;
+                break;
+            default:
+                isSearching = false;
+                StateHasChanged();
+                return;
+        }
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var url = $"{baseUrl}Vehicle-Registration/information";
+
+            var queryParameters = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(nameFilter))
+            {
+                queryParameters.Add($"{selectedSearchAttribute}={Uri.EscapeDataString(nameFilter)}");
+            }
+
+            if (selectedSearchAttribute == "PlateNumber" && !string.IsNullOrWhiteSpace(ManualMajorCode))
+            {
+                queryParameters.Add($"MajorCode={Uri.EscapeDataString(ManualMajorCode)}");
+            }
+
+            if (queryParameters.Count > 0)
+            {
+                url += "?" + string.Join("&", queryParameters);
+            }
+
+            var response = await Http.GetAsync(url);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                string errorMessage = response.StatusCode switch
+                {
+                    System.Net.HttpStatusCode.NotFound => "No record found for this search.",
+                    System.Net.HttpStatusCode.InternalServerError => "No record found.",
+                    _ => response.ReasonPhrase ?? "An error occurred while fetching data."
+                };
+
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = errorMessage
+                    });
+
+                isSearching = false;
+                StateHasChanged();
+                return;
+            }
+
+            var result = await Http.GetFromJsonAsync<VehicleInformation>(url);
+            Model = result;
+
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Request failed: {ex.Message}");
+        }
+
+        isSearching = false;
+        StateHasChanged(); // ✅ Force UI update after search completes
+    }
+
+    private async Task LoadExamPlace()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using (var response = await Http.GetAsync(baseUrl + "exam-place/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                examPlaces = await response.Content.ReadFromJsonAsync<List<ExamPLace>>();
+            }
+        }
+    }
+    private async Task LoadThirdPartyRegistration()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "ThirdParty-Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            ThirdPartys = await response.Content.ReadFromJsonAsync<List<ThirdPartyRegistration>>();
+        }
+    }
+
+    private async Task LoadVehicleModels()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-Model/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleModels = await response.Content.ReadFromJsonAsync<List<VehicleModel>>();
+        }
+    }
+    private async Task LoadcompanyMades()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Company-Made/list");
+        if (response.IsSuccessStatusCode)
+        {
+            companyMades = await response.Content.ReadFromJsonAsync<List<CompanyMade>>();
+        }
+    }
+    private async Task Loadmajors()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Major/list");
+        if (response.IsSuccessStatusCode)
+        {
+            majors = await response.Content.ReadFromJsonAsync<List<Major>>();
+        }
+    }
+    
+
+    // }
+    private async Task LoadVehicleTypes()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Vehicle-Type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            VehicleTypes = await response.Content.ReadFromJsonAsync<List<VehicleType>>();
+        }
+    }
+    
+   
+    private async Task LoadCountryMade()
+    {
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country-Made/list");
+
+        if (response.IsSuccessStatusCode)
+        {
+            countries = await response.Content.ReadFromJsonAsync<List<CountryMade>>();
+        }
+    }
+
+    private async Task LoadReasons()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Vehicle-InspectionReason/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                Reasons = await response.Content.ReadFromJsonAsync<List<VehicleInspectionReason>>();
+            }
+        }
+    }
+    private async Task Loadservices()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Service-Type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                services = await response.Content.ReadFromJsonAsync<List<ServiceType>>();
+            }
+        }
+    }
+
+    private async Task LoadRegions()
+    {
+
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"Region/list");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+    }
+
+    private async Task LoadZones()
+    {
+
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Zone/list");
+        if (response.IsSuccessStatusCode)
+        {
+            zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+        }
+
+    }
+
+    private async Task LoadWeredas()
+    {
+
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Wereda/list");
+
+
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+        }
+
+    }
+
+
+    private void OnSearchattributeChanged(ChangeEventArgs e)
+    {
+        
+        selectedSearchAttribute = e.Value?.ToString() ?? "VehicleRegistrationId";
+        nameFilter = string.Empty; // Reset the filter input
+    }
+    
+      
+    
+}
+

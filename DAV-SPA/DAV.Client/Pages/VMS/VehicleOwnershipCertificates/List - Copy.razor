@@ -1,0 +1,410 @@
+﻿@page "/VMS/vehicleOwnership-Certificatesff"
+@using BlazorBootstrap
+@using System.Text.Json
+@using global::Models.VMS
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ILogger<List> Logger
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Settings
+@inject PreloadService PreloadService
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+    <h5>@localizer["Libre"]</h5>
+    <a href="/VMS/vehicleOwnership-Certificates/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+</div>
+<br />
+<div class="search-box">
+    <select @bind="selectedSearchAttribute">
+        <option value="VehicleOwnershipCertificateId">@localizer["OwnershipNumber"]</option>
+        <option value="IssueDate">@localizer["IssueDate"]</option>
+        <option value="CreatedBy">@localizer["CreatedBy"]</option>
+
+        <option value="Owner">@localizer["Owner"]</option>
+        <option value="VehicleRegistrationId">@localizer["RegistrationNumber"]</option>
+        @*         <option value="Description">Description</option>
+        *@
+        <option value="VehicleEngineNumber">@localizer["EngineNumber"]</option>
+    </select>
+ @if (selectedSearchAttribute == "Date")
+    {
+        <InputDate @bind-Value="dateFilterValue" style="width:300px;" class="form-control" />
+    }
+    else
+    {
+        <input type="search" @bind="textFilterValue" @bind:event="oninput" class="form-control" placeholder="Search..." />
+    }
+
+    @if (!string.IsNullOrEmpty(textFilterValue) || dateFilterValue.HasValue)
+    {
+        <Button Color="ButtonColor.Light" @onclick="OnSearch">
+            <i class="fa fa-search"></i> Search
+        </Button>
+        <Button Color="ButtonColor.Light" @onclick="OnRemoveFilter">
+            <i class="fa fa-filter-circle-xmark"></i> Remove Filter
+        </Button>
+    }
+</div><br />
+
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="grid-container-card">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+            <PropertyColumn Property="@(c=> c.VehicleOwnershipCertificateId)" Sortable="true" Title="@localizer["OwnershipNumber"]" Class="main-info-col" />
+            <PropertyColumn Property="@(c=> c.CreatedBy)" Sortable="true" Title="@localizer["CreatedBy"]" Class="main-info-col" />
+
+            <PropertyColumn Property="@(c=> c.IssueDate.ToString("dd/MM/yyyy"))" Sortable="true" Title="@localizer["IssueDate"]" Class="main-info-col" />
+                    <PropertyColumn Property="@(c => GetDescription(c.VehicleTypeId))" Sortable="true" Title="Description" Class="main-info-col" />
+@*             <PropertyColumn Property="@(c => GetOwnerName(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["Owner"]" Class="main-info-col" />
+ *@            <PropertyColumn Property="@(c => GetServiceNumber(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["RegistrationNumber"]" Class="main-info-col" />
+@*            <PropertyColumn Property="@(c => GetVehicleEngineNumber(c.VehicleRegistrationId))" Sortable="true" Title="@localizer["EngineNumber"]" Class="main-info-col" />
+ *@            @*         <PropertyColumn Property="@(c => GetVehicleChassisNumber(c.VehicleRegistrationId))" Sortable="true" Title="Chassis Number" Class="main-info-col" />
+        <PropertyColumn Property="@(c => GetPlateNumber(c.PlateNumberIssuanceId))" Sortable="true" Title="Plate Number" Class="main-info-col" /> *@
+
+            <TemplateColumn>
+                <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+                <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info-circle"></i></button>
+                <button @onclick="@(() => Print(context))" class="btn btn-link"><i class="fa fa-print"></i></button>
+                @*             <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+            *@
+            </TemplateColumn>
+        </QuickGrid>
+    </div>
+    <Paginator State="@pagination" />
+    <div style="display: flex; flex-direction:row; justify-content: space-between;">
+        <div style="display: flex; flex-direction:row;">
+            <BlazorPager CurrentPage="@CurrentPage"
+                         PageCount="@apiItemResponse.Meta.Pagination.TotalPages"
+                         OnPageChanged="(async e => { CurrentPage = e; await LoadData(); })"
+                         ShowFirstLast="true"
+                         ShowPageNumbers="true"
+                         VisiblePages="10"
+                         FirstText="&#171;"
+                         PreviousText="&#8249;"
+                         NextText="&#8250;"
+                         LastText="&#187;" />
+            &nbsp;
+            <select class="form-control" style="height:38px;"
+                    @onchange="(async e => { int.TryParse(e.Value!.ToString(), out PageSize); CurrentPage = 1; await LoadData(); })">
+                <option>10</option>
+                <option selected>20</option>
+                <option>50</option>
+                <option>100</option>
+            </select>
+        </div>
+
+        <div>
+            @{
+                var itemsBeingDisplayed = CurrentPage * PageSize;
+                var lowerEndOfItemsBeingDisplayed = (itemsBeingDisplayed - PageSize) + 1;
+                if (itemsBeingDisplayed > apiItemResponse.Meta.Pagination.TotalItems)
+                {
+                    itemsBeingDisplayed = apiItemResponse.Meta.Pagination.TotalItems;
+                }
+            }
+            <label>@lowerEndOfItemsBeingDisplayed-@itemsBeingDisplayed of <strong>@apiItemResponse.Meta.Pagination.TotalItems</strong> items</label>
+        </div>
+    </div>
+}
+
+@code {
+    QuickGrid<VehicleOwnershipCertificate> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+   
+    [Parameter]
+    public string? Id { get; set; }
+    //private List<VehicleOwnershipCertificate>? apiItemResponse;
+    private ApiItemResponse<VehicleOwnershipCertificate>? apiItemResponse;
+    private string? ErrorMessage = null;
+    private List<VehicleType> vehicleTypes = new();
+    private List<Owner> owners = new();
+    private List<VehicleRegistration> registrations = new();
+    private List<PlateNumberIssuance> plateNumberIssuances = new();
+    private int? vehicleId = 0;
+    //[Parameter] public string? vehicleId { get; set; } = string.Empty;
+    //private string selectedSearchAttribute = "Date";
+    private string? textFilterValue = string.Empty;
+    private DateTime? dateFilterValue = null;
+    private Offcanvas PaymentReportOffCanvas = default!;
+    private int CurrentPage = 1;
+    private int PageSize = 20;
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string nameFilter = string.Empty;
+    private string selectedSearchAttribute = "VehicleRegistrationId";
+
+
+    private IQueryable<VehicleOwnershipCertificate>? FilteredItems =>
+    apiItemResponse?.Data.AsQueryable()
+        .Where(c =>
+            (selectedSearchAttribute == "VehicleOwnershipCertificateId" && c.VehicleOwnershipCertificateId.ToString().Contains(textFilterValue ?? string.Empty)) ||
+            (selectedSearchAttribute == "IssueDate" &&  c.IssueDate.ToString("yyyy-MM-dd").Contains(textFilterValue ?? string.Empty)) ||
+            (selectedSearchAttribute == "CreatedBy" && !string.IsNullOrEmpty(c.CreatedBy) && c.CreatedBy.Contains(textFilterValue ?? string.Empty)) ||
+            (selectedSearchAttribute == "VehicleRegistrationId" && c.VehicleRegistrationId.ToString().Contains(textFilterValue ?? string.Empty))
+        );
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        try
+        {
+            
+            vehicleTypes = await Http.GetFromJsonAsync<List<VehicleType>>(baseUrl + "Vehicle-Type/list");
+            await LoadData();
+            // Fetch current owner
+            //await LoadCurrentOwner(baseUrl);
+
+            // Fetch Vehicle Registration
+           // await LoadVehicleRegistration(baseUrl);
+
+            // Fetch Plate Number Issuances
+            // plateNumberIssuances = await Http.GetFromJsonAsync<List<PlateNumberIssuance>>(baseUrl + "PlateNumber-Issuance/list");
+
+            Logger.LogInformation($"Owners loaded: {owners.Count}");
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogError($"Error fetching data: {ex.Message}");
+            ShowErrorToast("Unable to load data. Please try again later.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError($"Unexpected error: {ex.Message}");
+            ShowErrorToast("An unexpected error occurred. Please try again later.");
+        }
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            PreloadService.Show();
+
+            string dateQuery = dateFilterValue.HasValue
+                ? $"&Date={dateFilterValue.Value.ToString("yyyy-MM-dd")}" // Format as yyyy-MM-dd
+                : string.Empty;
+
+            // Construct URL based on selectedSearchAttribute
+            string url = selectedSearchAttribute == "Date"
+                ? $"VehicleOwnership-Certificate/paged-list-by-category?PageNumber={CurrentPage}&PageSize={PageSize}{dateQuery}"
+                : $"VehicleOwnership-Certificate/paged-list-by-category?PageNumber={CurrentPage}&PageSize={PageSize}&{selectedSearchAttribute}={textFilterValue}";
+
+            // Base API URL from configuration
+            var baseUrl = Configuration["BaseApiUrl"]!;
+            var response = await Http.GetAsync(baseUrl + url);
+
+            if (response.IsSuccessStatusCode)
+            {
+                apiItemResponse = await response.Content.ReadFromJsonAsync<ApiItemResponse<VehicleOwnershipCertificate>>();
+            }
+            else
+            {
+                ErrorMessage = $"Error: {response.ReasonPhrase}";
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            PreloadService.Hide();
+        }
+    }
+
+
+    private async Task OnSearch()
+    {
+        await LoadData();
+        StateHasChanged();
+    }
+
+
+
+
+
+    private async Task OnRemoveFilter()
+    {
+        textFilterValue = null;
+        dateFilterValue = null;
+        await LoadData();
+        StateHasChanged();
+    }
+
+
+    private void ShowErrorToast(string message)
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Danger,
+                Title = "Error",
+                Message = message
+            });
+    }
+
+    void Edit(VehicleOwnershipCertificate p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicleOwnership-Certificates/edit/{p.VehicleOwnershipCertificateId}");
+    }
+
+    private void Detail(VehicleOwnershipCertificate p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicleOwnership-Certificates/detail/{p.VehicleOwnershipCertificateId}");
+    }
+
+    private void Print(VehicleOwnershipCertificate p)
+    {
+        NavManager.NavigateTo($"/VMS/vehicleOwnership-Certificates/print/{p.VehicleOwnershipCertificateId}");
+    }
+
+    // async Task Delete(VehicleOwnershipCertificate p)
+    // {
+    //     bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.OwnershipNumber}?");
+    //     if (confirmed)
+    //     {
+    //         var baseUrl = Configuration["BaseApiUrl"];
+    //         using var response = await Http.DeleteAsync(baseUrl + $"VehicleOwnership-Certificate?id={p.VehicleOwnershipCertificateId}");
+    //         if (!response.IsSuccessStatusCode)
+    //         {
+    //             ToastService.Notify(new ToastMessage
+    //                 {
+    //                     Type = ToastType.Danger,
+    //                     Title = "Error",
+    //                     Message = response.ReasonPhrase,
+    //                 });
+    //         }
+    //         var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+    //         ToastService.Notify(new ToastMessage
+    //             {
+    //                 Type = ToastType.Success,
+    //                 Title = "Operation Completed",
+    //                 Message = resultMessage!.Message,
+    //             });
+
+    //         apiItemResponse = apiItemResponse?.Where(x => x.VehicleOwnershipCertificateId != p.VehicleOwnershipCertificateId).ToList();
+    //         await InvokeAsync(StateHasChanged);
+    //     }
+    // }
+
+
+    async Task Delete(VehicleOwnershipCertificate p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.OwnershipNumber}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            //var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync(baseUrl + $"VehicleOwnership-Certificate?id={p.VehicleOwnershipCertificateId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+                apiItemResponse!.Data.Remove(p);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+
+    private object? GetPropertyValue(VehicleOwnershipCertificate vehicle, string propertyName)
+    {
+        return propertyName switch
+        {
+            "Description" => GetDescription(vehicle.VehicleTypeId),
+            "VehicleRegistrationId" => GetServiceNumber(vehicle.VehicleRegistrationId),
+            // "Owner" => GetOwnerName(vehicle.OwnerId),
+            "VehicleEngineNumber" => GetVehicleEngineNumber(vehicle.VehicleRegistrationId),
+            "PlateNumber" => GetPlateNumber(vehicle.PlateNumberIssuanceId),
+            "ChassisNumber" => GetVehicleChassisNumber(vehicle.VehicleRegistrationId),
+            _ => typeof(VehicleOwnershipCertificate).GetProperty(propertyName)?.GetValue(vehicle)
+        };
+    }
+
+    private string GetServiceNumber(int? vehicleRegistrationId)
+    {
+        return vehicleRegistrationId.HasValue
+            ? VehcleRegistrationIdGenerate(vehicleRegistrationId.Value)
+            : "Unknown";
+    }
+
+    private string VehcleRegistrationIdGenerate(int id)
+    {
+        return 'V' + id.ToString().PadLeft(5, '0');
+    }
+
+    private string GetDescription(int? vehicleTypeId)
+    {
+        if (vehicleTypeId == null) return "Unknown";
+        var vehicleType = vehicleTypes.FirstOrDefault(i => i.VehicleTypeId == vehicleTypeId);
+        return vehicleType?.Description ?? "Unknown";
+    }
+
+    // private string GetOwnerName(int? vehicleRegistrationId)
+    // {
+    //     if (vehicleRegistrationId == null)
+    //     {
+    //         Logger.LogWarning("vehicleRegistrationId is null.");
+    //         return "Unknown";
+    //     }
+
+    //     var owner = owners.FirstOrDefault(i =>i.VehicleRegistrationId==Model.VehicleRegistrationId);
+    //     if (owner == null)
+    //     {
+    //         Logger.LogWarning("No owner found with vehicleRegistrationId {VehicleRegistrationId}", vehicleRegistrationId);
+    //         return "Unknown";
+    //     }
+
+    //     Check which name is returned
+    //     Logger.LogInformation("Owner found: {OwnerId}, returning name: {FirstName}", owner.VehicleRegistrationId, owner.FristName);
+
+    //     return owner?.FristName ?? owner?.OrganizationName ?? owner?.GovernmentBodyOwnerName ?? "Unknown";
+    // }
+   
+
+    private string GetVehicleEngineNumber(int? registrationId)
+    {
+        if (registrationId == null) return "Unknown";
+        var registration = registrations.FirstOrDefault(i => i.VehicleRegistrationId == registrationId);
+        return registration?.EngineNumber ?? "Unknown";
+    }
+
+    private string GetVehicleChassisNumber(int? registrationId)
+    {
+        if (registrationId == null) return "Unknown";
+        var registration = registrations.FirstOrDefault(i => i.VehicleRegistrationId == registrationId);
+        return registration?.ChassisNumber ?? "Unknown";
+    }
+
+    private string GetPlateNumber(int? plateNumberIssuanceId)
+    {
+        if (plateNumberIssuanceId == null) return "Unknown";
+        var issuance = plateNumberIssuances.FirstOrDefault(i => i.PlateNumberIssuanceId == plateNumberIssuanceId);
+        return issuance?.FullPlateNumber ?? "Unknown";
+    }
+
+}

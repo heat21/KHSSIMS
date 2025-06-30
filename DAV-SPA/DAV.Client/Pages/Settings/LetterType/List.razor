@@ -1,0 +1,114 @@
+﻿@page "/Settings/LetterType"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.Settings
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Letter Types</PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>Letter Type</h5>
+	<a href="/Settings/LetterType/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+<br />
+
+<div class="search-box">
+	<select @bind="selectedSearchAttribute">
+		<option value="LetterTypeCode">Letter Type Code</option>
+		<option value="Description">Description</option>
+		<option value="LocalLanguageDescription">Local Language Description</option>
+		
+	</select>
+	<i class="fa fa-search"></i>
+	<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search Technician..." />
+</div>
+<br />
+<br />
+@if (apiItemResponse == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	
+		<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+			<PropertyColumn Property="@(c => c.LetterTypeCode)" Sortable="true" Title="Code" Class="main-info-col"/>
+			<PropertyColumn Property="@(c => c.Description)" Sortable="true" Title="Name" Class="main-info-col"/>
+			<PropertyColumn Property="@(c => c.LocalLanguageDescription)" Sortable="true" Title="Local Name" Class="main-info-col"/>
+				
+	
+			<TemplateColumn>
+				<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+@* 				<button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@
+			</TemplateColumn>
+		</QuickGrid>
+	
+	<Paginator State="@pagination" />
+}
+
+@code {
+	QuickGrid<LetterType> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	private string selectedSearchAttribute = "LetterTypeCode";
+	private List<LetterType>? apiItemResponse;
+
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	string nameFilter = string.Empty;
+
+	private IQueryable<LetterType>? FilteredItems =>
+			apiItemResponse?.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? true)
+			.AsQueryable();
+
+	protected override async Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		apiItemResponse = await Http.GetFromJsonAsync<List<LetterType>>(baseUrl + "Letter-Type/list");
+	}
+
+	void Edit(LetterType p)
+	{
+		NavManager.NavigateTo($"/Settings/LetterType/edit/{p.LetterTypeId}");
+	}
+
+	async Task Delete(LetterType p)
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.LetterTypeCode}?");
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"Letter-Type?id={p.LetterTypeId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			//await grid.RefreshDataAsync();
+			await InvokeAsync(StateHasChanged);
+			//NavManager.NavigateTo("/setting/accident-types/add");
+			//NavManager.NavigateTo("/setting/accident-types");
+		}
+	}
+
+
+	private object? GetPropertyValue(LetterType technician, string propertyName)
+    {
+		var property = typeof(LetterType).GetProperty(propertyName);
+        return property?.GetValue(technician);
+    }}

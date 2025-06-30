@@ -1,0 +1,257 @@
+﻿@page "/lms/applicant-registration/add-license/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Domain.Models.LMS.ApplicantRegistration
+@using global::Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model="Model" Method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>@localizer["License"] @localizer["Type"]</h5>
+    <hr />
+    <div class="row align-items-center">
+        <!-- Applicant Search -->
+        <div class="col-md-5">
+            <div class="form-group">
+                <label class="form-label">Search Applicant:</label>
+                <BlazoredTypeahead SearchMethod="SearchApplicant"
+                                   TValue="Applicant"
+                                   TItem="Applicant"
+                                   Value="selectedApplicant"
+                                   ValueChanged="SelectedApplicantChanged"
+                                   ValueExpression="@(() => selectedApplicant)"
+                                   placeholder="Search Applicant..."
+                                   class="form-control">
+                    <SelectedTemplate Context="appContext">
+                        @if (appContext != null)
+                        {
+                            <text>@($"A{appContext?.ApplicantId.ToString("D6")} {appContext?.FirstName} {appContext?.MiddleName} {appContext?.LastName}")</text>
+                        }
+                    </SelectedTemplate>
+                    <ResultTemplate Context="applicant">
+                        @($"A{applicant.ApplicantId.ToString("D6")} {applicant?.FirstName} {applicant?.MiddleName} {applicant?.LastName}")
+                    </ResultTemplate>
+                </BlazoredTypeahead>
+            </div>
+        </div>
+
+        <!-- License Type Select -->
+        <div class="col-md-5">
+            <div class="form-group">
+                <label class="form-label">@localizer["License"] @localizer["Type"]:</label>
+                <InputSelect @bind-Value="Model!.LicenseTypeId" class="form-select form-control">
+                    <option value="">@localizer["Select"] @localizer["Type"]</option>
+                    @foreach (var type in licenseTypes!)
+                    {
+                        <option value="@type!.LicenseTypeId">@type!.Name</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.LicenseTypeId)" />
+            </div>
+        </div>
+    </div>
+
+
+<br />
+    <div class="form-group">
+        <a href="/lms/applicant-registration/add-license/" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    public ApplicantAdditionalLicense? Model { get; set; }
+    List<Applicant>? applicants = new List<Applicant>();
+    List<LicenseType>? licenseTypes = new List<LicenseType>();
+    private ResultMessage? resultMessage;
+    private bool isRegistrationUnique = true;
+    private Applicant selectedApplicant;
+    private Applicant selectedApplicantUnique;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new ApplicantAdditionalLicense
+            {
+                ApplicantId = 0,
+                // Initialize other properties as needed
+            };
+        await LoadApplicant();
+    }
+
+    private async Task<IEnumerable<Applicant>> SearchApplicant(string searchText)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        int.TryParse(searchText, out int id);
+        var applicants = new List<Applicant>();
+        using (var response = await Http.GetAsync(baseUrl + $"applicant/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                applicants = (await response.Content.ReadFromJsonAsync<List<Applicant>>()) ?? new List<Applicant>();
+            }
+        }
+        return applicants;
+    }
+
+    private async Task SelectedApplicantChanged(Applicant result)
+    {
+        if (result != null)
+        {
+            selectedApplicant = result;
+            Model!.ApplicantId = selectedApplicant?.ApplicantId ?? 0;
+        }
+
+        if (Model.ApplicantId <= 0 || Model.LicenseTypeId <= 0)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = "Invalid Applicant ID or License Type. Please select valid options."
+                });
+            return;
+        }
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var apiUrl = $"{baseUrl}license/CheckUnique/{Model.ApplicantId}/{Model.LicenseTypeId}";
+
+            Console.WriteLine($"API URL: {apiUrl}");
+
+            var response = await Http.GetAsync(apiUrl);
+
+            // Handle BadRequest specifically
+            if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+            {
+                resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = resultMessage?.Message ?? "A bad request error occurred."
+                    });
+                return;
+            }
+
+            // Handle other successful statuses
+            if (response.IsSuccessStatusCode)
+            {
+                isRegistrationUnique = await response.Content.ReadFromJsonAsync<bool>();
+
+                if (!isRegistrationUnique)
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Danger,
+                            Title = "Error",
+                            Message = "Applicant already exists for this License Registration. Please choose a different one."
+                        });
+                    return;
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Success,
+                            Title = "Success",
+                            Message = "Applicant ID is unique. You may proceed."
+                        });
+                }
+            }
+            else
+            {
+                // Handle non-BadRequest error statuses
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = string.IsNullOrEmpty(errorMessage)
+                            ? "An unexpected error occurred while processing your request."
+                            : errorMessage
+                    });
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"HTTP Request Error: {ex.Message}");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Network Error",
+                    Message = "Unable to connect to the server. Please check your internet connection."
+                });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected Error: {ex.Message}");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "An unexpected error occurred. Please try again later."
+                });
+        }
+
+        if (result != null)
+        {
+            Model!.ApplicantId = selectedApplicant.ApplicantId;
+            Model!.LicenseTypeId = selectedApplicant.LicenseTypeId;
+        }
+    }
+
+
+    private async Task LoadApplicant()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using (var response = await Http.GetAsync(baseUrl + "license-type/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+            }
+        }
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "applicant-additional-license", Model);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = resultMessage?.Message ?? response.ReasonPhrase
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message
+                });
+            NavManager.NavigateTo("/lms/applicant-registration/add-license");
+        }
+    }
+}
+

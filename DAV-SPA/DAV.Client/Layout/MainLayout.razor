@@ -1,0 +1,33 @@
+﻿@using BlazorBootstrap
+@using Blazored.LocalStorage
+@using DAV.Client.Models.Auth
+@using DAV.Client.Shared
+@inject ILocalStorageService LocalStorage
+@inject IStringLocalizer<Resource> localizer
+
+@inherits LayoutComponentBase
+<div class="page">
+	<div class="sidebar">
+		<NavMenu />
+	</div>
+	<main>
+		<div class="top-row px-4" style="display: flex; flex-direction:row; justify-content: flex-end;">
+			 <CultureSelector />
+			 @* &nbsp; *@
+			<LoginLogoutButton />
+		</div>
+		<article class="content">
+			<div class="card content-card-outer px-3 py-3">
+				<div class="card content-card-inner px-3 py-3">
+					@Body 
+				</div>
+			</div>
+		</article>
+		<footer>
+			&copy; @DateTime.Now.Year @localizer["KSH Student Managment System"]
+		</footer>
+	</main>
+	<Toasts class="p-3" AutoHide="true" Delay="4000" Placement="ToastsPlacement.TopRight" ShowCloseButton="true"/>
+	<Preload LoadingText="Loading..." />
+</div>
+

@@ -1,0 +1,89 @@
+﻿@page "/VMS/VMSSetting/Minor/Add"
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.VMS.VMSSetting
+@using DAV.Client.Models.Common
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group">
+        <label class="form-label">Minor Code</label>
+        <InputText @bind-Value="Model!.MinorCode" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.MinorCode)" />
+    </div>
+    <hr />
+
+    <div class="form-group">
+        <label class="form-label">Description</label>
+        <InputText @bind-Value="Model!.Description" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.Description)" />
+    </div>
+    <hr />
+
+    <div class="form-group">
+        <label class="form-label">Local Language Description</label>
+        <InputText @bind-Value="Model!.LocalLanguageDescription" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.LocalLanguageDescription)" />
+    </div>
+    <hr />
+
+ @*    <div class="form-group">
+        <label class="form-label">Major ID</label>
+        <InputNumber @bind-Value="Model!.MajorId" class="form-control" placeholder="" />
+        <ValidationMessage For="@(() => Model.MajorId)" />
+    </div>
+    <hr /> *@
+
+    <div class="form-group">
+        <a href="/VMS/VMSSetting/Minor" class="btn btn-primary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public Minor? Model { get; set; }
+
+    private ResultMessage? resultMessage;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new Minor
+        {
+            
+        MinorCode=string.Empty
+        };
+    }
+
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "Minor", Model);
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+
+        resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        var msg = new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Operation Completed",
+                Message = resultMessage!.Message,
+            };
+        ToastService.Notify(msg);
+        NavManager.NavigateTo("/VMS/VMSSetting/Minor");
+    }
+}

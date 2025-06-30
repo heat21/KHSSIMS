@@ -1,0 +1,613 @@
+﻿@page "/GMS/InspectionInstitution_Registration/detail/{id}"
+@using BlazorBootstrap
+@using DAV.Client.Models.Settings
+@using DAV.Client.Pages.PaymentMgmt.PaymentOrder
+
+@using DAV.Client.Models.Common
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JS
+@using System.Net.Http
+@using Microsoft.AspNetCore.Components
+
+@using System.Net
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+@using DAV.Client.Models.LMS.Examination
+@using DAV.Client.Models.GMS
+
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@using System.Text.Json
+@inject IStringLocalizer<Resource> localizer
+
+
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+
+<h5>Garage Managment System</h5>
+
+
+<div class="container">
+
+	@* <h5>
+	Vehicle Detail<button class="btn btn-primary btn-back" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+	</h5> *@
+	<div style="display: flex; flex-direction:row; justify-content: space-between;">
+		
+		<div>
+			@* 			<button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button> &nbsp; &nbsp;
+			*@
+			<a href="/GMS/InspectionInstitution_Registration" class="btn btn-primary"><i class="fa fa-arrow-left"></i>Back</a>
+			<a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Quality Assurance Payment&paymentCategory=3&paymentSubCategory=402&paymentSubCategoryDesc=Garage Registration&registrationNumber=@Model?.InspectionInstitutionRegistrationId&serviceNumber=@Model?.InspectionInstitutionRegistrationId&sourceId=@Model?.InspectionInstitutionRegistrationId&subSourceId=@Model?.InspectionInstitutionRegistrationId&reference=@($"{Model?.InspectionInstitutionRegistrationId}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+			&nbsp;
+			@if (Model != null )
+			{
+				//<a href="/payment-mgmt/payment-order/add?paymentCategoryDesc=Vehicle Payment&paymentCategory=0&paymentSubCategory=300&paymentSubCategoryDesc=Vehicle Registration&registrationNumber=@Model?.RegistrationNumber&serviceNumber=@Model?.ServiceNumber&sourceId=@Model?.VehicleRegistrationId&subSourceId=@Model?.VehicleRegistrationId&reference=@($"{Model?.ServiceNumber}")&returnUrl=@($"{NavManager?.Uri}")" class="btn btn-primary" target="_blank"><i class="fa fa-money-bill"></i>Add Payment</a>
+				<a class="btn btn-primary" @onclick="ShowPayments"><i class="fa fa-history"></i>Payment History</a>
+			}
+		</div>
+	</div>
+	<hr />
+
+	@if (Model == null)
+	{
+		<p><em>Loading...</em></p>
+	}
+	else
+	{
+		<table class="table table-bordered table-striped table-hover table-responsive">
+			<tbody>
+				<tr>
+					<th>@localizer["InstitutionName"]</th>
+					<td>@Model.InspectionInstitutionName</td>
+					<th>@localizer["AreaofWork"]</th>
+					<td>@Model.AreaofWork</td>
+					<th>@localizer["LocalName"]</th>
+					<td>@Model.LocalLanguageInspectionInstitutionName</td>
+				</tr>
+				<tr>
+					<th>@localizer["ManPower"]</th>
+					<td>@Model.ManPower</td>
+					<th>@localizer["Material"] </th>
+					<td>@Model.Material</td>
+					<th>PO Box</th>
+					<td>@Model.POBox</td>
+				</tr>
+				<tr>
+					<th>@localizer["Website"]</th>
+					<td>@Model.Website</td>
+					<th>@localizer["Email"]:</th>
+					<td>@Model.EmailAddress</td>
+					<th>@localizer["PhoneNumber"]</th>
+					<td>@Model.PhoneNumber1</td>
+				</tr>
+				<tr>
+					<th>Secondary @localizer["PhoneNumber"]</th>
+					<td>@Model.SecondaryPhoneNumber</td>
+					<th>Fax</th>
+					<td>@Model.Fax</td>
+					<th>@localizer["BrandName"]</th>
+					<td>@Model.BrandName</td>
+				</tr>
+				<tr>
+					<th>@localizer["TinNo"]</th>
+					<td>@Model.TinNo</td>
+					<th>@localizer["Remark"]</th>
+					<td>@Model.Remark</td>
+				
+				</tr>
+			</tbody>
+		</table>
+	}
+	@* <tr>
+				<th>transfer to</th>
+				<td>@Model.TransferTo</td>
+				<th>Transfer Date</th>
+				<td>@Model.TransferedDate</td>
+				<th>Transfer Reason</th>
+				<td>@Model.TransferedReason</td>
+
+
+			</tr>
+
+			<br />
+			<br />
+			<br />
+			@if (Model.IsTransfered != true)
+			{
+				<tr>
+					<th>Return date</th>
+					<td>@Model.returnDate</td>
+
+
+
+				</tr>
+			}
+		</table>
+	} *@
+	<br />
+
+	<br />
+	<br />
+
+		<EditForm Model="@fileAttachmentDto" OnValidSubmit="@HandleValidSubmit">
+			<DataAnnotationsValidator />
+			<ValidationSummary />
+
+			<div class="row">
+				<div class="form-group col-md-3">
+					<label class="form-label">@localizer["DocumentType"]:</label>
+					<select class="form-control" @bind="fileAttachmentDto.AttachmentDocumentTypes">
+						@foreach (var docType in Enum.GetValues(typeof(GarageFileAttachmentDto.AttachmentDocumentType)).Cast<GarageFileAttachmentDto.AttachmentDocumentType>())
+						{
+						<option value="@docType">@localizer[$"Document_{docType}"]</option>
+						}
+					</select>
+				</div>
+				<div class="form-group col-md-3">
+					<InputText @bind-Value="fileAttachmentDto.FileName" placeholder="@localizer["FileName"]" hidden />
+					<br />
+					<label class="file-label">
+						<InputFile class="file-input" OnChange="@OnInputFileChange" />
+					</label>
+				</div>
+				<div class="form-group col-md-3">
+					<br />
+					<button type="submit" class="btn btn-primary">@localizer["Upload"]</button>
+				</div>
+			</div>
+			<hr />
+			<h5>Attachments</h5>
+			@if (FileAttachments != null && FileAttachments.Any())
+			{
+				<table class="table table-bordered table-striped table-hover table-responsive">
+					<thead>
+						<tr>
+							<th>@localizer["FileName"]</th>
+							<th>@localizer["FileSize"]</th>
+							<th>@localizer["DocumentType"]</th>
+							<th>@localizer["Action"]</th>
+						</tr>
+					</thead>
+					<tbody>
+						@foreach (var file in FileAttachments)
+						{
+							<tr>
+								<td>@file.FileName</td>
+							<td>@(file.FileSize > 0 ? $"{(file.FileSize / (1024.0 * 1024)):F2} MB" : "Unknown Size")</td>
+							<td>@file.AttachmentDocumentTypes.ToString()</td>
+								<td>
+									<button class="btn btn-primary" @onclick="() => DownloadFile(file.FilePath, file.FileName)"><i class="fa fa-cloud-download"></i>@localizer["Download"]</button>
+								<button class="btn btn-primary" @onclick="() => OpenFile(file.GarageFileAttachmentId)"><i class="fa fa-file"></i>@localizer["Open"]</button>
+									<button class="btn btn-danger" @onclick="() => DeleteFile(file.GarageFileAttachmentId)"><i class="fa fa-remove"></i>@localizer["Cancel"]</button>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
+			else
+			{
+				<p>No attachments found.</p>
+
+			}
+			<br />
+			<br />
+
+		</EditForm>
+	
+	<br />
+	<br />
+
+	<br />
+	<br />
+
+
+
+
+
+	<br />
+	<br />
+
+	<div class="container">
+
+		@if (!string.IsNullOrEmpty(selectedFileUrl))
+		{
+			<div id="file-viewer-container" class="file-viewer-container">
+				@if (IsImageFile(selectedFileName))
+				{
+					<img src="@selectedFileUrl" alt="File Preview" />
+				}
+				else if (IsPdfFile(selectedFileName))
+				{
+					<iframe src="@selectedFileUrl" width="100%" height="100%"></iframe>
+				}
+			</div>
+		}
+
+	</div>
+
+	<style>
+		.large-font-label {
+			font-size: 1.5rem; /* Adjust the size as per your needs */
+		}
+
+		.large-font-checkbox {
+			transform: scale(1.5); /* This will make the checkbox itself larger */
+			margin-left: 10px; /* Optional: adjust the spacing between the checkbox and label */
+		}
+
+		/* Customize checkbox appearance */
+		.large-font-checkbox {
+			width: 20px;
+			height: 20px;
+			border: 2px solid blue; /* Blue border */
+			border-radius: 4px;
+		}
+
+			/* Style the checkbox when it is focused */
+			.large-font-checkbox:focus {
+				outline: none; /* Remove default outline */
+				box-shadow: 0 0 3px 2px rgba(0, 0, 255, 0.5); /* Add a glowing blue outline */
+			}
+	</style>
+
+</div>
+<Offcanvas @ref="PaymentDetailOffCanvas" Title="Paymet Detail" Size="OffcanvasSize.Large">
+
+</Offcanvas>
+@code {
+
+	[Parameter]
+	public string id { get; set; }
+	[Parameter]
+	public string ServiceNumber { get; set; } = string.Empty;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	//private VehicleRegistration Model { get; set; }
+	private List<GarageFileAttachmentDto> FileAttachments { get; set; } = new List<GarageFileAttachmentDto>();
+	[SupplyParameterFromForm]
+	public GarageFileAttachmentDto fileAttachmentDto { get; set; } = new GarageFileAttachmentDto();
+	private string? selectedFileUrl;
+	private string? selectedFileName;
+	private Offcanvas PaymentDetailOffCanvas = default!;
+
+	private ResultMessage? resultMessage;
+	private List<Country>? countries = new List<Country>();
+	private List<Region>? regions = new List<Region>();
+	private List<Zone>? zones = new List<Zone>();
+	private List<Wereda>? weredas = new List<Wereda>();
+	public InspectionInstitutionRegistration Model { get; set; }
+	List<ExamPLace>? examPlaces = new List<ExamPLace>();
+	private string selectedForm = "transfer";
+	private bool IsSubmitted = false;
+
+	private bool showDecFields = false; // Set default to Declaration
+	private bool showAcFields = false;
+
+	private void ShowDecFields()
+	{
+		showDecFields = true;
+		showAcFields = false;
+	}
+
+	private void ShowAcFields()
+	{
+		showAcFields = true;
+		showDecFields = false;
+	}
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		// Model ??= new VehicleRegistration
+		// 	{
+		// 		ServiceNumber = string.Empty,
+		// 		DeclarationDate = DateTime.Today,
+		// 		ChassisNumber = string.Empty,
+		// 		EngineNumber = string.Empty,
+		// 		RegistrationNumber = string.Empty,
+		// 		ModifiedDate = DateTime.Now
+		// 	};
+
+
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			await LoadVehicleRegistrations();
+
+			// Load file attachments for the vehicle
+			await LoadFileAttachments();
+			//await Loadowners();
+			//await LoadIssuance();
+
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error loading data: {ex.Message}");
+			// Handle error loading data, e.g., show error message to the user
+		}
+	}
+
+
+
+
+
+
+
+
+	private async Task LoadVehicleRegistrations()
+
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+
+		var response = await Http.GetAsync(baseUrl + $"InspectionInstitution_Registration/{id}");
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+		var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<InspectionInstitutionRegistration>>();
+		Model = detailResponse?.Data;
+	}
+
+
+
+
+	private async Task LoadFileAttachments()
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.GetAsync(baseUrl + $"GarageFile-Attachment/list/{Model.InspectionInstitutionRegistrationId}");
+			response.EnsureSuccessStatusCode(); // Throw on error response
+			FileAttachments = await response.Content.ReadFromJsonAsync<List<GarageFileAttachmentDto>>();
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error loading file attachments: {ex.Message}");
+			// Handle error loading file attachments, e.g., show error message to the user
+		}
+	}
+
+	// private async Task Loadowners()
+	// {
+	// 	var baseUrl = Configuration["BaseApiUrl"];
+	// 	var response = await Http.GetAsync(baseUrl + "Owner/list");
+	// 	if (response.IsSuccessStatusCode)
+	// 	{
+	// 		owners = await response.Content.ReadFromJsonAsync<List<Owner>>();
+	// 	}
+	// }
+	// private async Task LoadIssuance()
+	// {
+	// 	var baseUrl = Configuration["BaseApiUrl"];
+	// 	var response = await Http.GetAsync(baseUrl + "PlateNumber-Issuance/list");
+	// 	if (response.IsSuccessStatusCode)
+	// 	{
+	// 		issuances = await response.Content.ReadFromJsonAsync<List<PlateNumberIssuance>>();
+	// 	}
+	// }
+
+
+	private void Back()
+	{
+		NavManager.NavigateTo("/VMS/InspectionTechnician_Registration");
+	}
+
+	// private void Back()
+	// {
+	// 	NavManager.NavigateTo("/VMS/vehicle-Registration");
+	// }
+
+
+	private async Task HandleValidSubmit()
+	{
+		try
+		{
+			if (fileAttachmentDto == null || fileAttachmentDto.File == null)
+			{
+				Console.WriteLine("No file selected.");
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Warning,
+						Title = "Warning",
+						Message = "Please select a file to upload.",
+					});
+				return;
+			}
+
+			if (FileAttachments.Any(f => f.FileName == fileAttachmentDto.FileName))
+			{
+				Console.WriteLine("File already exists in the list. Please choose a different file.");
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Warning,
+						Title = "Warning",
+						Message = "File already exists. Please choose a different file.",
+					});
+				return;
+			}
+
+			var baseUrl = Configuration["BaseApiUrl"];
+			var content = new MultipartFormDataContent();
+			content.Add(new StreamContent(fileAttachmentDto.File.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024)), "file", fileAttachmentDto.FileName);
+			content.Add(new StringContent(Model.InspectionInstitutionRegistrationId.ToString()), "InspectionInstitutionRegistrationId");
+			content.Add(new StringContent(((int)fileAttachmentDto.AttachmentDocumentTypes).ToString()), "AttachmentDocumentTypes");
+
+			var response = await Http.PostAsync(baseUrl + "GarageFile-Attachment", content);
+			response.EnsureSuccessStatusCode(); // Throw on error response
+			Console.WriteLine($"File uploaded successfully");
+
+			// Clear the form after successful upload
+			fileAttachmentDto = new GarageFileAttachmentDto();
+
+			var result = await response.Content.ReadFromJsonAsync<dynamic>();
+			await LoadFileAttachments(); // Reload file attachments after successful upload
+
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Success",
+					Message = "File uploaded successfully.",
+				});
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Exception during file upload: {ex.Message}");
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = $"Exception during file upload: {ex.Message}",
+				});
+		}
+	}
+
+
+	private async Task DownloadFile(string filePath, string fileName)
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var downloadUrl = $"{baseUrl}GarageFile-Attachment/download?filePath={Uri.EscapeDataString(filePath)}";
+		var response = await Http.GetAsync(downloadUrl);
+		response.EnsureSuccessStatusCode();
+		var content = await response.Content.ReadAsByteArrayAsync();
+		await JS.InvokeVoidAsync("downloadFileFromBytes", fileName, content);
+	}
+
+	private async Task OpenFile(int garageFileAttachmentId)
+	{
+		var baseUrl = Configuration["BaseApiUrl"]; // Get base URL from configuration
+		var fileUrl = $"{baseUrl}GarageFile-Attachment/open/{garageFileAttachmentId}"; // Construct the file URL
+
+	
+		await JS.InvokeVoidAsync("open", fileUrl, "_blank");
+	}
+
+
+	// Update button click handler
+
+	// Function to determine if upload button should be disabled
+
+
+	private bool IsImageFile(string fileName)
+	{
+		string[] imageExtensions = { ".jpg", ".jpeg", ".png", ".gif" };
+		return imageExtensions.Any(ext => fileName.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private bool IsPdfFile(string fileName)
+	{
+		return fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+	}
+
+	private async Task DeleteFile(int FileAttachmentId)
+	{
+		try
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			var response = await Http.DeleteAsync($"{baseUrl}GarageFile-Attachment/{FileAttachmentId}");
+
+			if (!response.IsSuccessStatusCode)
+			{
+				Console.WriteLine($"Failed to delete file: {response.StatusCode}");
+				// Handle specific error cases, e.g., 404 Not Found
+				if (response.StatusCode == HttpStatusCode.NotFound)
+				{
+					Console.WriteLine($"File with ID {FileAttachmentId} not found.");
+				}
+				else
+				{
+					// Handle other HTTP error codes
+				}
+			}
+			else
+			{
+				Console.WriteLine($"File with ID {FileAttachmentId} deleted successfully");
+				// Reload file attachments after successful deletion
+				await LoadFileAttachments();
+
+				// Refresh the component immediately
+				StateHasChanged();
+			}
+		}
+		catch (Exception ex)
+		{
+			Console.WriteLine($"Error deleting file: {ex.Message}");
+			// Handle general exceptions, e.g., network issues, server errors
+		}
+	}
+
+
+
+	private async void OnInputFileChange(InputFileChangeEventArgs e)
+	{
+
+		var file = e.File;
+		// Check if file size exceeds the limit (50 MB in this case)
+		// Optional: Validate file size
+		if (file.Size > 1024 * 1024 * 1024) // 1 GB
+		{
+			Console.WriteLine("File size exceeds the 1GB limit.");
+			return;
+		}
+
+		// Read file into a byte array
+		var buffer = new byte[file.Size];
+		using var stream = file.OpenReadStream(maxAllowedSize: 1024 * 1024 * 1024); // Limit to 1GB
+		await stream.ReadAsync(buffer);
+
+		fileAttachmentDto.File = file;
+		fileAttachmentDto.FileName = file.Name;
+		fileAttachmentDto.ContentType = file.ContentType;
+		fileAttachmentDto.FileSize = file.Size;
+	}
+	private async Task ShowPayments()
+	{
+		var parameters = new Dictionary<string, object>();
+		parameters.Add("PaymentCategory", PaymentCategory.QualityAssurance);
+		parameters.Add("SourceId", id);
+		await PaymentDetailOffCanvas.ShowAsync<PaymentListBySourceComponent>(title: "Quality Assurance Payment History", parameters: parameters);
+	}
+	// private async Task printSelectedDoc()
+	// {
+	// 	await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+	// }
+	public class GarageFileAttachmentDto
+	{
+		public int GarageFileAttachmentId { get; set; } = 0;
+		public AttachmentDocumentType AttachmentDocumentTypes { get; set; }
+		public string FilePath { get; set; } = string.Empty;
+		public string FileName { get; set; } = string.Empty;
+		public long FileSize { get; set; }
+		public double FileSizeKB { get; set; } // File size in KB
+		public string ContentType { get; set; } = string.Empty;
+		public IBrowserFile File { get; set; }
+
+
+
+
+
+		public enum AttachmentDocumentType
+		{
+			ManPowerDocument,
+			AreaOfWorkDocument,
+			MaterialDocument,
+			OtherDocumentDocument
+		}
+	}
+}
+

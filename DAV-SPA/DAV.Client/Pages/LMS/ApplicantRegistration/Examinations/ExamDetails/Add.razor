@@ -1,0 +1,96 @@
+﻿ @page "/lms/applicant-registration/examinations/exam-details/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.Examination
+@using global::Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+
+<EditForm Model=Model method="post" OnValidSubmit="Submit">
+	<AntiforgeryToken />
+	<DataAnnotationsValidator />
+	<ValidationSummary />
+	<h5 class="text-center">Exam Details</h5><hr />
+	<div class="row">
+		<div class="col-md-6">
+			<div class="form-group">
+				<label class="form-label">
+					Correct Answer:
+				</label>
+				<InputNumber @bind-Value="Model!.CorrectAnswer" class="form-control" placeholder="" />
+				@* <small class="form-text text-muted">Enter a proper type.</small> *@
+			</div>
+			<br />
+			<div class="form-group">
+				<label class="form-label">
+					Exam:
+				</label>
+				<InputNumber @bind-Value="Model!.UserAnswer" class="form-control" placeholder="" />
+				@* <small class="form-text text-muted">Enter a proper type.</small> *@
+			</div>
+			<br/>
+			<div class="form-group">
+				<label class="form-label">
+					User Answer:
+				</label>
+				<InputNumber @bind-Value="Model!.UserAnswer" class="form-control" placeholder="." />
+				@* <small class="form-text text-muted">Enter a proper type.</small> *@
+			</div>
+		</div>
+		<div class="col-md-6">	</div>
+	</div>
+	<br />
+	<div class="form-group">
+		<a href="/lsm/applicant-registration/examinations/exam-details" type="button" class="btn btn-primary"> <i class="fa fa-cancel"></i> Cancel</a>
+		<button type="submit" class="btn btn-primary"><i class="fa fa-check"></i> Save</button>
+	</div>
+</EditForm>
+
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[SupplyParameterFromForm]
+	public ExamDetail? Model { get; set; }
+
+	private ResultMessage? resultMessage;
+
+	protected override void OnInitialized()
+	{
+		Model ??= new ExamDetail
+			{
+				CorrectAnswer = 0,
+
+			};
+	}
+	private async void Submit()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		using var response = await Http.PostAsJsonAsync(baseUrl + "Exam-Detail", Model);
+		if (!response.IsSuccessStatusCode)
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Title = "Error",
+					Message = response.ReasonPhrase,
+				});
+		}
+
+		else
+		{
+			resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			var msg = new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					//HelpText = $"{DateTime.Now}",
+					Message = resultMessage!.Message,
+				};
+			ToastService.Notify(msg);
+		}
+		NavManager.NavigateTo("/lms/applicant-registration/examinations/exam-details");
+	}
+}

@@ -1,0 +1,20 @@
+﻿@attribute [AllowAnonymous]
+
+@using BlazorBootstrap
+@using Blazored.LocalStorage
+@using DAV.Client.Models.Auth
+@inject IStringLocalizer<Resource> localizer
+
+@inherits LayoutComponentBase
+<div class="page">
+	<main>
+		<article class="content">
+			<div class="card px-3 py-5 login-container">
+			@Body
+			</div>
+		</article>
+
+	</main>
+	<Toasts class="p-3" AutoHide="true" Delay="4000" Placement="ToastsPlacement.TopRight" ShowCloseButton="true" />
+	<Preload LoadingText="Loading..." />
+</div>

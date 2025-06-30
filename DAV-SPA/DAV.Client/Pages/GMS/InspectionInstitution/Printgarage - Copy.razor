@@ -1,0 +1,275 @@
+﻿@page "/GMS/PrintofGaragererer1/{id}"
+
+@using BlazorBootstrap
+@using System.Text.Json
+@using global::Models.VMS
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.GMS
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
+
+<div class="button-group" style="position: absolute; top: 20px; right: 20px;">
+    <button class="btn btn-primary" @onclick="Back"><i class="fa fa-arrow-left"></i> Back</button>
+    <button class="btn btn-primary no-print" @onclick="printSelectedDoc"><i class="fa fa-print"></i> Print</button>
+</div>
+<br />
+<br />
+<page id="printableDiv">
+    @if (Model == null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+       @*  if (selectedHeader != null)
+        {
+            <table width="100%" style="text-align:center;margin:15px">
+                <thead>
+                    <tr style="font-size:large">
+                        <th width="40%">@selectedHeader.LocalLanguageTitle</th>
+                        <th width="20%">  <img src="/Images/logo.jpeg" alt="Logo" width="50" height="50"></th>
+                        <th width="40%">@selectedHeader.Title</th>
+                    </tr>
+                </thead>
+            </table>
+        } *@
+         <br />
+        <br />
+        <h6 style="margin-left: 200px; font-weight: bold;">ኣብ ቤት ፅሕፈት ምምሕዳር መጓዓዝያ ከተማ መቐለ ከይዲ ስራሕ ብቕዓት
+
+        </h6>
+        
+        <h6 style="margin-left: 300px;font-weight: bold">ምርግጋፅ ኣሽከርከርትን ተሽከርከርትን
+
+        </h6>
+
+
+        <div style="text-align: right;font-size: 15px;margin-right: 100px">
+            <span>ቁፅሪ</span>
+            <span style="text-decoration: underline; padding-right: 20px;">_______________</span>
+            <br />
+            <span>ዕለት</span>
+            <span style="text-decoration: underline;">
+                _________________
+            </span> <!-- Displaying Ethiopian date -->
+        </div>
+        <br />
+
+
+        <h6 style="margin-left: 200px; font-weight: bold;">
+            ናይ ተሽከርካሪ ኣካል ለውጢና ሞዲፊክ ስርሕ/ፅገና/ጋርዥ ኣገልግሎት ዝህብ
+           
+           
+        </h6>
+        <h6 style="margin-left: 300px;font-weight: bold">ብቕዓት መረጋገፂ ምስክር ወረቀት
+        </h6>
+
+
+
+
+        <div style="margin-top: 20px;margin-left: 30px;font-size: 15px;">
+            <p>1. ሽም ውልቀ ሰብ/ትካል/ማሕበር: - @Model.LocalLanguageInspectionInstitutionName</p>
+            <p>
+            <p>
+                2. ናይ ትካል ኣድራሻ ክልል: -
+                    @(
+                        regions?.FirstOrDefault(vm => vm.RegionId == Model.RegionId)?.LocalLanguageDescription ?? "N/A"
+                        )
+                &nbsp;&nbsp; <!-- Adds small space -->
+                ዞባ: -
+                    @(
+                        zones?.FirstOrDefault(vm => vm.ZoneId == Model.ZoneId)?.LocalLanguageDescription ?? "N/A"
+                        )
+                &nbsp;&nbsp; <!-- Adds small space -->
+                ክ/ከተማ: _
+                    @(
+                        weredas?.FirstOrDefault(vm => vm.ZoneId == Model.ZoneId)?.LocalLanguageDescription ?? "N/A"
+                        )
+                &nbsp;&nbsp; <!-- Adds small space -->
+                ቀበሌ፦
+                    @Model.KebeleName
+            </p>
+
+                <br />
+                ስልኪ ቁፅሪ: - @Model.PhoneNumber1
+            </p>
+            <p>
+                3. ዜግነት: - @(
+            country?.FirstOrDefault(vm => vm.CountryId == Model.CountryId)?.CountryLocalLanguageDescription ?? "N/A"
+            )ዊ
+            </p>
+            <p>4. ዝተፈቐደሉ ደረጃ ዓይነት ብቕዓት: - @Model.GarageType</p>
+            <p>
+                5. ፍቓድ ዘገልግለሉ ዕለት: -
+                @XAPI.EthiopicDateTime.GetEthiopicDate(Model.InspectionDate.Day, Model.InspectionDate.Month, Model.InspectionDate.Year) ዓ/ም 
+              
+            </p>
+
+            <p>
+                6. እዚ ስራሕ ፍቓድ ብምርግጋፅ ብቕ/ኣሽ/ተሽ/ብኣዋጅ ቁፅሪ
+                1274/2014 መሰረት ተዋሂቡ
+            </p>
+        </div>
+        <br />
+        <div style="margin-top: 30px;font-size: 15px;">
+
+
+            <p style="text-align: center; font-weight: bold;">
+                <u>መተሓባበሪ ከይዲ ስራሕ</u>
+            </p>
+
+          <div style="display: flex; justify-content: space-between; margin-left: 30px; font-size: 15px;">
+    <p style="margin-right: 10px;">ሽም _____________________________</p>
+    <p style="margin-right: 10px;">ፊርማ ________________</p>
+     <p style ="margin-right: 150px;">
+                    ዝተውሃበሉ ዕለት
+        @XAPI.EthiopicDateTime.GetEthiopicDate(Model.InspectionDate.Day, Model.InspectionDate.Month, Model.InspectionDate.Year)
+    </p>
+</div>
+
+            
+        </div>
+        <br />
+        <div style="margin-top: 30px; font-size: 15px; border-left: 1px solid #000; border-right: 1px solid #000;">
+            <!-- Top Row -->
+            <div style="border-top: 1px solid #000; margin-bottom: 10px;"></div>
+
+            <div style="display: flex; justify-content: space-around;">
+                <div style="border-right: 1px solid #000; padding-right: 9px; padding-left: 1px; margin-right: 10px;">
+                    <p style="text-align: center;">ሕድሳት</p>
+                    <p>ዝተሓደሰሉ ዕለት _____________________</p>
+                    <p>ዘገልግለሉ</p>
+                    <p>ካብ___________ክሳብ________</p>
+                    <p>ሽም ሓላፊ_____________________</p>
+                    <p>ፊርማ_____________________</p>
+                </div>
+                <div style="border-right: 1px solid #000; padding-right: 10px; margin-right: 10px;">
+                     <p style="text-align: center;">ሕድሳት</p>
+                    <p>ዝተሓደሰሉ ዕለት _____________________</p>
+                    <p>ዘገልግለሉ</p>
+                    <p>ካብ___________ክሳብ________</p>
+                    <p>ሽም ሓላፊ_____________________</p>
+                    <p>ፊርማ_____________________</p>
+                </div>
+                <div style= "padding-right: 10px; margin-right: 10px;">
+                     <p style="text-align: center;">ሕድሳት</p>
+                    <p>ዝተሓደሰሉ ዕለት _____________________</p>
+                    <p>ዘገልግለሉ</p>
+                    <p>ካብ___________ክሳብ________</p>
+                    <p>ሽም ሓላፊ_____________________</p>
+                    <p>ፊርማ_____________________</p>
+                </div>
+            </div>
+
+            <!-- Bottom Row -->
+            <div style="border-bottom: 1px solid #000; margin-top: 10px;"></div>
+        </div>
+
+        <div style="margin-top: 30px;font-size: 15px;">
+            <p>መተሓሳሰቢ</p>
+            <ol>
+                <li> ፍቃድ ስራሕ በብዓመቱ ክሕደስ ኣለዎ</li>
+                <li> ፍቃድ ስራህ ኣብ ስራሕ ቦታ ክስቀል ኣለዎ</li>
+            </ol>
+        </div>
+    }
+</page>
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+    private InspectionInstitutionRegistration Model { get; set; }
+    private LetterHeader selectedHeader; // Store selected letter header
+    private List<Country>? country = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"InspectionInstitution_Registration/{id}");
+        response.EnsureSuccessStatusCode(); // Throw on error response
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<InspectionInstitutionRegistration>>();
+        Model = detailResponse?.Data;
+
+        await LoadCountries();
+        await LoadRegions();
+        await LoadZones();
+        await LoadWeredas();
+
+        await GetLetterHeader();
+    }
+
+    private async Task LoadCountries()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + "Country/list");
+        if (response.IsSuccessStatusCode)
+        {
+            country = await response.Content.ReadFromJsonAsync<List<Country>>();
+        }
+    }
+
+    private async Task LoadRegions()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Region/list");
+        if (response.IsSuccessStatusCode)
+        {
+            regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+        }
+    }
+
+    private async Task LoadZones()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Zone/list");
+        if (response.IsSuccessStatusCode)
+        {
+            zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+        }
+    }
+
+    private async Task LoadWeredas()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Wereda/list");
+        if (response.IsSuccessStatusCode)
+        {
+            weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+        }
+    }
+
+    private async Task GetLetterHeader()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}Letter-Header/default");
+            response.EnsureSuccessStatusCode();
+
+            var detailResponse = await response.Content.ReadFromJsonAsync<LetterHeader>();
+            selectedHeader = detailResponse;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading letter header: {ex.Message}");
+        }
+    }
+
+    private async Task printSelectedDoc()
+    {
+        await JSRuntime.InvokeVoidAsync("printSelectedDoc", "printableDiv");
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/GMS/InspectionInstitution_Registration");
+    }
+}

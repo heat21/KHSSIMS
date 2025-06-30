@@ -1,0 +1,71 @@
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@using global::Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Registration No :</div>
+	<div class="col-7 col-md-8">@Inspection?.VehicleRegistrationId</div>
+</div>
+@* <div class="row">
+	<div class="col-5 col-md-4 text-end">Return Date :</div>
+	<div class="col-7 col-md-8">@Inspection?.returnDate</div>
+</div> *@
+
+	
+	<br />
+	<br />
+	
+
+	
+		
+		<text>&nbsp;&nbsp;</text>
+		<AuthorizeView Roles="@VehicleManagementRoles.PriceEstimation">
+ 		<Button Color="ButtonColor.Primary" @onclick="PrintTransfer"> <i class="fa fa-print"></i> Print Customs authority</Button>
+		</AuthorizeView>
+	
+	
+
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] public VehiclePriceEstimation Inspection { get; set; } = default!;
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	protected override async Task OnParametersSetAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private void PrintTransfer()
+	{
+		NavManager.NavigateTo($"/VMS/Price-estimation/print21/{Inspection.VehicleRegistrationId}");
+
+	}
+	
+	
+}
+	

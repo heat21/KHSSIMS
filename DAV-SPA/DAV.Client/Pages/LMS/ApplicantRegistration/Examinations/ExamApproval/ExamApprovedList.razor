@@ -1,0 +1,166 @@
+﻿@page "/lms/applicant-registration/examinations/exam-approved"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS.Examination
+@using Microsoft.AspNetCore.Components.QuickGrid
+@inject ILogger<ExamApprovedList> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IStringLocalizer<App> localizer
+
+<PageTitle>@localizer["Exam Approved List"]</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">@localizer["Exam Approvals"]</h5>
+    <div class="d-flex gap-2">
+        <input type="text"
+               class="form-control form-control-sm"
+               placeholder="@localizer["Search..."]"
+               @bind="nameFilter"
+               @bind:event="oninput" />
+    </div>
+</div>
+
+@if (apiItemResponse == null)
+{
+    <div class="d-flex justify-content-center">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">@localizer["Loading..."]</span>
+        </div>
+    </div>
+}
+else if (!apiItemResponse.Any())
+{
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>@localizer["No exams pending approval"]
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <QuickGrid Items="FilteredItems" TGridItem="Exam" Pagination="@pagination"
+                       Class="table table-hover mb-0">
+                @if (FilteredItems.Any())
+                {
+                    <PropertyColumn Property="@(c => ApplicantIdGenerate(c.ApplicantId))"
+                                    Title="@localizer["Registration Number"]" />
+                    <PropertyColumn Property="@(c => c.FullNames)"
+                                    Title="@localizer["Full Name"]" />
+                    <PropertyColumn Property="@(c => c.ExamDate)"
+                                    Title="@localizer["Date"]" Format="yyyy-MM-dd" />
+                    <PropertyColumn Property="@(c => c.ExamStatus)"
+                                    Title="@localizer["Status"]" />
+                    <TemplateColumn>
+                        <button @onclick="@(() => ApproveExam(context))"
+                                title="Detail"
+                                class="btn btn-link">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                    </TemplateColumn>
+                }
+            </QuickGrid>
+        </div>
+        @if (apiItemResponse.Any())
+        {
+            <div class="card-footer bg-transparent">
+                <Paginator State="@pagination" />
+            </div>
+        }
+    </div>
+    <Offcanvas @ref="DetailOffCanvas"
+               Title="Actions"
+               OnHidden="OnDetailHidden"
+               Size="OffcanvasSize.Regular" />
+}
+
+@code {
+    private List<Exam>? apiItemResponse;
+    private PaginationState pagination = new() { ItemsPerPage = 10 };
+    private string nameFilter = string.Empty;
+    private Offcanvas DetailOffCanvas = default!;
+    private Exam? currentInspection;
+
+    private IQueryable<Exam> FilteredItems => apiItemResponse?
+        .Where(x => string.IsNullOrEmpty(nameFilter) ||
+               x.FullNames?.Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) == true ||
+               ApplicantIdGenerate(x.ApplicantId).Contains(nameFilter))
+        .AsQueryable() ?? Enumerable.Empty<Exam>().AsQueryable();
+
+    protected override async Task OnInitializedAsync() => await LoadData();
+
+    private async Task LoadData()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}exam/approved-list");
+
+            if (response.IsSuccessStatusCode)
+            {
+                apiItemResponse = await response.Content.ReadFromJsonAsync<List<Exam>>();
+                pagination = new PaginationState { ItemsPerPage = 10 };
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = localizer["Error"],
+                        Message = localizer["Failed to load exams: {0}", response.ReasonPhrase]
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = localizer["Error"],
+                    Message = localizer["Failed to load exams: {0}", ex.Message]
+                });
+        }
+        finally
+        {
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task HandleApproved()
+    {
+        await LoadData();
+        nameFilter = string.Empty;
+        if (DetailOffCanvas != null)
+        {
+            await DetailOffCanvas.HideAsync();
+        }
+        StateHasChanged();
+    }
+    private void OnDetailHidden()
+    {
+        // Optional: Reset currentInspection or handle the event when the offcanvas is hidden.
+        currentInspection = null;
+    }
+
+    private async Task ApproveExam(Exam inspection)
+    {
+        if (inspection == null) return;
+
+        var parameters = new Dictionary<string, object>
+        {
+            { "Aproval", inspection },
+            { "OnApproved", EventCallback.Factory.Create(this, HandleApproved) }
+        };
+
+        if (DetailOffCanvas != null)
+        {
+            await DetailOffCanvas.ShowAsync<ExamApprovalQuickView>(
+                title: "Exam Approval",
+                parameters: parameters);
+        }
+    }
+
+    private string ApplicantIdGenerate(int id) => $"A{id.ToString().PadLeft(6, '0')}";
+}

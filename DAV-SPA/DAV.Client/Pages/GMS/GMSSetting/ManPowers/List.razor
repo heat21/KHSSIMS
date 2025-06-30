@@ -1,0 +1,172 @@
+﻿@page "/GMS/GMSetting/man-Power/"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using DAV.Client.Models.GMS
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@using System.ComponentModel.DataAnnotations
+@inject ILogger<Add> Logger
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.VMS
+@using global::Models.VMS
+
+<PageTitle>Man Power</PageTitle>
+
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+    <h5>Man Power</h5>
+    <a href="/GMS/GMSetting/man-Power/add" class="btn btn-primary">
+        <i class="fa fa-add"></i> Add
+    </a>
+</div>
+
+<div class="search-box">
+    <select @bind="selectedSearchAttribute">
+        <option value="WorkPositionName">Work Position Name</option>
+        <option value="RolNumber">Phone Number</option>
+        <option value="MainWorkRole">Main Work Role</option>
+        <option value="Quantity">Quantity</option>
+        
+    </select>
+    <i class="fa fa-search"></i>
+    <input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+</div>
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => c.RolNumber)" Sortable="true" Title="Roll Number" Class="col3 main-info-col" />
+@*         <PropertyColumn Property="@(c => GetInstitutionName(c.InspectionInstitutionRegistrationId))" Sortable="true" Title="Institution" Class="col5 main-info-col" />
+        <PropertyColumn Property="@(c => GetWeredaName(c.WeredaId))" Sortable="true" Title="Wereda" Class="col7 main-info-col" />
+    *@ 
+    <PropertyColumn Property="@(c => c.Quantity)" Sortable="true" Title="Quantity " Class="col8 main-info-col" />
+        <PropertyColumn Property="@(c => c.WorkPositionName)" Sortable="true" Title="Work Position Name " Class="col8 main-info-col" />
+        <PropertyColumn Property="@(c => c.MainWorkRole)" Sortable="true" Title="Main Work Role " Class="col8 main-info-col" />
+        <TemplateColumn>
+            <button @onclick="@(() => Edit(context))" class="btn btn-link">
+                <i class="fa fa-edit"></i>
+            </button>
+            <button @onclick="@(() => Detail(context))" class="btn btn-link">
+                <i class="fa fa-info"></i>
+            </button>
+            <button @onclick="@(() => Delete(context))" class="btn btn-link">
+                <i class="fa fa-trash"></i>
+            </button>
+        </TemplateColumn>
+    </QuickGrid>
+}
+
+@code {
+    private QuickGrid<ManPower> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private List<InspectionInstitutionRegistration> Institutions = new();
+   
+    private List<ManPower>? apiItemResponse;
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+    private string nameFilter = string.Empty;
+    private string selectedSearchAttribute = "RolNumber"; // Default selected attribute
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadInstitutions();
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<ManPower>>(baseUrl + "Man_Power/list");
+
+       
+        
+    }
+
+    private async Task LoadInstitutions()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync($"{baseUrl}InspectionInstitution_Registration/list");
+        if (response.IsSuccessStatusCode)
+        {
+            Institutions = await response.Content.ReadFromJsonAsync<List<InspectionInstitutionRegistration>>() ?? new List<InspectionInstitutionRegistration>();
+        }
+    }
+
+    
+
+    
+
+    
+    private IQueryable<ManPower>? FilteredItems =>
+        apiItemResponse?.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? true)
+        .AsQueryable();
+
+    private void Edit(ManPower p)
+    {
+        NavManager.NavigateTo($"/GMS/GMSetting/Man-Power/edit/{p.ManPowerId}");
+    }
+
+    private void Detail(ManPower p)
+    {
+        NavManager.NavigateTo($"/GMS/GMSetting/Man-Power/detail/{p.ManPowerId}");
+    }
+
+    private async Task Delete(ManPower p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.RolNumber}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var response = await Http.DeleteAsync($"{baseUrl}Man_Power?id={p.ManPowerId}");
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase,
+                    });
+            }
+            else
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage?.Message ?? "Deletion successful",
+                    });
+                apiItemResponse?.Remove(p);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private object? GetPropertyValue(ManPower technician, string propertyName)
+    {
+        return propertyName switch
+        {
+           
+            _ => typeof(ManPower).GetProperty(propertyName)?.GetValue(technician)
+        };
+    }
+
+    // private string GetInstitutionName(int institutionId)
+    // {
+    //     var institution = Institutions.FirstOrDefault(i => i.InspectionInstitutionRegistrationId == institutionId);
+    //     return institution?.InspectionInstitutionName ?? "Unknown";
+    // }
+
+    // private string GetWeredaName(int weredaId)
+    // {
+    //     var wereda = weredas.FirstOrDefault(c => c.WeredaId == weredaId);
+    //     return wereda?.Description ?? "Unknown";
+    // }
+
+    // private string GetKebeleName(int kebeleId)
+    // {
+    //     var kebele = kebeles.FirstOrDefault(r => r.KebeleId == kebeleId);
+    //     return kebele?.Description ?? "Unknown";
+    // }
+}

@@ -1,0 +1,355 @@
+﻿@page "/lms/reports/LicenseReport/payment-license-report"
+@using DAV.Application.Dtos.LMS.ReportDtos
+@using DAV.Application.Dtos.ReportDtos.VehicleReports.VehicleGeneralReport
+@using DAV.Client.Models.LMS.DrivingLicese
+@using DAV.Client.Models.LMS.Report.LicenseReport
+@using DAV.Client.Models.Common
+@using DAV.Domain.Models.LMS.DrivingLicense
+@using Microsoft.Extensions.Configuration
+@using BlazorBootstrap
+@using DAV.Client.Models.Auth
+@using DAV.Client.Models.PaymentMgmt
+@using DAV.Client.Models.Settings
+@using global::Models.VMS
+@using Models.VMS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject IJSRuntime JsRuntime
+
+<PageTitle>License Report</PageTitle>
+
+<link href="css/Print.Razor.css" rel="stylesheet" />
+
+<div class="container">
+    <h5>@localizer["License"]@localizer["Payment"] @localizer["Report"]</h5>
+</div>
+
+<EditForm Model="Model" Method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+
+    <div class="row">
+        <!-- From Date -->
+        <div class="form-group col-md-4">
+            <label>@localizer["From"] @localizer["Date"]:</label>
+            <div class="d-flex">
+                <InputNumber @bind-Value="Model.FromDay" class="form-control me-2" placeholder="Day" style="width: 33%;" />
+                <InputNumber @bind-Value="Model.FromMonth" class="form-control me-2" placeholder="Month" style="width: 33%;" />
+                <InputNumber @bind-Value="Model.FromYear" class="form-control" placeholder="Year" style="width: 33%;" />
+            </div>
+        </div>
+
+        <!-- Upto Date -->
+        <div class="form-group col-md-4">
+            <label>@localizer["Upto"] @localizer["Date"]:</label>
+            <div class="d-flex">
+                <InputNumber @bind-Value="Model.UpDay" class="form-control me-2" placeholder="Day" style="width: 33%;" />
+                <InputNumber @bind-Value="Model.UpMonth" class="form-control me-2" placeholder="Month" style="width: 33%;" />
+                <InputNumber @bind-Value="Model.UpYear" class="form-control" placeholder="Year" style="width: 33%;" />
+            </div>
+        </div>
+
+        <!-- License Type -->
+        <div class="form-group col-md-4">
+            <label>@localizer["License"] @localizer["Type"]:</label>
+            <select @bind="Model.LicenseTypeId" class="form-select">
+                <option value="">Select Type</option>
+                @foreach (var type in licenseTypes)
+                {
+                    <option value="@type.LicenseTypeId">@type.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="row">
+        <!-- Registration Type -->
+        <div class="form-group col-md-4">
+            <label>@localizer["Gender"]:</label>
+            <select @bind="Model.Gender" class="form-control">
+                <option value="">@localizer["Gender"]</option>
+                @foreach (var regType in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                {
+                    <option value="@regType">@localizer[$"Gender{regType}"]</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-4">
+            <label>@localizer["PaymentCategory"]:</label>
+            <select @bind="Model.PaymentCategory" class="form-control">
+                <option value="">@localizer["PaymentCategory"]</option>
+                @foreach (var regType in Enum.GetValues(typeof(PaymentCategory)).Cast<PaymentCategory>())
+                {
+                    <option value="@regType">@localizer[$"PaymentCategory{regType}"]</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-md-4">
+            <label>@localizer["License"] @localizer["Type"]:</label>
+            <select @bind="Model.PaymentOrderTypeId" class="form-select">
+                <option value="">Select Type</option>
+                @foreach (var type in orderTypesForDetail)
+                {
+                    <option value="@type.PaymentOrderTypeId">@type.Description</option>
+                }
+            </select>
+        </div>
+        <!-- License Type -->
+       @*  <div class="form-group col-md-4">
+            <label>@localizer["Reason"] @localizer["Payment"]:</label>
+            <select @bind="Model.PaymentOrderTypeId" class="form-select">
+                <option value="">Select Reason</option>
+                @foreach (var type in orderTypesForDetail)
+                {
+                    <option value="@type.PaymentOrderTypeId">@type.Description</option>
+                }
+            </select>
+        </div> *@
+        </div>
+
+
+       @*       <div class="form-group col-md-4">
+            <label>@localizer["PaymentSubCategory"]:</label>
+            <select @bind="Model.PaymentSubCategory" class="form-control">
+                <option value="">@localizer["PaymentSubCategory"]</option>
+                @foreach (var regType in Enum.GetValues(typeof(PaymentSubCategory)).Cast<PaymentSubCategory>())
+                {
+                    <option value="@regType">@localizer[$"PaymentSubCategory{regType}"]</option>
+                }
+            </select>
+        </div> *@
+
+        <!-- Created By -->
+        <div class="form-group col-md-4">
+            <label>@localizer["CreatedBy"]:</label>
+            <select @bind="Model.UserName" class="form-select">
+                <option value="">@localizer["SelectUser"]</option>
+                @foreach (var user in UserName)
+                {
+                    <option value="@user.UserName">@user.UserName</option>
+                }
+            </select>
+        </div>
+        
+    
+
+    <hr />
+
+    <div class="d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> @localizer["Generate"]
+        </button>
+    </div>
+</EditForm>
+
+<br />
+
+@if (ModelParam != null && ModelParam.Any())
+{
+    <div id="printableDiv" class="card-body">
+        <h5>@localizer["License"] @localizer["Report"]</h5>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>@localizer["LicenseId"]</th>
+                    <th>@localizer["FullName"]</th>
+                    <th>@localizer["License"] @localizer["Type"]</th>
+                    <th>@localizer["RegistrationType"]</th>
+                    <th>@localizer["CreatedDate"]</th>
+                    <th>@localizer["CreatedBy"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in ModelParam)
+                {
+                    <tr>
+                        <td>@m.LicenseId</td>
+                        <td>@m.FullName</td>
+                        <td>@m.LicenseType</td>
+                        <td>@m.PaymentOrderType</td>
+                        <td>@m.CreatedDate</td>
+                        <td>@m.CreatedBy</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Inject] protected PreloadService PreloadService { get; set; } = default!;
+    private LicensePaymentReportParamDto Model { get; set; } = new();
+    private List<LicensePaymentReportReadDto> ModelParam { get; set; } = new();
+    private List<LicenseType>? licenseTypes = new();
+    public PaymentOrderDetail PaymentDetailBeingEdited { get; set; } = default!;
+    private List<UserReadModel>? UserName = new();
+    private List<PaymentOrderType>? orderTypes = new List<PaymentOrderType>();
+    private List<PaymentOrderType>? orderTypesForDetail = new List<PaymentOrderType>();
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new();
+        await LoadInitialData();
+    }
+
+    private async Task LoadInitialData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.GetAsync($"{baseUrl}license-type/list");
+        if (response.IsSuccessStatusCode)
+        {
+            licenseTypes = await response.Content.ReadFromJsonAsync<List<LicenseType>>();
+        }
+        using var Paymentresponse = await Http.GetAsync($"{baseUrl}payment-order-type");
+        if (Paymentresponse.IsSuccessStatusCode)
+        {
+            orderTypesForDetail = await Paymentresponse.Content.ReadFromJsonAsync<List<PaymentOrderType>>();
+            orderTypesForDetail = orderTypesForDetail?
+            .Where(t => t.PaymentCategory == PaymentCategory.License)
+            .ToList(); 
+        }
+
+        using var userResponse = await Http.GetAsync($"{baseUrl}users/list");
+        if (userResponse.IsSuccessStatusCode)
+        {
+            UserName = await userResponse.Content.ReadFromJsonAsync<List<UserReadModel>>();
+        }
+
+    }
+
+    void OnDetailPaymentTypeChange(ChangeEventArgs args)
+    {
+        if (args.Value != null)
+        {
+            var vl = (string)args.Value;
+            if (int.TryParse(vl, out int typeId))
+            {
+                PaymentDetailBeingEdited.PaymentOrderTypeId = typeId;
+                PaymentDetailBeingEdited!.Amount = orderTypes!.FirstOrDefault(o => o.PaymentOrderTypeId == typeId)?.Amount ?? 0;
+            }
+        }
+    }
+    private async Task Submit()
+    {
+        try
+        {
+            // Only set FromDate if all three values (day, month, year) are provided
+            if (Model.FromDay.HasValue && Model.FromMonth.HasValue && Model.FromYear.HasValue)
+            {
+                if (XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.FromDay.Value, Model.FromMonth.Value, Model.FromYear.Value))
+                {
+                    Model.FromDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.FromDay.Value, Model.FromMonth.Value, Model.FromYear.Value);
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Date",
+                            Message = "The Ethiopian calendar date is invalid."
+                        });
+                    return;
+                }
+            }
+            else
+            {
+                Model.FromDate = null; // Ensure FromDate is null if not fully provided
+            }
+
+            // Only set UpDate if all three values (day, month, year) are provided
+            if (Model.UpDay.HasValue && Model.UpMonth.HasValue && Model.UpYear.HasValue)
+            {
+                if (XAPI.EthiopicDateTime.IsValidEthiopicDate(Model.UpDay.Value, Model.UpMonth.Value, Model.UpYear.Value))
+                {
+                    Model.UpDate = XAPI.EthiopicDateTime.GetGregorianDate(Model.UpDay.Value, Model.UpMonth.Value, Model.UpYear.Value);
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Warning,
+                            Title = "Invalid Date",
+                            Message = "The Ethiopian calendar date is invalid."
+                        });
+                    return;
+                }
+            }
+            else
+            {
+                Model.UpDate = null; // Ensure UpDate is null if not fully provided
+            }
+
+            PreloadService.Show();
+            var reportUrl = $"{Configuration["BaseApiUrl"]}reports/license-payment-report";
+
+            using var response = await Http.PostAsJsonAsync(reportUrl, Model);
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = !string.IsNullOrWhiteSpace(errorMessage) ? errorMessage : "An error occurred."
+                    });
+            }
+            else
+            {
+                var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                await JsRuntime.InvokeVoidAsync("previewPdf", fileBytes);
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Exception",
+                    Message = ex.Message
+                });
+        }
+        finally
+        {
+            PreloadService.Hide();
+        }
+    }
+    public class LicensePaymentReportParamDto
+    {
+     
+        public DateTime? FromDate { get; set; }
+      
+        public DateTime? UpDate { get; set; }
+        public int? UpDay { get; set; }
+        public int? UpMonth { get; set; }
+        public int? UpYear { get; set; }
+        public int? FromDay { get; set; }
+        public int? FromMonth { get; set; }
+        public int? FromYear { get; set; }
+
+        public int? LicenseTypeId { get; set; }
+        public int? PaymentOrderTypeId { get; set; }
+
+        public int? TrainingcenterId { get; set; }
+
+        public Gender? Gender { get; set; }
+       
+        public PaymentCategory? PaymentCategory { get; set; }
+
+  
+        public PaymentSubCategory? PaymentSubCategory { get; set; }
+
+        
+        public string? UserName { get; set; }
+
+    }
+    public class LicensePaymentReportReadDto
+    {
+        public int RollNumber { get; set; }
+        public int? LicenseId { get; set; }
+        public string? FullName { get; set; }
+        public string? Gender { get; set; }
+        public string? LicenseType { get; set; }
+        public string? PaymentOrderType { get; set; }
+        public string? CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
+    }
+}

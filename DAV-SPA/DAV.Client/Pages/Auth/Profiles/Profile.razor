@@ -1,0 +1,120 @@
+﻿@page "/setting/profile"
+@attribute [Authorize]
+@using Blazored.LocalStorage
+@using DAV.Client.Models.Auth
+@using DAV.Client.Pages.Auth.Users
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ILocalStorageService LocalStorage
+
+<PageTitle>@localizer["Profile"]</PageTitle>
+
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+	<h5>@localizer["Profile"]</h5>
+	
+</div>
+
+@if (user == null)
+{
+	<p><em>Loading...</em></p>
+}
+else
+{
+	<div class="grid-container-card">
+		<h5>
+			<span class="fa fa-info-circle"></span>
+			Basic Information
+		</h5>
+
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">User Name :</div>
+			<div class="col-7 col-md-8">@user?.UserName</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">First Name :</div>
+			<div class="col-7 col-md-8">@user?.FirstName</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">Middle Name :</div>
+			<div class="col-7 col-md-8">@user?.MiddleName</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">Last Name :</div>
+			<div class="col-7 col-md-8">@user?.LastName</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">Phone No :</div>
+			<div class="col-7 col-md-8">@user?.PhoneNumber</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">Email :</div>
+			<div class="col-7 col-md-8">@user?.Email</div>
+		</div>
+		<div class="row">
+			<div class="col-5 col-md-4 text-end">Status :</div>
+			<div class="col-7 col-md-8">
+				@if (user?.IsLocked == true)
+				{
+					<label class="bg-danger-subtle px-1"> Not Active</label>
+				}
+				else
+				{
+					<label class="bg-success-subtle px-1"> Active</label>
+				}
+			</div>
+		</div>
+
+		<hr />
+		<Button Color="ButtonColor.Primary" @onclick="ChangePassword"> <i class="fa fa-lock-open"></i> Change Password</Button>
+	</div>
+}
+<Offcanvas @ref="PasswordMgmtOffCanvas">
+</Offcanvas>
+
+@code {
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	AuthenticationState authState = default!;
+	UserReadModel user = default!;
+	string baseUrl = string.Empty;
+	private Offcanvas PasswordMgmtOffCanvas = default!;
+
+	protected override async Task OnInitializedAsync()
+	{
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		var userPrincipal = authState.User;
+		var baseUrl = Configuration["BaseApiUrl"];
+		try
+		{
+			PreloadService.Show();
+			using (var response = await Http.GetAsync(baseUrl + $"users/{userPrincipal?.Identity?.Name}"))
+			{
+				if (response.IsSuccessStatusCode)
+				{
+					user = await response.Content.ReadFromJsonAsync<UserReadModel>() ?? default!;
+				}
+			}
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	private async Task ChangePassword()
+	{
+		var prm = new Dictionary<string, object>();
+		prm.Add("User", user);
+		prm.Add("UserName", user.UserName!);
+		await PasswordMgmtOffCanvas.ShowAsync<ChangePasswordComponent>(title: "Change Password", parameters: prm);
+	}
+}

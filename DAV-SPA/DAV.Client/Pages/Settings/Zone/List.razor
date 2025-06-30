@@ -1,0 +1,110 @@
+﻿@page "/Settings/Zone"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Zone</PageTitle>
+<div style="display: flex; flex-direction: row; justify-content: space-between;">
+    <h3>Zone</h3>
+    <a href="/Settings/Zone/add" class="btn btn-primary"><i class="fa fa-add"></i>Add</a>
+</div>
+
+<br />
+<div class="search-box">
+    <select @bind="selectedSearchAttribute">
+        <option value="ZoneCode">Zone Code</option>
+        <option value="Description">Description</option>
+        <option value="LocalLanguageDescription">Local Description</option>
+    </select>
+    <i class="fa fa-search"></i>
+    <input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search ..." />
+</div>
+
+<br />
+@if (apiItemResponse == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+        <PropertyColumn Property="@(c => c.ZoneCode)" Sortable="true" Title="Code" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.Description)" Sortable="true" Title="Name" Class="main-info-col" />
+        <PropertyColumn Property="@(c => c.LocalLanguageDescription)" Sortable="true" Title="Local Name" Class="main-info-col" />
+        <TemplateColumn>
+            <button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+@*             <button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+ *@        </TemplateColumn>
+    </QuickGrid>
+    <Paginator State="@pagination" />
+}
+
+@code {
+    QuickGrid<Zone> grid;
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<Zone>? apiItemResponse;
+
+    PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+    string NameFilter = string.Empty;
+    string nameFilter = string.Empty;
+
+    private string selectedSearchAttribute = "ZoneCode";
+    private IQueryable<Zone>? FilteredItems =>
+        apiItemResponse?.Where(x => GetPropertyValue(x, selectedSearchAttribute)?.ToString().Contains(nameFilter, StringComparison.CurrentCultureIgnoreCase) ?? true)
+        .AsQueryable();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        apiItemResponse = await Http.GetFromJsonAsync<List<Zone>>(baseUrl + "Zone/list");
+    }
+
+    void Edit(Zone p)
+    {
+        NavManager.NavigateTo($"/Settings/Zone/edit/{p.ZoneId}");
+    }
+
+    async Task Delete(Zone p)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.ZoneCode}?");
+        if (confirmed)
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.DeleteAsync(baseUrl + $"Zone?id={p.ZoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Operation Completed",
+                        Message = resultMessage!.Message,
+                    });
+                apiItemResponse!.Remove(p);
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase!,
+                    });
+            }
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private object? GetPropertyValue(Zone zone, string propertyName)
+    {
+        var property = typeof(Zone).GetProperty(propertyName);
+        return property?.GetValue(zone, null);
+    }
+}

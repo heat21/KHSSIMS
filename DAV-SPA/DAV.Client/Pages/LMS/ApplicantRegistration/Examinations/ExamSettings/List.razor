@@ -1,0 +1,125 @@
+﻿@page "/lms/applicant-registration/examination/exam-settings"
+@using DAV.Client.Models.LMS.ApplicantRegistration
+@using DAV.Client.Models.LMS.Examination
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@using global::Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>  Exam Settings  </PageTitle>
+<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<h5>@localizer["Exam"]  @localizer["Settings"]</h5>
+	<a href="/lms/applicant-registration/examination/exam-settings/add" class="btn btn-primary"><i class="fa fa-add"></i>@localizer["Add"]</a>
+</div>
+<br />
+<br />
+@if (apiItemResponse == null)
+{
+	<p><em>@localizer["Loading..."]</em></p>
+}
+else
+{
+	<div class="card">
+
+		<QuickGrid Items="FilteredItems" Pagination="@pagination" @ref="grid" Class="table table-bordered table-striped table-hover table-responsive">
+			@* <PropertyColumn Property="@(p => p.AccidentTypeId)" Sortable="true" Title="ID" /> *@
+			<PropertyColumn Property="@(c => c.PassMark)" Sortable="true" Title="@localizer["PassMark"]" Class="main-info-col">
+				@* <ColumnOptions>
+					<div class="search-box">
+						<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+					</div>
+				</ColumnOptions> *@
+			</PropertyColumn>
+			<PropertyColumn Property="@(c => c.NumberOfQuestion)" Sortable="true" Title="@localizer["Questions"]" Class="main-info-col">
+				@* <ColumnOptions>
+					<div class="search-box">
+						<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+					</div>
+				</ColumnOptions> *@
+			</PropertyColumn>
+			<PropertyColumn Property="@(c => c.TimeDurationInMinute)" Sortable="true" Title="@localizer["Duration"]" Class="main-info-col">
+				@* <ColumnOptions>
+					<div class="search-box">
+						<input type="search" autofocus @bind="nameFilter" @bind:event="oninput" placeholder="Search..." />
+					</div>
+				</ColumnOptions> *@
+			</PropertyColumn>
+			<TemplateColumn>
+				<div class="d-flex">
+					<button @onclick="@(() => Edit(context))" class="btn btn-link"><i class="fa fa-edit"></i></button>
+					<button @onclick="@(() => Delete(context))" class="btn btn-link"><i class="fa fa-trash"></i></button>
+				</div>
+
+			</TemplateColumn>
+		</QuickGrid>
+	</div>
+	<Paginator State="@pagination" />
+}
+
+@code {
+	QuickGrid<ExamSetting> grid;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	private List<ExamSetting>? apiItemResponse;
+
+	PaginationState pagination = new PaginationState { ItemsPerPage = 20 };
+	//int nameFilter = 1;
+
+
+	IQueryable<ExamSetting> ? FilteredItems =>
+		apiItemResponse?
+		.AsQueryable();
+
+
+	protected override async Task OnInitializedAsync()
+	{
+		var baseUrl = Configuration["BaseApiUrl"];
+		var response = await Http.GetAsync(baseUrl + "Exam-Setting/list");
+		if (response.IsSuccessStatusCode)
+		{
+			var test = await response.Content.ReadFromJsonAsync<List<ExamSetting>>();
+		}
+		apiItemResponse = await Http.GetFromJsonAsync<List<ExamSetting>>(baseUrl + "exam-setting/list");
+
+	}
+
+	void Edit(ExamSetting p)
+	{
+		NavManager.NavigateTo($"/lms/applicant-registration/examination/exam-settings/edit/{p.ExamSettingId}");
+	}
+	async Task Delete(ExamSetting p)
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {p.PassMark}?");
+
+		if (confirmed)
+		{
+			var baseUrl = Configuration["BaseApiUrl"];
+			using var response = await Http.DeleteAsync(baseUrl + $"exam-setting?id={p.ExamSettingId}");
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Success,
+					Title = "Operation Completed",
+					Message = resultMessage!.Message,
+				});
+
+			//await grid.RefreshDataAsync();
+			await InvokeAsync(StateHasChanged);
+			//NavManager.NavigateTo("/setting/accident-types/add");
+			//NavManager.NavigateTo("/setting/accident-types");
+		}
+	}
+}

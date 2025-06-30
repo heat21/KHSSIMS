@@ -1,0 +1,303 @@
+﻿@using DAV.Client.Models.Auth
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.PaymentMgmt
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Reason :</div>
+	<div class="col-7 col-md-8">@Payment?.PaymentOrderTypeLocalDescription-@Payment?.PaymentOrderTypeDescription</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Order Date :</div>
+	<div class="col-7 col-md-8">@Payment?.Date?.ToString("MMM dd, yyyy")</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Payment Date :</div>
+	<div class="col-7 col-md-8">@Payment?.ReceivedOn?.ToString("MMM dd, yyyy")</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Order No :</div>
+	<div class="col-7 col-md-8">@Payment?.PaymentOrderId.ToString("D7")</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Reference :</div>
+	<div class="col-7 col-md-8">@Payment?.PaymentReference</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Remark :</div>
+	<div class="col-7 col-md-8">@Payment?.Remark</div>
+</div>
+<div class="row">
+	<div class="col-5 col-md-4 text-end">Status :</div>
+	<div class="col-7 col-md-8">
+		@if (Payment?.IsPaid == true)
+		{
+			<label class="bg-success-subtle px-1"> Paid</label>
+		}
+		else
+		{
+			<label class="bg-info-subtle px-1"> Waiting</label>
+		}
+	</div>
+</div>
+@if (PaymentOrderDetails != null && PaymentOrderDetails.Any())
+{
+	<table class="table">
+		<thead>
+			<tr>
+				<th width="80%">Reason</th>
+				<th align="right">Amount</th>
+			</tr>
+		</thead>
+		<tbody>
+			@foreach (var item in PaymentOrderDetails)
+			{
+				@* var type = OrderTypes?.Find(o => o.PaymentOrderTypeId == item.PaymentOrderTypeId); *@
+				<tr>
+					<td>
+						@item?.PaymentOrderTypeLocalDescription-@item?.PaymentOrderTypeDescription
+					</td>
+					<td>
+						@item?.Amount
+					</td>
+				</tr>
+			}
+		</tbody>
+
+	</table>
+	<div class="row">
+		<div class="col-5 col-md-4 text-end p-1"><b>Total Amount</b> :</div>
+		<div class="col-7 col-md-8 bg-dark-subtle p-1"><b>@Payment?.Amount.ToString("N2")</b></div>
+	</div>
+
+	<br />
+
+}
+else
+{
+	<br />
+	<br />
+}
+@if (Payment?.IsPaid == true)
+{
+	<hr />
+	<Button Color="ButtonColor.Primary" @onclick="PrintReceipt"> <i class="fa fa-print"></i> Print Receipt</Button>
+	<Button Color="ButtonColor.Primary" @onclick="PreviewReceipt"> <i class="fa fa-eye"></i> Preview Receipt</Button>
+}
+else
+{
+	<hr />
+	@if (Payment != null && !Payment!.IsPaid)
+	{
+		<Button Color="ButtonColor.Success" @onclick="PerformPayment"> <i class="fa fa-money-bill"></i> Pay</Button>
+	}
+}
+<hr />
+<Button Color="ButtonColor.Primary" @onclick="PrintOrder"> <i class="fa fa-print"></i> Print Order</Button>
+<Button Color="ButtonColor.Primary" @onclick="PreviewOrderPrint"> <i class="fa fa-eye"></i> Preview Order</Button>
+@code {
+	[Inject] protected PreloadService PreloadService { get; set; } = default!;
+	[Inject] protected ToastService ToastService { get; set; } = default!;
+
+	[Parameter] public PaymentOrder Payment { get; set; } = default!;
+	//[Parameter] public List<PaymentOrderType>? OrderTypes { get; set; } = new List<PaymentOrderType>();
+	//private PaymentOrderType? mainPaymentReason = default;
+	string baseUrl = string.Empty;
+	AuthenticationState authState = default!;
+	string? userName = string.Empty;
+	List<PaymentOrderDetail>? PaymentOrderDetails { get; set; } = new List<PaymentOrderDetail>();
+	protected override async Task OnInitializedAsync()
+	{
+		baseUrl = Configuration["BaseApiUrl"]!;
+		authState = await AuthStateProvider.GetAuthenticationStateAsync();
+		userName = authState.User?.Identity?.Name;
+	}
+	protected override async Task OnParametersSetAsync()
+	{
+		try
+		{
+			PreloadService.Show();
+			//mainPaymentReason = OrderTypes!.Find(t => t.PaymentOrderTypeId == Payment.PaymentOrderTypeId);
+			using (var response = await Http.GetAsync(baseUrl + $"payment-order/details/{Payment.PaymentOrderId}"))
+			{
+				if (response.IsSuccessStatusCode)
+				{
+					PaymentOrderDetails = await response.Content.ReadFromJsonAsync<List<PaymentOrderDetail>>();
+
+				}
+			}
+		}
+		catch (Exception)
+		{
+			throw;
+		}
+		finally
+		{
+			PreloadService.Hide();
+		}
+	}
+	async Task PerformPayment()
+	{
+		bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to process payment for payment order {Payment.PaymentOrderId:D7}?");
+		if (confirmed)
+		{
+			PreloadService.Show();
+			Payment.IsPaid = true;
+			Payment.ReceivedBy = userName;
+			using var response = await Http.PutAsJsonAsync(baseUrl + $"payment-order/mark-as-paid", Payment);
+			if (!response.IsSuccessStatusCode)
+			{
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Danger,
+						Title = "Error",
+						Message = response.ReasonPhrase,
+					});
+			}
+			else
+			{
+				var resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+				ToastService.Notify(new ToastMessage
+					{
+						Type = ToastType.Success,
+						Title = "Operation Completed",
+						Message = resultMessage!.Message,
+					});
+				await InvokeAsync(StateHasChanged);
+			}
+			PreloadService.Hide();
+		}
+	}
+
+	async Task DownloadOrder()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/order-print/{Payment.PaymentOrderId}");
+		//response.EnsureSuccessStatusCode();
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			PreloadService.Hide();
+			await JsRuntime.InvokeVoidAsync("saveFile", $"Payment_Order_{Payment.PaymentOrderId}.pdf", fileBytes);
+		}
+		else
+		{
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					//Title = "Operation Completed",
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	async Task PreviewOrderPrint()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/order-print/{Payment.PaymentOrderId}");
+		//response.EnsureSuccessStatusCode();
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			PreloadService.Hide();
+			await JsRuntime.InvokeVoidAsync("previewPdf", fileBytes);
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	async Task PrintOrder()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/order-print/{Payment.PaymentOrderId}");
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			await JsRuntime.InvokeVoidAsync("printPdf", fileBytes);
+			PreloadService.Hide();
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	async Task DownloadReceipt()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/invoice-print/{Payment!.PaymentOrderId}");
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			await JsRuntime.InvokeVoidAsync("saveFile", $"Payment_Order_{Payment!.PaymentOrderId}.pdf", fileBytes);
+			PreloadService.Hide();
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	async Task PreviewReceipt()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/invoice-print/{Payment!.PaymentOrderId}");
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			await JsRuntime.InvokeVoidAsync("previewPdf", fileBytes);
+			PreloadService.Hide();
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+	async Task PrintReceipt()
+	{
+		PreloadService.Show();
+		var response = await Http.GetAsync(baseUrl + $"payment-order/invoice-print/{Payment!.PaymentOrderId}");
+		if (response.IsSuccessStatusCode)
+		{
+			var fileBytes = await response.Content.ReadAsByteArrayAsync();
+			var base64String = Convert.ToBase64String(fileBytes);
+			await JsRuntime.InvokeVoidAsync("printPdf", fileBytes);
+			PreloadService.Hide();
+		}
+		else
+		{
+			PreloadService.Hide();
+			ToastService.Notify(new ToastMessage
+				{
+					Type = ToastType.Danger,
+					Message = "Unable to handle your request. Error: " + response.ReasonPhrase,
+				});
+		}
+	}
+}

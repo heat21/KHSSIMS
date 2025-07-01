@@ -133,4 +133,10 @@ namespace DAV.Domain.Models.Auth
 		public static string DriverPayment { get; } = "Driver_Payment";
 		public static string LicensePayment { get; } = "License_Payment";
 	}
+	public static class StudentManagmet   //ExamReportRoles
+	{
+		public static string StudentBio { get; } = "StudentBio";
+
+
+	}
 }

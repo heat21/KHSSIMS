@@ -10,7 +10,7 @@ using DAV.Application.Services.AuthServices;
 using DAV.Domain.Models.VMS;
 using DAV.Domain.Models.Settings;
 using AutoMapper;
-using DAV.Infrastructure.Migrations;
+
 using Modules = DAV.Domain.Models.VMS.Modules;
 
 

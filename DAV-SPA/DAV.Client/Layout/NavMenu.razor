@@ -962,7 +962,35 @@
 				}
 			</div>
 		</AuthorizeView>
- *@		
+ *@
+		<!-- Student Bio Navigation -->
+		<AuthorizeView Roles="@StudentManagmet.StudentBio.ToString()">
+			<Authorized>
+				<div class="nav-item">
+					<NavLink class="nav-link px-2" @onclick="() => expandSIMSMenu = !expandSIMSMenu">
+						<span class="fas fa-graduation-cap" aria-hidden="true"></span> Student Bio
+						<div class="link-toggler-container">
+							<span class="fa @(expandSIMSMenu ? "fa-angle-up" : "fa-angle-down")"></span>
+						</div>
+					</NavLink>
+
+					@if (expandSIMSMenu)
+					{
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/sims/studentbio">
+								<span class="fas fa-user-graduate" aria-hidden="true"></span> Student Bio
+							</NavLink>
+						</div>
+						<div class="nav-item">
+							<NavLink class="nav-link ps-4 pe-2" href="/sims/student-registration">
+								<span class="fas fa-user-graduate" aria-hidden="true"></span> Student Registratuion
+							</NavLink>
+						</div>
+					}
+				</div>
+			</Authorized>
+		</AuthorizeView>
+	
  <AuthorizeView Roles="@($"{GlobalRoles.Admin},{GlobalRoles.GlobalSetting},{GlobalRoles.VMSSetting},{VehicleManagementRoles.VehicleInspection},{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover},{GlobalRoles.LicenseSetting},{GlobalRoles.ExamSetting},{GlobalRoles.UserSetting}")">
 			<div class="nav-item">
 				<NavLink class="nav-link px-2" @onclick="()=>expandSettingMenu=!expandSettingMenu">
@@ -1031,26 +1059,7 @@
 										<span class="fa fa-list" aria-hidden="true"></span>@localizer["LetterRequestingRegistration"]
 									</NavLink>
 								</div>
-								<div class="nav-item">
-									<NavLink class="nav-link ps-5 pe-2" href="Settings/Country">
-										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Country"]
-									</NavLink>
-								</div>
-								<div class="nav-item">
-									<NavLink class="nav-link ps-5 pe-2" href="Settings/Region">
-										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Region"]
-									</NavLink>
-								</div>
-								<div class="nav-item">
-									<NavLink class="nav-link ps-5 pe-2" href="Settings/Zone">
-										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Zone"]
-									</NavLink>
-								</div>
-								<div class="nav-item">
-									<NavLink class="nav-link ps-5 pe-2" href="Settings/Wereda">
-										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Wereda"]
-									</NavLink>
-								</div>
+								
 								<div class="nav-item">
 									<NavLink class="nav-link ps-5 pe-2" href="Settings/Kebele">
 										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Kebele"]
@@ -1072,7 +1081,26 @@
 										<span class="fas fa-level-up-alt me-2" aria-hidden="true"></span> Promotion Policy
 									</NavLink>
 								</div>
-								
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Country">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Country"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Region">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Region"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Zone">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Zone"]
+									</NavLink>
+								</div>
+								<div class="nav-item">
+									<NavLink class="nav-link ps-5 pe-2" href="Settings/Wereda">
+										<span class="fa fa-list" aria-hidden="true"></span>@localizer["Wereda"]
+									</NavLink>
+								</div>
 
 								@* <div class="nav-item">
 									<NavLink class="nav-link ps-5 pe-2" href="VMS/Global-Operation?category=0&categoryDesc=Vehicle ">
@@ -1369,6 +1397,7 @@
 													+ $",{VehicleManagementRoles.VehicleInspectionChecker},{VehicleManagementRoles.VehicleInspectionApprover},{VehicleManagementRoles.AnnualVehicleInspection}";
 	private bool collapseNavMenu = true;
 	private bool expandVMSMenu = false;
+	private bool expandSIMSMenu = false;
 	private bool expandSubMenu;
 	private bool expandSubsubMenu;
 	private bool expandMenu;

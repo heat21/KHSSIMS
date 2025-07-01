@@ -145,10 +145,10 @@ namespace DAV.Client.Models.Auth
 		public static string DriverPayment { get; } = "Driver_Payment";
 		public static string LicensePayment { get; } = "License_Payment";
 	}
-	//public static class VehicleReportRoles
-	//{
-	//	public static string NewVehicleReport { get; } = "NewVehicle_Report";
-	//	public static string TodoPlan { get; } = "Todo_Plan";
-	
-	//}
+	public static class StudentManagmet   //ExamReportRoles
+	{
+		public static string StudentBio { get; } = "StudentBio";
+
+
+	}
 }

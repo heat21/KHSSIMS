@@ -10,6 +10,11 @@ using DAV.Application.Dtos.Settings;
 using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.Auth;
 using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
+using DAV.Application.Dtos.SIMS.StudentBio;
+using DAV.Application.Dtos.SIMS.StudentRegistration;
+using DAV.Domain.Models.SIMS.StudentBio;
+using DAV.Domain.Models.SIMS.StudentBioInfo;
+using DAV.Domain.Models.SIMS.StudentRegistration;
 
 namespace DAV.Application
 {
@@ -71,6 +76,47 @@ namespace DAV.Application
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
             });
+            CreateMap<StudentBioDto, StudentBio>().ReverseMap();
+            CreateMap<Page<StudentBio>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });
+            CreateMap<StudentBioDocumentDto, StudentBioDocument>().ReverseMap();
+            CreateMap<Page<StudentBioDocument>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });
+            CreateMap<StudentReAdmissionDto, StudentReAdmission>().ReverseMap();
+            CreateMap<Page<StudentReAdmission>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });
+            CreateMap<StudentRegistrationDto, StudentRegistration>().ReverseMap();
+            CreateMap<Page<StudentRegistration>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });
+            CreateMap<StudentWithDrawalDto, StudentWithDrawal>().ReverseMap();
+            CreateMap<Page<StudentWithDrawal>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });
+
             CreateMap<AccidentCauseDto, AccidentCause>().ReverseMap();
             CreateMap<Page<AccidentCause>, Pagination>().BeforeMap((s, d) =>
                 {

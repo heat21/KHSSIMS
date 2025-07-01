@@ -8,7 +8,7 @@
 @inject NavigationManager NavManager
 @inject IJSRuntime JsRuntime
 
-<PageTitle>Student-Bio</PageTitle>
+<PageTitle>Student- Registration</PageTitle>
 
 <div class="d-flex justify-content-between mb-3">
     <h5>Student-Bio</h5>
@@ -98,7 +98,16 @@ else
         try
         {
             var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
-            apiItemResponse = await Http.GetFromJsonAsync<List<StudentRegistration>>(baseUrl + "student-registration/list");
+            var response = await Http.GetFromJsonAsync<List<StudentRegistration>>(baseUrl + "student-registration/list");
+
+            if (response != null)
+            {
+                apiItemResponse = response;
+            }
+            else
+            {
+                loadFailed = true;
+            }
         }
         catch (Exception ex)
         {
@@ -108,16 +117,19 @@ else
         finally
         {
             isLoading = false;
+            StateHasChanged();
         }
     }
 
     private async Task ReloadData() => await LoadData();
 
     private void Edit(StudentRegistration student) => NavManager.NavigateTo($"/sims/studentbio/edit/{student.StudentRegistrationId}");
-    void Detail(StudentRegistration student)
+
+    private void Detail(StudentRegistration student)
     {
         NavManager.NavigateTo($"/sims/studentbio/detail/{student.StudentRegistrationId}");
     }
+
     private async Task Delete(StudentRegistration student)
     {
         bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {student.FirstName}?");

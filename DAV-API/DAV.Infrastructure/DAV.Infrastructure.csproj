@@ -194,4 +194,8 @@
     <ProjectReference Include="..\DAV.Domain\DAV.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Migrations\" />
+  </ItemGroup>
+
 </Project>

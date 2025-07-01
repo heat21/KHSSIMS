@@ -447,6 +447,10 @@ namespace DAV.Application.Services.AuthServices
                 {
                     Category = RoleCategoryConst.PaymentRoleCategory,
                     Name = PaymentRoles.LicensePayment,
+                } ,new()
+                {
+                    Category = StudentManagmet.StudentBio,
+                    Name = StudentManagmet.StudentBio,
                 },
 				#endregion
 			};

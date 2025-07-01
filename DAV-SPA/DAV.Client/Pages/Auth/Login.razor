@@ -13,8 +13,9 @@
 
 <div class="login-container">
 	<div style="display:flex; flex-direction:column; align-items:center">
-		<h1><i class="fa fa-car"></i></h1>
-		<label>@localizer["DriverAndVehicleManagement"]</label>
+		@* <h1><i class="fa fa-car"></i></h1> *@
+		<div><span class="fa fa-car" style="font-size:56px;margin-right:0px;margin-bottom:5px;"></span></div>
+		<label class="text-secondary">@localizer["DriverAndVehicleManagement"]</label>
 	</div>
 	<br />
 	<br />
@@ -23,21 +24,21 @@
 		<AntiforgeryToken />
 		<DataAnnotationsValidator />
 		<div class="form-group">
-			<label for="username"><i class="fa fa-user"></i>@localizer["UserName"]</label>
+			<label for="username"><i class="fa fa-user"></i> @localizer["UserName"]</label>
 			<InputText id="username" @bind-Value="user.UserName" class="form-control" disabled="@isInProgress" />
 			<ValidationMessage For="@(() => user.UserName)" />
 
 		</div>
 		<br />
 		<div class="form-group">
-			<label for="password"><i class="fa fa-key"></i>@localizer["Password"]</label>
+			<label for="password"><i class="fa fa-key"></i> @localizer["Password"]</label>
 			<InputText id="password" @bind-Value="user.Password" type="password" class="form-control" disabled="@isInProgress" />
 			<ValidationMessage For="@(() => user.Password)" />
 		</div>
 		<br />
 		@* <ValidationSummary /> *@
 		<br />
-		<button type="submit" class="btn btn-primary btn-block" style="width:100%;" disabled="@isInProgress">@localizer["Login"]</button>
+		<button type="submit" class="btn btn-primary btn-block" style="width:100%;line-height:2.5" disabled="@isInProgress">@localizer["Login"]</button>
 	</EditForm>
 </div>
 @code {
@@ -70,7 +71,7 @@
 							Title = "Warning!",
 							Message = loginResponse.LoginWarningMessage,
 							HelpText = "Weak Password",
-							//IconName = IconName.ExclamationTriangleFill
+						//IconName = IconName.ExclamationTriangleFill
 						});
 					PreloadService.Hide();
 					await Task.Delay(6000);

@@ -1,0 +1,941 @@
+﻿@page "/sims/studentbio/detail/{id}"
+@using DAV.Application.Dtos.SIMS.StudentBio
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.LMS
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.SIMS.StudentBio
+@using Microsoft.Extensions.Configuration
+@inject IJSRuntime JsRuntime
+@inject IJSRuntime JS
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject ToastService ToastService
+@inject NavigationManager NavManager
+
+<PageTitle>Student Bio Details</PageTitle>
+
+@if (Model == null)
+{
+    <div class="d-flex justify-content-center mt-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <span class="ms-3">Loading student information...</span>
+    </div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <!-- Header with Profile Photo -->
+        <div class="card-header bg-light py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fa fa-user-graduate me-2"></i>@localizer["Student-Bio"]
+                </h5>
+                <div class="d-flex align-items-center">
+                    <!-- Small Profile Photo in Header -->
+                    <div class="me-3">
+                        @if (!string.IsNullOrEmpty(Model.Photo))
+                        {
+                            <img src="@($"{serverUrl}{Model.Photo}")"
+                                 class="img-thumbnail rounded-circle"
+                                 style="width: 45px; height: 45px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <div class="bg-light d-flex align-items-center justify-content-center rounded-circle"
+                                 style="width: 45px; height: 45px;">
+                                <i class="fa fa-user text-muted"></i>
+                            </div>
+                        }
+                    </div>
+                    <button class="btn btn-outline-secondary" @onclick="Back">
+                        <i class="fa fa-arrow-left me-1"></i> Back
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Card Body -->
+        <div class="card-body">
+            <div class="row">
+                <!-- Photo Upload Section -->
+                <div class="col-md-3 text-center border-end">
+                    <EditForm Model="StudentPhotoDto" OnValidSubmit="HandlePhotoSubmit">
+                        <label class="form-label fw-bold mb-3">@localizer["Profile"] @localizer["Photo"]</label>
+                        <div class="mb-3">
+                            @if (!string.IsNullOrEmpty(Model.Photo))
+                            {
+                                <img src="@($"{serverUrl}{Model.Photo}")"
+                                     class="img-fluid img-thumbnail rounded-circle mb-3"
+                                     style="width: 200px; height: 200px; object-fit: cover; border: 3px solid #e9ecef;" />
+                            }
+                            else
+                            {
+                                <div class="bg-light d-flex align-items-center justify-content-center rounded-circle mb-3"
+                                     style="width: 200px; height: 200px; margin: 0 auto; border: 2px dashed #dee2e6;">
+                                    <i class="fa fa-user fa-4x text-secondary"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <InputFile OnChange="OnInputFileChangeImage" class="form-control form-control-sm" />
+                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                <i class="fa fa-upload me-1"></i> Update Photo
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+
+                <!-- Personal Details Column -->
+                <div class="col-md-9">
+                    <!-- Personal Info Section -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3"><i class="fa fa-id-card me-2"></i>Personal Information</h6>
+                            <table class="table table-sm table-borderless">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-40">@localizer["FullName"]</th>
+                                        <td>@($"{Model.FirstName} {Model.MiddleName} {Model.LastName}")</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@localizer["Gender"]</th>
+                                        <td>@Model.Gender</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@localizer["BirthDate"]</th>
+                                        <td>@Model.BirthDate.ToString("dd MMM yyyy")</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@localizer["Nationality"]</th>
+                                        <td>@countries?.FirstOrDefault(c => c.CountryId == Model.CountryId)?.NationalityLocalLanguageDescription</td>
+                                    </tr>
+                                    @if (!string.IsNullOrEmpty(Model.ElementarySchool))
+                                    {
+                                        <tr>
+                                            <th class="text-muted">@localizer["ElementarySchool"]</th>
+                                            <td>@Model.ElementarySchool</td>
+                                        </tr>
+                                    }
+                                    @if (!string.IsNullOrEmpty(Model.AcadamicYearCompleted))
+                                    {
+                                        <tr>
+                                            <th class="text-muted">@localizer["AcadamicYearCompleted"]</th>
+                                            <td>@Model.AcadamicYearCompleted</td>
+                                        </tr>
+                                    }
+                                    @if (!string.IsNullOrEmpty(Model.TransferCertificateNumber))
+                                    {
+                                        <tr>
+                                            <th class="text-muted">@localizer["TransferCertificateNumber"]</th>
+                                            <td>@Model.TransferCertificateNumber</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+
+                            <!-- Add Personal Info Button -->
+                            <button class="btn btn-sm btn-outline-primary mb-3" @onclick="TogglePersonalInfoForm">
+                                <i class="fa fa-plus me-1"></i> Add Personal Info
+                            </button>
+
+                            <!-- Personal Info Form -->
+                            @if (showPersonalInfoForm)
+                            {
+                                <EditForm Model="Model" OnValidSubmit="UpdatePersonalInfo" class="card card-body border-0 shadow-sm mb-3">
+                                    <DataAnnotationsValidator />
+                                    <div class="mb-3">
+                                        <label class="form-label">@localizer["ElementarySchool"]</label>
+                                        <InputText @bind-Value="Model.ElementarySchool" class="form-control" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">@localizer["AcadamicYearCompleted"]</label>
+                                        <InputText @bind-Value="Model.AcadamicYearCompleted" class="form-control" />
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">@localizer["TransferCertificateNumber"]</label>
+                                        <InputText @bind-Value="Model.TransferCertificateNumber" class="form-control" />
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="TogglePersonalInfoForm">Cancel</button>
+                                    </div>
+                                </EditForm>
+                            }
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3"><i class="fa fa-phone me-2"></i>Contact Information</h6>
+                            <table class="table table-sm table-borderless">
+                                <tbody>
+                                    <tr>
+                                        <th class="text-muted w-40">@localizer["PhoneNumber"]</th>
+                                        <td>@Model.PhoneNumber</td>
+                                    </tr>
+                                    @if (!string.IsNullOrEmpty(Model.AlternativePhoneNumber))
+                                    {
+                                        <tr>
+                                            <th class="text-muted">@localizer["AlternativePhoneNumber"]</th>
+                                            <td>@Model.AlternativePhoneNumber</td>
+                                        </tr>
+                                    }
+                                    <tr>
+                                        <th class="text-muted">@localizer["Email"]</th>
+                                        <td>@Model.Email</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">@localizer["EconomicStatus"]</th>
+                                        <td>@Model.EconomicStatuses</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <!-- Add Contact Info Button -->
+                            <button class="btn btn-sm btn-outline-primary mb-3" @onclick="ToggleContactInfoForm">
+                                <i class="fa fa-plus me-1"></i> Add Contact Info
+                            </button>
+
+                            <!-- Contact Info Form -->
+                            @if (showContactInfoForm)
+                            {
+                                <EditForm Model="Model" OnValidSubmit="UpdateContactInfo" class="card card-body border-0 shadow-sm mb-3">
+                                    <DataAnnotationsValidator />
+                                    <div class="mb-3">
+                                        <label class="form-label">@localizer["AlternativePhoneNumber"]</label>
+                                        <InputText @bind-Value="Model.AlternativePhoneNumber" class="form-control" />
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                        <button type="button" class="btn btn-secondary btn-sm" @onclick="ToggleContactInfoForm">Cancel</button>
+                                    </div>
+                                </EditForm>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Address Section -->
+                    <div class="border-top pt-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="text-primary mb-0"><i class="fa fa-map-marker me-2"></i>@localizer["AddressInformation"]</h6>
+                            <button class="btn btn-sm btn-outline-primary" @onclick="ToggleAddressInfoForm">
+                                <i class="fa fa-plus me-1"></i> Add Address Info
+                            </button>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Region"]</span>
+                                    <strong>@regions?.FirstOrDefault(r => r.RegionId == Model.RegionId)?.LocalLanguageDescription</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Zone"]</span>
+                                    <strong>@zones?.FirstOrDefault(z => z.ZoneId == Model.ZoneId)?.LocalLanguageDescription</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Wereda"]</span>
+                                    <strong>@weredas?.FirstOrDefault(w => w.WeredaId == Model.WeredaId)?.LocalLanguageDescription</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Kebele"]</span>
+                                    <strong>@Model.KebeleName</strong>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.City))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["City"]</span>
+                                        <strong>@Model.City</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.HouseNumber))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["HouseNumber"]</span>
+                                        <strong>@Model.HouseNumber</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.PostalCode))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["PostalCode"]</span>
+                                        <strong>@Model.PostalCode</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.StreetName))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["StreetName"]</span>
+                                        <strong>@Model.StreetName</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.ResidenceAddress))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["ResidenceAddress"]</span>
+                                        <strong>@Model.ResidenceAddress</strong>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Address Info Form -->
+                        @if (showAddressInfoForm)
+                        {
+                            <EditForm Model="Model" OnValidSubmit="UpdateAddressInfo" class="card card-body border-0 shadow-sm mt-3">
+                                <DataAnnotationsValidator />
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["City"]</label>
+                                        <InputText @bind-Value="Model.City" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["HouseNumber"]</label>
+                                        <InputText @bind-Value="Model.HouseNumber" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["PostalCode"]</label>
+                                        <InputText @bind-Value="Model.PostalCode" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["StreetName"]</label>
+                                        <InputText @bind-Value="Model.StreetName" class="form-control" />
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">@localizer["ResidenceAddress"]</label>
+                                        <InputText @bind-Value="Model.ResidenceAddress" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" @onclick="ToggleAddressInfoForm">Cancel</button>
+                                </div>
+                            </EditForm>
+                        }
+                    </div>
+
+                    <!-- Guardian Section -->
+                    <div class="border-top pt-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="text-primary mb-0"><i class="fa fa-users me-2"></i>@localizer["GuardianInformation"]</h6>
+                            <button class="btn btn-sm btn-outline-primary" @onclick="ToggleGuardianInfoForm">
+                                <i class="fa fa-plus me-1"></i> Add Guardian Info
+                            </button>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Name"]</span>
+                                    <strong>@Model.GuardianName</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Contact"]</span>
+                                    <strong>@Model.GuardianContact</strong>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-2">
+                                    <span class="text-muted d-block">@localizer["Address"]</span>
+                                    <strong>@Model.GuardianAdress</strong>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.FahersName))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["FathersName"]</span>
+                                        <strong>@Model.FahersName</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.FathersContact))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["FathersContact"]</span>
+                                        <strong>@Model.FathersContact</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.MothersName))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["MothersName"]</span>
+                                        <strong>@Model.MothersName</strong>
+                                    </div>
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.MothersContact))
+                            {
+                                <div class="col-md-4">
+                                    <div class="mb-2">
+                                        <span class="text-muted d-block">@localizer["MothersContact"]</span>
+                                        <strong>@Model.MothersContact</strong>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Guardian Info Form -->
+                        @if (showGuardianInfoForm)
+                        {
+                            <EditForm Model="Model" OnValidSubmit="UpdateGuardianInfo" class="card card-body border-0 shadow-sm mt-3">
+                                <DataAnnotationsValidator />
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["FathersName"]</label>
+                                        <InputText @bind-Value="Model.FahersName" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["FathersContact"]</label>
+                                        <InputText @bind-Value="Model.FathersContact" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["MothersName"]</label>
+                                        <InputText @bind-Value="Model.MothersName" class="form-control" />
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">@localizer["MothersContact"]</label>
+                                        <InputText @bind-Value="Model.MothersContact" class="form-control" />
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" @onclick="ToggleGuardianInfoForm">Cancel</button>
+                                </div>
+                            </EditForm>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Upload Section -->
+    <div class="card mt-4 shadow-sm">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0">
+                <i class="fa fa-paperclip me-2"></i>@localizer["Attachments"]
+            </h5>
+        </div>
+        <div class="card-body">
+            <EditForm Model="studentBioDocumentDto" OnValidSubmit="HandleValidSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">@localizer["DocumentType"]:</label>
+                        <select class="form-select" @bind="studentBioDocumentDto.StudentBioDocumentTypes">
+                            <option value="">-- @localizer["SelectDocumentType"] --</option>
+                            @foreach (var docType in Enum.GetValues(typeof(StudentBioDocumentType)).Cast<StudentBioDocumentType>())
+                            {
+                                <option value="@docType">@docType</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <InputText @bind-Value="studentBioDocumentDto.FileName" placeholder="File Name" hidden />
+                        <label class="form-label d-block">@localizer["SelectFile"]:</label>
+                        <InputFile class="form-control" OnChange="OnInputFileChange" />
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fa fa-upload me-1"></i> @localizer["Upload"]
+                        </button>
+                    </div>
+                </div>
+            </EditForm>
+
+            <h5>Attachments</h5>
+            @if (Documents != null && Documents.Any())
+            {
+                <table class="table table-bordered table-striped table-hover table-responsive align-middle">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>File Size (bytes)</th>
+                            <th>Document Type</th>
+                            @* <th>Actions</th> *@
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var file in Documents)
+                        {
+                            <tr>
+                                <td>@file.FileName</td>
+                                <td>@(file.FileSize / (1024 * 1024)) MB</td>
+                                <td>@file.StudentBioDocumentTypes</td>
+                                @*  <td>@file.ApplicantId</td> *@
+                                <td>
+                                    <button class="btn btn-primary" @onclick="() => DownloadFile(file.FilePath, file.FileName)"><i class="fa fa-cloud-download"></i>Download</button>
+                                    <button class="btn btn-primary" @onclick="() => OpenFile(file.StudentBioDocumentId)"><i class="fa fa-file"></i>@localizer["Open"]</button>
+                                    <button class="btn btn-danger" @onclick="() => DeleteFile(file.StudentBioDocumentId)"><i class="fa fa-remove"></i>Remove</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="alert alert-info text-center py-3">
+                    <i class="fa fa-info-circle me-2"></i> @localizer["NoAttachmentsFound"]
+                </div>
+            }
+        </div>
+    </div>
+
+    <style>
+        .card {
+            border-radius: 0.5rem;
+            border: none;
+        }
+
+        .card-header {
+            border-bottom: 1px solid rgba(0,0,0,.08);
+        }
+
+        .table-borderless tbody tr {
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+            .table-borderless tbody tr:last-child {
+                border-bottom: none;
+            }
+
+        th.text-muted {
+            font-weight: 500;
+            color: #6c757d !important;
+        }
+
+        .w-40 {
+            width: 40%;
+        }
+    </style>
+}
+
+@code {
+    [Parameter]
+    public string id { get; set; }
+
+    private StudentBio Model { get; set; }
+    private StudentBioPhotoDto StudentPhotoDto { get; set; } = new StudentBioPhotoDto();
+    private string serverUrl = "";
+    private List<Country>? countries = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<StudentBioDocumentDto> Documents { get; set; } = new List<StudentBioDocumentDto>();
+    private StudentBioDocumentDto studentBioDocumentDto = new StudentBioDocumentDto()
+        {
+            FileName = string.Empty,
+            FilePath = string.Empty,
+            FileSize = 0,
+            ContentType = string.Empty,
+            StudentBioDocumentTypes = StudentBioDocumentType.GradeEightCertificate
+        };
+
+    // Form visibility states
+    private bool showContactInfoForm = false;
+    private bool showPersonalInfoForm = false;
+    private bool showAddressInfoForm = false;
+    private bool showGuardianInfoForm = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        serverUrl = baseUrl.Replace("api/", "");
+
+        // Load student bio
+        var response = await Http.GetAsync(baseUrl + $"student-bio/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<StudentBio>>();
+            Model = detailResponse?.Data;
+            StudentPhotoDto.StudentBioId = Model.StudentBioId;
+            studentBioDocumentDto.StudentBioId = Model.StudentBioId;
+        }
+
+        await LoadData();
+        await LoadAttachments();
+    }
+
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        regions = await Http.GetFromJsonAsync<List<Region>>(baseUrl + "Region/list");
+        zones = await Http.GetFromJsonAsync<List<Zone>>(baseUrl + "Zone/list");
+        weredas = await Http.GetFromJsonAsync<List<Wereda>>(baseUrl + "Wereda/list");
+    }
+
+    private async Task LoadAttachments()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync(baseUrl + $"student-document/list/{Model.StudentBioId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                Documents = await response.Content.ReadFromJsonAsync<List<StudentBioDocumentDto>>();
+            }
+            else
+            {
+                Console.WriteLine($"Error loading attachments: {response.StatusCode}");
+                Documents = new List<StudentBioDocumentDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading attachments: {ex.Message}");
+            Documents = new List<StudentBioDocumentDto>();
+        }
+        StateHasChanged(); // Ensure UI updates
+    }
+
+    private void Back()
+    {
+        NavManager.NavigateTo("/sims/studentbio");
+    }
+
+    // Toggle methods for forms
+    private void ToggleContactInfoForm() => showContactInfoForm = !showContactInfoForm;
+    private void TogglePersonalInfoForm() => showPersonalInfoForm = !showPersonalInfoForm;
+    private void ToggleAddressInfoForm() => showAddressInfoForm = !showAddressInfoForm;
+    private void ToggleGuardianInfoForm() => showGuardianInfoForm = !showGuardianInfoForm;
+
+    // Update methods for each form
+    private async Task UpdateContactInfo()
+    {
+        await UpdateStudentBio();
+    }
+
+    private async Task UpdatePersonalInfo()
+    {
+        await UpdateStudentBio();
+    }
+
+    private async Task UpdateAddressInfo()
+    {
+        await UpdateStudentBio();
+    }
+
+    private async Task UpdateGuardianInfo()
+    {
+        await UpdateStudentBio();
+    }
+
+    private async Task UpdateStudentBio()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PutAsJsonAsync($"{baseUrl}student-bio/{Model.StudentBioId}", Model);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Success",
+                        Message = "Information updated successfully"
+                    });
+
+                // Close the form after successful update
+                showContactInfoForm = false;
+                showPersonalInfoForm = false;
+                showAddressInfoForm = false;
+                showGuardianInfoForm = false;
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Update Failed",
+                        Message = $"Failed to update information: {error}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"An error occurred: {ex.Message}"
+                });
+        }
+    }
+
+    private void OnInputFileChangeImage(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        long maxFileSize = 5 * 1024 * 1024; // 5MB
+
+        if (file.Size > maxFileSize)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "File Too Large",
+                    Message = $"Maximum allowed size is {maxFileSize / (1024 * 1024)}MB"
+                });
+            return;
+        }
+
+        StudentPhotoDto.File = file;
+        StudentPhotoDto.FileName = file.Name;
+        StudentPhotoDto.FileSize = file.Size;
+    }
+
+    private void OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        long maxFileSize = 100 * 1024 * 1024; // 100MB
+
+        if (file.Size > maxFileSize)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "File Too Large",
+                    Message = $"Maximum allowed size is {maxFileSize / (1024 * 1024)}MB"
+                });
+            return;
+        }
+
+        studentBioDocumentDto.File = file;
+        studentBioDocumentDto.FileName = file.Name;
+        studentBioDocumentDto.FileSize = file.Size;
+    }
+
+    private async Task HandlePhotoSubmit()
+    {
+        if (StudentPhotoDto.File == null || StudentPhotoDto.File.Size == 0)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "No File Selected",
+                    Message = "Please select a valid photo to upload."
+                });
+            return;
+        }
+
+        var baseUrl = Configuration["BaseApiUrl"];
+        var content = new MultipartFormDataContent
+        {
+            { new StreamContent(StudentPhotoDto.File.OpenReadStream(1024 * 1024 * 5)), "File", StudentPhotoDto.File.Name },
+            { new StringContent(StudentPhotoDto.StudentBioId.ToString()), "StudentBioId" }
+        };
+
+        try
+        {
+            var response = await Http.PostAsync($"{baseUrl}student-bio/photo", content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Success",
+                        Message = "Photo uploaded successfully."
+                    });
+
+                // Refresh the student details to reflect the updated photo
+                await OnInitializedAsync();
+            }
+            else
+            {
+                var errorMessage = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Upload Failed",
+                        Message = $"Failed to upload photo: {errorMessage}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"An error occurred during photo upload: {ex.Message}"
+                });
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            if (studentBioDocumentDto.File == null)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Warning,
+                        Title = "No File",
+                        Message = "Please select a file to upload"
+                    });
+                return;
+            }
+
+            var baseUrl = Configuration["BaseApiUrl"];
+            using var content = new MultipartFormDataContent();
+
+            // Add file content with correct parameter name
+            content.Add(new StreamContent(studentBioDocumentDto.File.OpenReadStream(100 * 1024 * 1024)),
+                       "file",
+                       studentBioDocumentDto.File.Name);
+
+            // Add other parameters
+            content.Add(new StringContent(Model.StudentBioId.ToString()), "studentBioId");
+            content.Add(new StringContent(studentBioDocumentDto.StudentBioDocumentTypes.ToString()), "documentType");
+
+            var response = await Http.PostAsync($"{baseUrl}Student-Document", content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Success",
+                        Message = "File uploaded successfully",
+                    });
+
+                // Reset form
+                studentBioDocumentDto = new StudentBioDocumentDto
+                    { 
+                        StudentBioId = Model.StudentBioId,
+                        FileName=  string.Empty,
+                        FilePath=  string.Empty,
+                        StudentBioDocumentTypes = StudentBioDocumentType.GradeEightCertificate,
+                        File = null
+                    };
+
+                // Force reload the attachments
+                await LoadAttachments();
+                StateHasChanged(); // Ensure UI updates
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Upload Error",
+                        Message = $"Failed to upload: {response.StatusCode} - {errorContent}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Upload failed: {ex.Message}"
+                });
+        }
+    }
+
+    private async Task DownloadFile(string filePath, string fileName)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var url = $"{baseUrl}student-document/download?filePath={Uri.EscapeDataString(filePath)}";
+        NavManager.NavigateTo(url, forceLoad: true);
+    }
+    private async Task OpenFile(int garageFileAttachmentId)
+    {
+        var baseUrl = Configuration["BaseApiUrl"]; // Get base URL from configuration
+        var fileUrl = $"{baseUrl}student-document/open/{garageFileAttachmentId}"; // Construct the file URL
+
+
+        await JS.InvokeVoidAsync("open", fileUrl, "_blank");
+    }
+    private async Task DeleteFile(int documentId)
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.DeleteAsync($"{baseUrl}student-document/{documentId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Deleted",
+                        Message = "Document removed successfully"
+                    });
+                await LoadAttachments();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = $"Delete failed: {response.StatusCode} - {errorContent}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Delete error: {ex.Message}"
+                });
+        }
+    }
+
+    public class StudentBioDocumentDto
+    {
+        public int StudentBioDocumentId { get; set; }
+        public StudentBioDocumentType StudentBioDocumentTypes { get; set; }
+        public required string FilePath { get; set; } = string.Empty;
+        public required string FileName { get; set; } = string.Empty;
+        public long FileSize { get; set; } = 0;
+        public string? ContentType { get; set; } = string.Empty;
+        public int StudentBioId { get; set; }
+        public IBrowserFile? File { get; set; }
+    }
+
+    public enum StudentBioDocumentType
+    {
+        Id,
+        EducationalDocuments,
+        GradeEightCertificate,
+        RecorededTranscript,
+        GaurdianDocuments,
+        OtherDocuments,
+    }
+}

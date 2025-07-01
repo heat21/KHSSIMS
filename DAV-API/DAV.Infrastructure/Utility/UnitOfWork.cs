@@ -11,6 +11,8 @@ using DAV.Domain.Repositories.Settings;
 using DAV.Domain.Repositories.Setting;
 using Microsoft.EntityFrameworkCore.Storage;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
+using DAV.Domain.Repositories.SIMS.StudentBIo;
+using DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo;
 namespace DAV.Infrastructure.Utility
 {
 	public class UnitOfWork : IUnitOfWork
@@ -24,10 +26,16 @@ namespace DAV.Infrastructure.Utility
         public IAcademicYearRepository AcademicYearRepository { get; }
         public IPeriodRepository PeriodRepository { get; }
         public ISemesterRepository SemesterRepository { get; }
-        
+  
+        public IStudentBioRepository StudentBioRepository { get; }
+        public IStudentBioDocumentRepository StudentBioDocumentRepository { get; }
+        public IStudentWithDrawalRepository StudentWithDrawalRepository { get; }
+        public IStudentRegistrationRepository StudentRegistrationRepository { get; }
+        public IStudentReAdmissionRepository StudentReAdmissionRepository { get; }
 
-	
-		public ILetterRequestingRegistrationRepository LetterRequestingRegistrationRepository { get; }
+
+
+        public ILetterRequestingRegistrationRepository LetterRequestingRegistrationRepository { get; }
 		public ILetterTemplatesRepository LetterTemplatesRepository { get; }
 		public ILetterTypeRepository LetterTypeRepository { get; }
 		public ILetterHeaderRepository LetterHeaderRepository { get; }
@@ -56,10 +64,15 @@ namespace DAV.Infrastructure.Utility
         AcademicYearRepository = new AcademicYearRepository(_context);
         PeriodRepository = new PeriodRepository(_context);
         SemesterRepository = new SemesterRepository(_context);
-        
+            StudentBioRepository = new StudentBioRepository(_context);
+            StudentBioDocumentRepository = new StudentBioDocumentRepository(_context);
+            StudentWithDrawalRepository = new StudentWithDrawalRepository(_context);
+            StudentRegistrationRepository = new StudentRegistrationRepository(_context);
+            StudentReAdmissionRepository = new StudentReAdmissionRepository(_context);
 
-			
-			GlobalOperationLogRepository = new GlobalOperationLogRepository(_context);
+
+
+            GlobalOperationLogRepository = new GlobalOperationLogRepository(_context);
 
 			LetterRequestingRegistrationRepository = new LetterRequestingRegistrationRepository(_context);
 			LetterTemplatesRepository = new LetterTemplatesRepository(_context);

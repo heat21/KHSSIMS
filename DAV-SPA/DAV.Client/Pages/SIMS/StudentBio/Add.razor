@@ -1,0 +1,349 @@
+﻿@page "/sims/studentbio/add"
+@using BlazorBootstrap
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.SIMS.StudentBio
+@using DAV.Client.Models.Settings
+@inject ILogger<Add> Logger
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+
+<EditForm Model=@Model method="post" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5 class="text-center">Student Bio Information</h5>
+    <hr />
+
+    <!-- Row 1: Names -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">First Name</label>
+                <InputText @bind-Value="Model!.FirstName" class="form-control" placeholder="Enter first name" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Middle Name</label>
+                <InputText @bind-Value="Model!.MiddleName" class="form-control" placeholder="Enter middle name" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Last Name</label>
+                <InputText @bind-Value="Model!.LastName" class="form-control" placeholder="Enter last name" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 2: Gender/Econ Status/Phone -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label fw-bold fs-6">@localizer["Gender"]:</label>
+                <InputSelect @bind-Value="Model!.Gender" class="form-select">
+                    @foreach (var gender in Enum.GetValues(typeof(Gender)).Cast<Gender>())
+                    {
+                        <option value="@gender">@gender.ToString()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.Gender)" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label fw-bold fs-6">@localizer["EconomicStatus"]:</label>
+                <InputSelect @bind-Value="Model!.EconomicStatuses" class="form-select">
+                    @foreach (var status in Enum.GetValues(typeof(EconomicStatus)).Cast<EconomicStatus>())
+                    {
+                        <option value="@status">@status.ToString()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Model.EconomicStatuses)" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <InputText @bind-Value="Model!.PhoneNumber" class="form-control" placeholder="Enter phone number" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 3: Email/Nationality/Region -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <InputText @bind-Value="Model!.Email" class="form-control" placeholder="Enter email" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Nationality"]:</label>
+                <select @onchange="OnCountryChangeAsync" class="form-select">
+                    <option value="">Select @localizer["Nationality"]</option>
+                    @foreach (var country in countries!)
+                    {
+                        <option value="@country.CountryId">@country.NationalityDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Region"]:</label>
+                <select @onchange="OnRegionChangeAsync" class="form-select">
+                    <option value="">Select @localizer["Region"]</option>
+                    @foreach (var region in regions)
+                    {
+                        <option value="@region.RegionId">@region.LocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 4: Zone/Wereda/Kebele -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Zone"]:</label>
+                <select @onchange="OnZoneChangeAsync" class="form-select">
+                    <option value="">Select @localizer["Zone"]</option>
+                    @foreach (var zone in zones)
+                    {
+                        <option value="@zone.ZoneId">@zone.LocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Wereda"]:</label>
+                <select @onchange="OnWeredaChangeAsync" class="form-select">
+                    <option value="">Select @localizer["Wereda"]</option>
+                    @foreach (var wereda in weredas)
+                    {
+                        <option value="@wereda.WeredaId">@wereda.LocalLanguageDescription</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">@localizer["Kebele"]:</label>
+                <InputText @bind-Value="Model!.KebeleName" class="form-control" placeholder="Enter Kebele" />
+                <ValidationMessage For="@(() => Model.KebeleName)" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 5: Birthdate/Guardian/Contact -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Birth Date</label>
+                <InputDate @bind-Value="Model!.BirthDate" class="form-control" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Guardian Name</label>
+                <InputText @bind-Value="Model!.GuardianName" class="form-control" placeholder="Enter name" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Guardian Contact</label>
+                <InputText @bind-Value="Model!.GuardianContact" class="form-control" placeholder="Enter contact" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Row 6: Guardian Address (full width) -->
+    <div class="row">
+        <div class="col-md-4">
+            <div class="form-group">
+                <label class="form-label">Guardian Address</label>
+                <InputText @bind-Value="Model!.GuardianAdress" class="form-control" placeholder="Enter address" />
+            </div>
+        </div>
+    </div>
+
+    <br />
+    <!-- Buttons -->
+    <div class="form-group text-end">
+        <a href="/sims/studentbio" class="btn btn-secondary me-2">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    [SupplyParameterFromForm]
+    public StudentBio? Model { get; set; }
+    private List<Country>? countries = new List<Country>();
+    private List<Region>? regions = new List<Region>();
+    private List<Zone>? zones = new List<Zone>();
+    private List<Wereda>? weredas = new List<Wereda>();
+    private List<Kebele>? kebeles = new List<Kebele>();
+    private ResultMessage? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Model ??= new StudentBio
+            {
+                FirstName = string.Empty,
+                MiddleName = string.Empty,
+                LastName = string.Empty,
+                PhoneNumber = string.Empty,
+                BirthDate = DateTime.Today
+            };
+        await LoadData();
+    }
+    private async Task LoadData()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        using (var response = await Http.GetAsync(baseUrl + "Country/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                countries = await response.Content.ReadFromJsonAsync<List<Country>>();
+            }
+        }
+
+        using (var response = await Http.GetAsync(baseUrl + "Region/list"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+            }
+        }
+
+
+     
+        }
+    
+    private async Task OnCountryChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.CountryId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Region/list/{Model.CountryId}");
+            if (response.IsSuccessStatusCode)
+            {
+                regions = await response.Content.ReadFromJsonAsync<List<Region>>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Info,
+                        Title = "Data Count",
+                        Message = $"Regions in {Model.CountryId} are {regions.Count}"
+                    });
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.CountryId = 0;
+        }
+    }
+
+    private async Task OnRegionChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.RegionId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Zone/list/{Model.RegionId}");
+            if (response.IsSuccessStatusCode)
+            {
+                zones = await response.Content.ReadFromJsonAsync<List<Zone>>();
+
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.RegionId = 0;
+        }
+    }
+
+    private async Task OnZoneChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.ZoneId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Wereda/list/{Model.ZoneId}");
+            if (response.IsSuccessStatusCode)
+            {
+                weredas = await response.Content.ReadFromJsonAsync<List<Wereda>>();
+              
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.ZoneId = 0;
+        }
+    }
+
+    private async Task OnWeredaChangeAsync(ChangeEventArgs e)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        if (e.Value != null)
+        {
+            Model!.WeredaId = int.Parse(e.Value.ToString());
+
+            using var response = await Http.GetAsync(baseUrl + $"Kebele/list/{Model.WeredaId}");
+            if (response.IsSuccessStatusCode)
+            {
+                kebeles = await response.Content.ReadFromJsonAsync<List<Kebele>>();
+              
+            }
+            StateHasChanged();
+        }
+        else
+        {
+            Model!.WeredaId = 0;
+        }
+    }
+    private async void Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        using var response = await Http.PostAsJsonAsync(baseUrl + "student-bio", Model);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        else
+        {
+            resultMessage = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            var msg = new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = resultMessage!.Message,
+                };
+            ToastService.Notify(msg);
+        }
+        NavManager.NavigateTo("/sims/studentbio");
+    }
+}

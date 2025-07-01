@@ -1,0 +1,161 @@
+﻿@page "/sims/student-registration"
+
+@using DAV.Client.Models.SIMS.StudentRegistration
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Student-Bio</PageTitle>
+
+<div class="d-flex justify-content-between mb-3">
+    <h5>Student-Bio</h5>
+    <a href="sims/student-registration/add" class="btn btn-primary"><i class="fa fa-add"></i> Add</a>
+</div>
+
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="Name">Name</option>
+    </select>
+    <div class="d-flex align-items-center flex-grow-1">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control"
+               style="width: 300px;"
+               autofocus
+               @bind="nameFilter"
+               @bind:event="oninput"
+               placeholder="Search..." />
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (loadFailed)
+{
+    <div class="alert alert-danger">
+        <strong>Connection Error!</strong> Could not connect to API server.
+        <button @onclick="ReloadData" class="btn btn-sm btn-warning">Retry</button>
+    </div>
+}
+else if (apiItemResponse?.Any() != true)
+{
+    <p><em>No records found</em></p>
+}
+else
+{
+    <div class="card mt-3">
+        <QuickGrid Items="FilteredItems" Pagination="@pagination" Class="table table-bordered table-striped table-hover">
+            <PropertyColumn Property="@(c => c.FirstName)" Title="First Name"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.MiddleName)" Title="Middle Name"></PropertyColumn>
+            <PropertyColumn Property="@(c => c.LastName)" Title="Last Name"></PropertyColumn>
+            <TemplateColumn Title="Actions">
+                <div class="btn-group">
+                    <button @onclick="@(() => Edit(context))" class="btn btn-sm btn-outline-primary">
+                        <i class="fa fa-edit"></i>
+                    </button>
+                    <button @onclick="@(() => Detail(context))" class="btn btn-link"><i class="fa fa-info"></i></button>
+                    <button @onclick="@(() => Delete(context))" class="btn btn-sm btn-outline-danger ms-1">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+        <Paginator State="@pagination" />
+    </div>
+}
+
+@code {
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    private List<StudentRegistration>? apiItemResponse;
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+    private string nameFilter = string.Empty;
+    private string selectedSearchAttribute = "Name";
+    private bool isLoading = true;
+    private bool loadFailed;
+
+    private IQueryable<StudentRegistration>? FilteredItems =>
+        apiItemResponse?.AsQueryable().Where(x =>
+            x.FirstName != null &&
+            x.FirstName.Contains(nameFilter, StringComparison.OrdinalIgnoreCase)
+        );
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        loadFailed = false;
+        StateHasChanged();
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
+            apiItemResponse = await Http.GetFromJsonAsync<List<StudentRegistration>>(baseUrl + "student-registration/list");
+        }
+        catch (Exception ex)
+        {
+            loadFailed = true;
+            Console.WriteLine($"API Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ReloadData() => await LoadData();
+
+    private void Edit(StudentRegistration student) => NavManager.NavigateTo($"/sims/studentbio/edit/{student.StudentRegistrationId}");
+    void Detail(StudentRegistration student)
+    {
+        NavManager.NavigateTo($"/sims/studentbio/detail/{student.StudentRegistrationId}");
+    }
+    private async Task Delete(StudentRegistration student)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete {student.FirstName}?");
+        if (!confirmed) return;
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
+            var response = await Http.DeleteAsync($"{baseUrl}student-registration?id={student.StudentRegistrationId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Success",
+                        Message = "Student deleted successfully"
+                    });
+                await LoadData();
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Delete Failed",
+                        Message = $"Server returned: {response.StatusCode}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Could not delete student: {ex.Message}"
+                });
+        }
+    }
+}

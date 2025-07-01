@@ -8,6 +8,9 @@ using static DAV.Infrastructure.Persistence.VMSConfiguration;
 using DAV.Domain.Models.Settings;
 using static DAV.Infrastructure.Persistence.SettingConfiguration;
 using DAV.Domain.Models.Auth;
+using DAV.Domain.Models.SIMS.StudentBio;
+using DAV.Domain.Models.SIMS.StudentBioInfo;
+using DAV.Domain.Models.SIMS.StudentRegistration;
 
 
 namespace DAV.Infrastructure.Persistence
@@ -27,6 +30,11 @@ namespace DAV.Infrastructure.Persistence
         public virtual DbSet<FiscalYear> FiscalYears { get; set; }
         public virtual DbSet<Semester> Semesters { get; set; }
         public virtual DbSet<Period> Periods { get; set; }
+        public virtual DbSet<StudentBio> StudentBio { get; set; }
+        public virtual DbSet<StudentBioDocument> StudentBioDocument { get; set; }
+        public virtual DbSet<StudentWithDrawal> StudentWithdrawal { get; set; }
+        public virtual DbSet<StudentRegistration> StudentRegistration { get; set; }
+        public virtual DbSet<StudentReAdmission> StudentReAdmission { get; set; }
         public virtual DbSet<AccidentCause> AccidentCauses { get; set; } = null!;
         
        
@@ -78,8 +86,9 @@ namespace DAV.Infrastructure.Persistence
             modelBuilder.ApplyConfiguration(new PromotionPolicyConfig());
             modelBuilder.ApplyConfiguration(new FiscalYearConfig());
             modelBuilder.ApplyConfiguration(new SemesterConfig());
-        
-         
+            modelBuilder.ApplyConfiguration(new StudentBioConfiguration());
+            modelBuilder.ApplyConfiguration(new StudentBioDocumentConfiguration());
+
             modelBuilder.ApplyConfiguration(new LetterHeaderConfiguration());
             modelBuilder.ApplyConfiguration(new LetterTypeConfiguration());//LetterHeaderConfiguration
             modelBuilder.ApplyConfiguration(new LetterTemplatesConfiguration());

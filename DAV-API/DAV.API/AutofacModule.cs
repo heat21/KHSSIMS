@@ -20,6 +20,11 @@ using DAV.Domain.Repositories.VMS;
 using DAV.Domain.Repositories.Setting;
 using DAV.Application.Services.GlobalKSHSMSSettingService;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
+using DAV.Domain.Repositories.SIMS.StudentBIo;
+using DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo;
+using DAV.Application.Services.GMSServices;
+using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
+using DAV.Application.Services.SIMS.StudentBio;
 namespace DAV.API.Extensions
 {
     public class AutofacModule : Module
@@ -37,8 +42,12 @@ namespace DAV.API.Extensions
             builder.RegisterType<AcademicYearRepository>().As<IAcademicYearRepository>();
             builder.RegisterType<PromotionPolicyRepository>().As<IPromotionPolicyRepository>();
             builder.RegisterType<CurriculumCourseRepository>().As<ICurriculumCourseRepository>();
+            builder.RegisterType<StudentBioRepository>().As<IStudentBioRepository>();
+            builder.RegisterType<StudentBioDocumentRepository>().As<IStudentBioDocumentRepository>();
+            builder.RegisterType<StudentRegistrationRepository>().As<IStudentRegistrationRepository>();
+            builder.RegisterType<StudentReAdmissionRepository>().As<IStudentReAdmissionRepository>();
+            builder.RegisterType<StudentWithDrawalRepository>().As<IStudentWithDrawalRepository>();
 
-        
             builder.RegisterType<LetterTypeRepository>().As<ILetterTypeRepository>();
             builder.RegisterType<LetterHeaderRepository>().As<ILetterHeaderRepository>();
             builder.RegisterType<LetterTemplatesRepository>().As<ILetterTemplatesRepository>();
@@ -59,10 +68,15 @@ namespace DAV.API.Extensions
             builder.RegisterType<RoleRepository>().As<IRoleRepository>();
             builder.RegisterType<UserRoleRepository>().As<IUserRoleRepository>();
             builder.RegisterType<EducationLevelRepository>().As<IEducationLevelRepository>();
-        
+            builder.RegisterType<StudentBioService>().As<IStudentBioService>();
+            builder.RegisterType<StudentBioDocumentService>().As<IStudentBioDocumentService>();
+            builder.RegisterType<StudentRegistrationService>().As<IStudentRegistrationService>();
+            builder.RegisterType<StudentReAdmissionService>().As<IStudentReAdmissionService>();
+            builder.RegisterType<StudentWithDrawalService>().As<IStudentWithDrawalService>();
 
-			//Services
-			builder.RegisterType<GlobalOperationLogService>().As<IGlobalOperationLogService>();
+
+            //Services
+            builder.RegisterType<GlobalOperationLogService>().As<IGlobalOperationLogService>();
 
 			
           

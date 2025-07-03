@@ -43,8 +43,9 @@ namespace DAV.Domain.Models.SIMS.StudentBioInfo
         public string? FathersContact { get; set; }
         public string? MothersName { get; set; }
         public string? MothersContact { get; set; }
-
-       // public ICollection<StudentRegistration> Registrations { get; set; } = new List<StudentRegistration>();
+        public virtual ICollection<StudentCourseRegistration> Registrations { get; set; }
+      = new List<StudentCourseRegistration>();
+        // public ICollection<StudentRegistration> Registrations { get; set; } = new List<StudentRegistration>();
     }
 
     public enum EconomicStatus

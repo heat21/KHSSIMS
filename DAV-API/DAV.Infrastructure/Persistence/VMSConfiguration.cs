@@ -15,6 +15,38 @@ namespace DAV.Infrastructure.Persistence
 {
     public class VMSConfiguration
 	{
+        // StudentCourseRegistrationConfiguration.cs
+        public class StudentCourseRegistrationConfiguration
+            : IEntityTypeConfiguration<StudentCourseRegistration>
+        {
+            public void Configure(EntityTypeBuilder<StudentCourseRegistration> builder)
+            {
+                builder.HasKey(r => r.Id);
+
+                builder.Property(r => r.Status)
+                    .HasMaxLength(20)
+                    .HasDefaultValue("Pending");
+
+                builder.Property(r => r.RegistrationDate)
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                // Relationships
+                builder.HasOne(r => r.StudentBio)
+                    .WithMany(s => s.Registrations)
+                    .HasForeignKey(r => r.StudentBioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasOne(r => r.CurriculumCourse)
+                    .WithMany()
+                    .HasForeignKey(r => r.CurriculumCourseId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasOne(r => r.Semester)
+                    .WithMany()
+                    .HasForeignKey(r => r.SemesterId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
+        }
         public class PromotionPolicyConfig : IEntityTypeConfiguration<PromotionPolicy>
         {
             public void Configure(EntityTypeBuilder<PromotionPolicy> builder)

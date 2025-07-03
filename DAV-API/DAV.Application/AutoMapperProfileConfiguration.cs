@@ -10,12 +10,13 @@ using DAV.Application.Dtos.Settings;
 using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.Auth;
 using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
+using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.SIMS.StudentBio;
 using DAV.Application.Dtos.SIMS.StudentRegistration;
 using DAV.Domain.Models.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
-
+using DAV.Domain.Repositories;
 namespace DAV.Application
 {
     public class AutoMapperProfileConfiguration : Profile
@@ -30,6 +31,14 @@ namespace DAV.Application
         {
             CreateMap<PromotionPolicyDto, PromotionPolicy>().ReverseMap();
             CreateMap<Page<PromotionPolicy>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            }); 
+            CreateMap<StudentRegistrationRequestDto, StudentCourseRegistration>().ReverseMap();
+            CreateMap<Page<StudentCourseRegistration>, Pagination>().BeforeMap((s, d) =>
             {
                 d.PageNumber = s.PageNumber;
                 d.PageSize = s.PageSize;

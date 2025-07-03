@@ -1,0 +1,18 @@
+﻿@page "/registration-confirmation"
+@inject NavigationManager Navigation
+
+<div class="alert alert-success">
+    <h4>Registration Successful!</h4>
+    <p>Your course registration has been processed successfully.</p>
+</div>
+
+<button class="btn btn-primary" @onclick="ReturnToRegistration">
+    Return to Registration
+</button>
+
+@code {
+    private void ReturnToRegistration()
+    {
+        Navigation.NavigateTo("/student-registration");
+    }
+}

@@ -19,6 +19,7 @@ namespace DAV.Infrastructure.Utility
 	{
 		// Database contexts
 		private readonly DaVDbContext _context;
+        public IStudentCourseRegistrationRepository StudentCourseRegistrationRepository { get; }
         public ICurriculumCourseRepository CurriculumCourseRepository { get; }
         public IPromotionPolicyRepository PromotionPolicyRepository { get; }
         public ISubjectPassMarkRepository SubjectPassMarkRepository { get; }
@@ -57,7 +58,8 @@ namespace DAV.Infrastructure.Utility
 		{
 			_context = context;
 
-          
+
+            StudentCourseRegistrationRepository = new StudentCourseRegistrationRepository(_context);
         CurriculumCourseRepository = new CurriculumCourseRepository(_context);
         PromotionPolicyRepository = new PromotionPolicyRepository(_context);
         SubjectPassMarkRepository = new SubjectPassMarkRepository(_context);

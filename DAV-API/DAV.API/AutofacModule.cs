@@ -25,6 +25,7 @@ using DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo;
 using DAV.Application.Services.GMSServices;
 using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 using DAV.Application.Services.SIMS.StudentBio;
+using DAV.Application.Services;
 namespace DAV.API.Extensions
 {
     public class AutofacModule : Module
@@ -40,6 +41,8 @@ namespace DAV.API.Extensions
 
 		
             builder.RegisterType<AcademicYearRepository>().As<IAcademicYearRepository>();
+            builder.RegisterType<SemesterRepository>().As<ISemesterRepository>();
+            builder.RegisterType<StudentCourseRegistrationRepository>().As<IStudentCourseRegistrationRepository>();
             builder.RegisterType<PromotionPolicyRepository>().As<IPromotionPolicyRepository>();
             builder.RegisterType<CurriculumCourseRepository>().As<ICurriculumCourseRepository>();
             builder.RegisterType<StudentBioRepository>().As<IStudentBioRepository>();
@@ -81,6 +84,7 @@ namespace DAV.API.Extensions
 			
           
            
+            builder.RegisterType<RegistrationService>().As<IRegistrationService>();
             builder.RegisterType<AcademicYearKSHSMSService>().As<IAcademicYearKSHSMSService>();
             builder.RegisterType<CurriculumCourseService>().As<ICurriculumCourseService>();
             builder.RegisterType<PromotionPolicyService>().As<IPromotionPolicyService>();

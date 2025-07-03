@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace DAV.Application.Dtos
+namespace DAV.Application.Dtos.KSHSMSCourseRelated
 
 {
     // StudentRegistrationRequestDto.cs
@@ -27,6 +27,28 @@ namespace DAV.Application.Dtos
         [Required(ErrorMessage = "At least one course must be selected")]
         [MinLength(1, ErrorMessage = "At least one course must be selected")]
         public List<int> CurriculumCourseIds { get; set; } = new();
+        [Required]
+        [MinLength(1)]
+        public List<int> SelectedCourseIds { get; set; } = new();
+    }
+    public class RegistrationResult
+    {
+        public bool Success { get; }
+        public string Message { get; }
+        public int RegisteredCount { get; }
+
+        public RegistrationResult(bool success, string message, int count = 0)
+        {
+            Success = success;
+            Message = message;
+            RegisteredCount = count;
+        }
+    }
+    public class RegistrationStatusDto
+    {
+        public string Status { get; set; }
+        public DateTime RegistrationDate { get; set; }
+        public List<CurriculumCourse> Courses { get; set; } = new();
     }
 
 }

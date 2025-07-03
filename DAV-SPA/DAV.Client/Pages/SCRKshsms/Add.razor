@@ -1,0 +1,310 @@
+﻿@page "/student-registration"
+@using BlazorBootstrap
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+
+<h3>Student Course Registration</h3>
+
+<style>
+    .card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .card.border-primary {
+            border: 2px solid #0d6efd;
+            background-color: rgba(13, 110, 253, 0.05);
+        }
+
+    .form-check-label {
+        cursor: pointer;
+        user-select: none;
+    }
+</style>
+
+<EditForm Model="_registrationRequest" OnValidSubmit="HandleRegistration">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="form-group row mb-3">
+        <div class="col-md-6">
+            <label for="studentSelect">Student</label>
+            <InputSelect @bind-Value="_registrationRequest.StudentBioId" id="studentSelect" class="form-control">
+                <option value="">Select Student</option>
+                @foreach (var student in _students)
+                {
+                    <option value="@student.Id">@student.FullName</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => _registrationRequest.StudentBioId)" />
+        </div>
+
+        <div class="col-md-3">
+            <label for="gradeLevel">Grade Level</label>
+            <InputSelect @bind-Value="_registrationRequest.GradeLevel" id="gradeLevel" class="form-control"
+                         @onchange="async () => await LoadCourses()">
+                @for (int i = 1; i <= 13; i++)
+                {
+                    <option value="@i">Grade @i</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => _registrationRequest.GradeLevel)" />
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <h5>Available Courses for Grade @_registrationRequest.GradeLevel</h5>
+        @if (_loadingCourses)
+        {
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (!_availableCourses.Any())
+        {
+            <div class="alert alert-info">Please select a grade level to view available courses</div>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (var course in _availableCourses)
+                {
+                    <div class="col-md-6 mb-3">
+                        <div class="card @(_selectedCourses.Contains(course.Id) ? "border-primary" : "")">
+                            <div class="card-body">
+                                <div class="form-check">
+                                    <input type="checkbox"
+                                           checked="@_selectedCourses.Contains(course.Id)"
+                                           @onchange="@((e) => ToggleCourseSelection(course.Id, e.Value))"
+                                           class="form-check-input" />
+                                    <label class="form-check-label">
+                                        <strong>@course.SubjectName</strong>
+                                    </label>
+                                    <span class="badge bg-secondary float-end">Grade @course.GradeLevel</span>
+                                    @if (!string.IsNullOrEmpty(course.Status))
+                                    {
+                                        <span class="badge bg-info float-end me-2">@course.Status</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary" disabled="@(_isProcessing || !IsFormValid())">
+            @if (_isProcessing)
+            {
+                <span class="spinner-border spinner-border-sm" role="status"></span>
+                <span> Registering...</span>
+            }
+            else
+            {
+                <span>Register Student for Selected Courses</span>
+            }
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    private StudentRegistrationRequestDto _registrationRequest = new();
+    private List<StudentDto> _students = new();
+    private List<CurriculumCourseDto> _availableCourses = new();
+    private HashSet<int> _selectedCourses = new();
+    private bool _isProcessing;
+    private bool _loadingCourses;
+    private string baseUrl = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await LoadStudents();
+    }
+
+    private bool IsFormValid()
+    {
+        return _registrationRequest.StudentBioId > 0
+            && _registrationRequest.GradeLevel > 0
+            && _selectedCourses.Count > 0;
+    }
+
+    private async Task LoadStudents()
+    {
+        try
+        {
+            var response = await Http.GetAsync(baseUrl + "student-registration/");
+            if (response.IsSuccessStatusCode)
+            {
+                _students = await response.Content.ReadFromJsonAsync<List<StudentDto>>();
+                ShowToast("Students loaded successfully", ToastType.Success);
+            }
+            else
+            {
+                ShowToast($"Error loading students: {response.StatusCode}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading students: {ex.Message}", ToastType.Danger);
+        }
+    }
+
+    private async Task LoadCourses()
+    {
+        if (_registrationRequest.GradeLevel == 0)
+        {
+            _availableCourses.Clear();
+            return;
+        }
+
+        _loadingCourses = true;
+        _selectedCourses.Clear();
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.GetAsync(baseUrl + $"Course/by-grade/{_registrationRequest.GradeLevel}");
+            if (response.IsSuccessStatusCode)
+            {
+                _availableCourses = await response.Content.ReadFromJsonAsync<List<CurriculumCourseDto>>();
+                ShowToast($"Loaded {_availableCourses.Count} courses for grade {_registrationRequest.GradeLevel}", ToastType.Success);
+            }
+            else
+            {
+                ShowToast($"Error loading courses: {response.StatusCode}", ToastType.Danger);
+                _availableCourses.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading courses: {ex.Message}", ToastType.Danger);
+            _availableCourses.Clear();
+        }
+        finally
+        {
+            _loadingCourses = false;
+        }
+    }
+
+    private async Task HandleRegistration()
+    {
+        if (!IsFormValid())
+        {
+            ShowToast("Please fill all required fields and select at least one course", ToastType.Warning);
+            return;
+        }
+
+        _isProcessing = true;
+
+        try
+        {
+            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
+
+            var response = await Http.PostAsJsonAsync(
+                baseUrl + "api/student-course-registrations",
+                _registrationRequest);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<RegistrationResult>();
+                if (result.Success)
+                {
+                    ShowToast($"Successfully registered student for {result.RegisteredCount} courses", ToastType.Success);
+                    // Reset form
+                    _registrationRequest = new();
+                    _selectedCourses.Clear();
+                    _availableCourses.Clear();
+                }
+                else
+                {
+                    ShowToast(result.Message, ToastType.Danger);
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Registration failed: {error}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Registration error: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            _isProcessing = false;
+        }
+    }
+
+    private void ShowToast(string message, ToastType type, string title = "")
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Title = string.IsNullOrEmpty(title)
+                    ? type == ToastType.Success ? "Success" : "Error"
+                    : title,
+                Message = message,
+                Type = type
+            });
+    }
+    private void ToggleCourseSelection(int courseId, object isChecked)
+    {
+        var checkedValue = isChecked as bool? ?? false;
+        if (checkedValue)
+        {
+            _selectedCourses.Add(courseId);
+        }
+        else
+        {
+            _selectedCourses.Remove(courseId);
+        }
+        StateHasChanged();
+    }
+
+    public class CurriculumCourseDto
+    {
+        public int Id { get; set; }
+        public string SubjectName { get; set; }
+        public int GradeLevel { get; set; }
+        public string Status { get; set; }
+    }
+
+    public class StudentDto
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; }
+    }
+
+    public class StudentRegistrationRequestDto
+    {
+        [Required(ErrorMessage = "Student is required")]
+        public int StudentBioId { get; set; }
+
+        [Required(ErrorMessage = "Grade level is required")]
+        [Range(1, 13, ErrorMessage = "Grade level must be between 1 and 13")]
+        public int GradeLevel { get; set; }
+
+        [Required(ErrorMessage = "At least one course must be selected")]
+        public List<int> SelectedCourseIds { get; set; } = new();
+    }
+
+    public class RegistrationResult
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public int RegisteredCount { get; set; }
+    }
+}

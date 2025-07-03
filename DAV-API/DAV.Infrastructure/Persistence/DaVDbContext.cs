@@ -24,6 +24,7 @@ namespace DAV.Infrastructure.Persistence
                   : base(options)
         {
         }
+        public DbSet<StudentCourseRegistration> StudentCourseRegistrations { get; set; }
         public DbSet<CurriculumCourse> CurriculumCourses { get; set; }
         public virtual DbSet<SubjectPassMark> SubjectPassMarks { get; set; }
         public virtual DbSet<PromotionPolicy> PromotionPolicys { get; set; }
@@ -81,6 +82,7 @@ namespace DAV.Infrastructure.Persistence
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {  
+            modelBuilder.ApplyConfiguration(new StudentCourseRegistrationConfig());
             modelBuilder.ApplyConfiguration(new CurriculumCourseConfig());
             modelBuilder.ApplyConfiguration(new SubjectPassMarkConfig());
             modelBuilder.ApplyConfiguration(new PromotionPolicyConfig());

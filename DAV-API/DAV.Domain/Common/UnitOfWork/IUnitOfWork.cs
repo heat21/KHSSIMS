@@ -17,6 +17,7 @@ public interface IUnitOfWork : IDisposable
     Task<bool> boolCommitAsync();
    // Task<bool> StrictCommitAsync();
     Task RollbackAsync();
+    public IStudentCourseRegistrationRepository StudentCourseRegistrationRepository { get; }
     public IPromotionPolicyRepository PromotionPolicyRepository { get; }
     public ICurriculumCourseRepository CurriculumCourseRepository { get; }
     public ISubjectPassMarkRepository SubjectPassMarkRepository { get; }

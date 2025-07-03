@@ -16,8 +16,7 @@ namespace DAV.Infrastructure.Persistence
     public class VMSConfiguration
 	{
         // StudentCourseRegistrationConfiguration.cs
-        public class StudentCourseRegistrationConfiguration
-            : IEntityTypeConfiguration<StudentCourseRegistration>
+        public class StudentCourseRegistrationConfig: IEntityTypeConfiguration<StudentCourseRegistration>
         {
             public void Configure(EntityTypeBuilder<StudentCourseRegistration> builder)
             {

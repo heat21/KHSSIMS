@@ -16,5 +16,6 @@ namespace DAV.Application.Dtos.GlobalSettingOfKSHSMS
         public int Id { get; set; }
         public string SubjectName { get; set; }
         public int GradeLevel { get; set; }
+        public string Status { get; set; }
     }
 }

@@ -34,7 +34,7 @@ namespace DAV.Domain.Models
     public class RegistrationViewModel
     {
         [Required]
-        [Display(Name = "StudentBio")]
+        [Display(Name = "Student")]
         public int StudentId { get; set; }
 
         [Required]
@@ -46,6 +46,10 @@ namespace DAV.Domain.Models
         [Display(Name = "Semester")]
         public int SemesterId { get; set; }
 
+        // Add this property
+        public IEnumerable<Semester> AvailableSemesters { get; set; } = new List<Semester>();
+        // or
+        //public ICollection<Semester> AvailableSemesters { get; set; } = new List<Semester>();
         public List<CurriculumCourse> AvailableCourses { get; set; } = new();
         public List<int> SelectedCourseIds { get; set; } = new();
     }

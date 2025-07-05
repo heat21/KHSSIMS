@@ -4,13 +4,21 @@ namespace DAV.Application.Common.ApiResponse
 {
     public class ApiItemResponse<T> where T : class
     {
+
         public ApiItemResponse()
         {
             Data = new List<T>();
             Meta = new Meta();
         }
+     
 
-
+        public class ApiResponse
+        {
+            public bool Success { get; set; }
+            public string Message { get; set; }
+        }
+        public bool Success { get; set; }
+        public string Message { get; set; }
         public List<T> Data { get; set; }
         public Meta Meta { get; set; }
     }
@@ -46,6 +54,12 @@ namespace DAV.Application.Common.ApiResponse
         public int PageNumber { get; set; }
         public int PageSize { get; set; }
     }
+}
+public class ApiSingleItemResponse<T> where T : class
+{
+    public bool Success { get; set; }
+    public string Message { get; set; }
+    public T Data { get; set; }
 }
 public class ErrorResponse
 {

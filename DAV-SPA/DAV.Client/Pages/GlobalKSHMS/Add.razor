@@ -320,7 +320,7 @@
             <h3><i class="fas fa-calendar-alt me-2"></i> Academic Calendar Management</h3>
             <div class="header-buttons">
                 <button class="btn btn-light" @onclick="CreateNew">
-                    <i class="fas fa-plus me-1"></i> New Fiscal Year
+                    <i class="fas fa-plus me-1"></i> New Academic Calendar
                 </button>
                 <button class="btn btn-outline-light" @onclick="UpdateStatuses">
                     <i class="fas fa-sync me-1"></i> Refresh Statuses
@@ -333,7 +333,7 @@
             <div class="search-box">
                 <i class="fas fa-search"></i>
                 <input type="text" class="form-control"
-                       placeholder="Search fiscal years..."
+                       placeholder="Search Academic Calendar years..."
                        @bind="searchTerm"
                        @bind:event="oninput" />
             </div>
@@ -365,10 +365,10 @@
         </div>
     </div>
 
-    <!-- Fiscal Years Grid -->
+    <!-- Academic Calendars Grid -->
     <div class="fiscal-year-grid">
         <div class="grid-header">
-            <div class="col-name">Fiscal Year</div>
+            <div class="col-name">Academic Calendar</div>
             <div class="col-duration">Duration</div>
             <div class="col-status">Status</div>
             <div class="col-actions">Actions</div>
@@ -388,8 +388,8 @@
             <div class="grid-row no-results">
                 <div class="col-12 text-center py-4">
                     <i class="fas fa-calendar-times fa-2x mb-2"></i>
-                    <h5>No fiscal years found</h5>
-                    <p>Try adjusting your search or create a new fiscal year</p>
+                    <h5>No Academic Calendar years found</h5>
+                    <p>Try adjusting your search or create a new Academic Calendar year</p>
                 </div>
             </div>
         }
@@ -491,7 +491,7 @@
     </div>
 </div>
 
-<!-- Fiscal Year Edit Modal -->
+<!-- Academic Calendar Edit Modal -->
 @if (showEditModal)
 {
     <div class="modal-backdrop show" @onclick="CloseEditModal"></div>
@@ -501,7 +501,7 @@
                 <div class="modal-header bg-academic text-white">
                     <h5 class="modal-title">
                         <i class="fas @(currentFiscalYear.Id > 0 ? "fa-edit" : "fa-plus") me-2"></i>
-                        @(currentFiscalYear.Id > 0 ? "Edit Fiscal Year" : "New Fiscal Year")
+                        @(currentFiscalYear.Id > 0 ? "Edit Academic Calendar" : "New Academic Calendar")
                     </h5>
                     <button type="button" class="btn-close btn-close-white"
                             @onclick="CloseEditModal"></button>
@@ -512,7 +512,7 @@
                     <div class="modal-body">
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label class="form-label">Fiscal Year Name</label>
+                                <label class="form-label">Academic Calendar Name</label>
                                 <InputText @bind-Value="currentFiscalYear.Name" class="form-control" />
                                 <ValidationMessage For="@(() => currentFiscalYear.Name)" />
                             </div>
@@ -618,7 +618,7 @@
                             }
                             else
                             {
-                                <span>Save Fiscal Year</span>
+                                <span>Save Academic Calendar</span>
                             }
                         </button>
                     </div>

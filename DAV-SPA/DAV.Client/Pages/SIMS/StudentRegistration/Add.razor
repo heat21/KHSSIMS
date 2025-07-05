@@ -26,6 +26,16 @@
                 }
             </select>
         </div>
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["Grade Level"]:</label>
+            <select class="form-select me-2" required>
+                <option value="">@localizer["Select Grade Level"]</option>
+                @foreach (var sources in Enum.GetValues(typeof(GradeLevel)).Cast<GradeLevel>())
+                {
+                    <option value="@sources">@localizer[$"{sources}"]</option>
+                }
+            </select>
+        </div>
     </div>
 
     @if (Model!.RegistrationType == StuRegistrationType.NewStudent)

@@ -5,160 +5,411 @@
 @inject ToastService ToastService
 @inject IConfiguration Configuration
 @using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using System.Text.Json.Serialization
 
-<h3>Student Course Registration</h3>
-
-<style>
-    .card {
-        transition: all 0.3s ease;
-        cursor: pointer;
-    }
-
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-        }
-
-        .card.border-primary {
-            border: 2px solid #0d6efd;
-            background-color: rgba(13, 110, 253, 0.05);
-        }
-
-    .form-check-label {
-        cursor: pointer;
-        user-select: none;
-    }
-</style>
-
-<EditForm Model="_registrationRequest" OnValidSubmit="HandleRegistration">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
-
-    <div class="form-group row mb-3">
-        <div class="col-md-6">
-            <label for="studentSelect">Student</label>
-            <InputSelect @bind-Value="_registrationRequest.StudentBioId" id="studentSelect" class="form-control">
-                <option value="">Select Student</option>
-                @foreach (var student in _students)
-                {
-                    <option value="@student.Id">@student.FullName</option>
-                }
-            </InputSelect>
-            <ValidationMessage For="@(() => _registrationRequest.StudentBioId)" />
-        </div>
-
-        <div class="col-md-3">
-            <label for="gradeLevel">Grade Level</label>
-            <InputSelect @bind-Value="_registrationRequest.GradeLevel" id="gradeLevel" class="form-control"
-                         @onchange="async () => await LoadCourses()">
-                @for (int i = 1; i <= 13; i++)
-                {
-                    <option value="@i">Grade @i</option>
-                }
-            </InputSelect>
-            <ValidationMessage For="@(() => _registrationRequest.GradeLevel)" />
-        </div>
+<div class="app-container">
+    <div class="header-section text-center mb-5">
+        <h1 class="display-5 fw-bold text-gradient">Student Course Registration</h1>
+        <p class="text-muted">Manage student course selections with our intuitive registration system</p>
     </div>
 
-    <div class="mb-4">
-        <h5>Available Courses for Grade @_registrationRequest.GradeLevel</h5>
-        @if (_loadingCourses)
-        {
-            <div class="text-center">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-        }
-        else if (!_availableCourses.Any())
-        {
-            <div class="alert alert-info">Please select a grade level to view available courses</div>
-        }
-        else
-        {
-            <div class="row">
-                @foreach (var course in _availableCourses)
-                {
-                    <div class="col-md-6 mb-3">
-                        <div class="card @(_selectedCourses.Contains(course.Id) ? "border-primary" : "")">
-                            <div class="card-body">
-                                <div class="form-check">
-                                    <input type="checkbox"
-                                           checked="@_selectedCourses.Contains(course.Id)"
-                                           @onchange="@((e) => ToggleCourseSelection(course.Id, e.Value))"
-                                           class="form-check-input" />
-                                    <label class="form-check-label">
-                                        <strong>@course.SubjectName</strong>
-                                    </label>
-                                    <span class="badge bg-secondary float-end">Grade @course.GradeLevel</span>
-                                    @if (!string.IsNullOrEmpty(course.Status))
+    <div class="registration-card card shadow-lg border-0">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="_registrationRequest" OnValidSubmit="ShowConfirmationModal" class="needs-validation" novalidate>
+                <DataAnnotationsValidator />
+                <ValidationSummary class="alert alert-danger mb-4" />
+
+                <!-- Student Search Section -->
+                <div class="search-section mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-search me-2 fs-4 text-primary"></i>
+                        <h5 class="m-0">Student Information</h5>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text bg-primary text-white">
+                                    <i class="bi bi-person-badge"></i>
+                                </span>
+                                <input type="text" @bind="_studentIdSearch" @bind:event="oninput"
+                                       class="form-control form-control-lg"
+                                       placeholder="Enter Student ID"
+                                       id="studentSearch" />
+                                <button class="btn btn-primary" type="button"
+                                        @onclick="SearchStudent" disabled="@_searchingStudent">
+                                    @if (_searchingStudent)
                                     {
-                                        <span class="badge bg-info float-end me-2">@course.Status</span>
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                        <span>Searching</span>
                                     }
+                                    else
+                                    {
+                                        <i class="bi bi-search me-2"></i>
+                                        <span>Search</span>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (_searchedStudent != null)
+                    {
+                        <div class="student-info-card mt-3">
+                            <div class="d-flex align-items-center">
+                                <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-person fs-4"></i>
                                 </div>
+                                <div class="ms-3">
+                                    <h5 class="mb-0">@_searchedStudent.FullName</h5>
+                                    <div class="text-muted small">
+                                        <span>ID: @_searchedStudent.StudentRegistrationId</span> |
+                                        <span>Grade: @_searchedStudent.GradeLevel</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Course Selection Section -->
+                <div class="course-selection-section mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-journal-bookmark me-2 fs-4 text-primary"></i>
+                        <h5 class="m-0">Course Selection</h5>
+                        @if (_selectedCourses.Count > 0)
+                        {
+                            <span class="badge bg-success ms-2">
+                                @_selectedCourses.Count selected
+                            </span>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <InputSelect @bind-Value="_registrationRequest.SemesterId"
+                                         id="semester" class="form-select">
+                                <option value="1">Semester 1</option>
+                                <option value="2">Semester 2</option>
+                            </InputSelect>
+                            <label for="semester" class="required-label">Semester</label>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="form-floating">
+                                <InputSelect @bind-Value="_registrationRequest.GradeLevel"
+                                             id="gradeLevel" class="form-select"
+                                             disabled="@(_searchedStudent == null)">
+                                    <option value="">-- Select Grade --</option>
+                                    @for (int i = 1; i <= 13; i++)
+                                    {
+                                        <option value="@i">Grade @i</option>
+                                    }
+                                </InputSelect>
+                                <label for="gradeLevel" class="required-label">Grade Level</label>
+                                <ValidationMessage For="@(() => _registrationRequest.GradeLevel)" class="text-danger small" />
+                            </div>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <button class="btn btn-outline-primary w-100" @onclick="LoadCourses"
+                                    disabled="@(_registrationRequest.GradeLevel == 0 || _searchedStudent == null || _loadingCourses)">
+                                @if (_loadingCourses)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Load Courses</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-arrow-repeat me-2"></i>
+                                    <span>Load Courses</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="courses-container">
+                        @if (_loadingCourses)
+                        {
+                            <div class="text-center py-4">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading courses...</span>
+                                </div>
+                                <p class="mt-3 text-muted">Loading available courses...</p>
+                            </div>
+                        }
+                        else if (!_availableCourses.Any() && _registrationRequest.GradeLevel > 0)
+                        {
+                            <div class="alert alert-warning d-flex align-items-center">
+                                <i class="bi bi-exclamation-circle me-3 fs-4"></i>
+                                <div>
+                                    <h6 class="mb-1">No courses available</h6>
+                                    <p class="mb-0">No courses found for the selected grade level</p>
+                                </div>
+                            </div>
+                        }
+                        else if (_availableCourses.Any())
+                        {
+                            <h6 class="mb-3 text-muted">Available Courses for Grade @_registrationRequest.GradeLevel</h6>
+                            <div class="row row-cols-1 row-cols-md-2 g-3">
+                                @foreach (var course in _availableCourses)
+                                {
+                                    <div class="col">
+                                        <div class="card h-100 course-card @(_selectedCourses.Contains(course.Id) ? "border-primary selected" : "")"
+                                             @onclick="() => ToggleCourseSelection(course.Id)">
+                                            <div class="card-body">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="form-check flex-grow-1">
+                                                        <input type="checkbox"
+                                                               checked="@_selectedCourses.Contains(course.Id)"
+                                                               class="form-check-input"
+                                                               @onchange="@((e) => ToggleCourseSelection(course.Id, e.Value))" />
+                                                        <label class="form-check-label fw-medium">
+                                                            @course.SubjectName
+                                                        </label>
+                                                    </div>
+                                                    <div class="badge-container">
+                                                        <span class="badge bg-primary">Grade @course.GradeLevel</span>
+                                                        @if (!string.IsNullOrEmpty(course.Status))
+                                                        {
+                                                            <span class="badge bg-info ms-1">@course.Status</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                                <div class="mt-2 text-muted small">
+                                                    <i class="bi bi-clock me-1"></i> Course ID: @course.Id
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info d-flex align-items-center">
+                                <i class="bi bi-info-circle me-3 fs-4"></i>
+                                <div>
+                                    <h6 class="mb-1">Select grade level</h6>
+                                    <p class="mb-0">Please select a grade level and click "Load Courses"</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Selected Courses Preview -->
+                @if (_selectedCourses.Any())
+                {
+                    <div class="selected-courses-section mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-check-circle me-2 fs-4 text-success"></i>
+                            <h5 class="m-0">Selected Courses</h5>
+                        </div>
+
+                        <div class="selected-courses-container">
+                            <div class="row g-2">
+                                @foreach (var courseId in _selectedCourses)
+                                {
+                                    var course = _availableCourses.FirstOrDefault(c => c.Id == courseId);
+                                    if (course != null)
+                                    {
+                                        <div class="col-md-6">
+                                            <div class="selected-course-item bg-light p-3 rounded d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-0">@course.SubjectName</h6>
+                                                    <small class="text-muted">ID: @course.Id | Grade: @course.GradeLevel</small>
+                                                </div>
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveCourse(courseId)">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
                             </div>
                         </div>
                     </div>
                 }
-            </div>
-        }
-    </div>
 
-    <div class="mb-3">
-        <button type="submit" class="btn btn-primary" disabled="@(_isProcessing || !IsFormValid())">
-            @if (_isProcessing)
-            {
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-                <span> Registering...</span>
-            }
-            else
-            {
-                <span>Register Student for Selected Courses</span>
-            }
-        </button>
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="ResetForm">
+                        <i class="bi bi-x-circle me-2"></i>
+                        Reset Form
+                    </button>
+                    <button type="submit" class="btn btn-success" disabled="@(_isProcessing || !IsFormValid())">
+                        @if (_isProcessing)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Processing</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-circle me-2"></i>
+                            <span>Register Student</span>
+                        }
+                    </button>
+                </div>
+            </EditForm>
+        </div>
     </div>
-</EditForm>
+</div>
+
+<!-- Confirmation Modal -->
+@if (_showConfirmationModal)
+{
+    <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
+    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="HideConfirmationModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="confirmation-content">
+                        <div class="student-info mb-4">
+                            <h6>Student Information</h6>
+                            <div class="d-flex align-items-center bg-light p-3 rounded">
+                                <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-person fs-4"></i>
+                                </div>
+                                <div class="ms-3">
+                                    <h5 class="mb-0">@_searchedStudent?.FullName</h5>
+                                    <div class="text-muted small">
+                                        <span>ID: @_searchedStudent?.StudentRegistrationId</span> |
+                                        <span>Grade: @_registrationRequest.GradeLevel</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="courses-info">
+                            <h6>Selected Courses (@_selectedCourses.Count)</h6>
+                            <div class="selected-courses-list bg-light p-3 rounded">
+                                @if (_selectedCourses.Any())
+                                {
+                                    <ul class="list-group">
+                                        @foreach (var courseId in _selectedCourses)
+                                        {
+                                            var course = _availableCourses.FirstOrDefault(c => c.Id == courseId);
+                                            if (course != null)
+                                            {
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <span class="fw-medium">@course.SubjectName</span>
+                                                        <div class="text-muted small">ID: @course.Id | Grade: @course.GradeLevel</div>
+                                                    </div>
+                                                    <span class="badge bg-primary">Selected</span>
+                                                </li>
+                                            }
+                                        }
+                                    </ul>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-3">
+                                        <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
+                                        <p class="mt-2 mb-0">No courses selected</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="HideConfirmationModal">
+                        <i class="bi bi-x-circle me-2"></i> Cancel
+                    </button>
+                    <button type="button" class="btn btn-success" @onclick="ConfirmRegistration">
+                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     private StudentRegistrationRequestDto _registrationRequest = new();
-    private List<StudentDto> _students = new();
     private List<CurriculumCourseDto> _availableCourses = new();
     private HashSet<int> _selectedCourses = new();
     private bool _isProcessing;
     private bool _loadingCourses;
+    private bool _searchingStudent;
+    private bool _showConfirmationModal;
     private string baseUrl = string.Empty;
+    private string _studentIdSearch = "";
+    private StudentSearchResultDto _searchedStudent;
 
     protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
-        await LoadStudents();
     }
 
     private bool IsFormValid()
     {
-        return _registrationRequest.StudentBioId > 0
+        return _searchedStudent != null
             && _registrationRequest.GradeLevel > 0
             && _selectedCourses.Count > 0;
     }
 
-    private async Task LoadStudents()
+    private async Task SearchStudent()
     {
+        if (string.IsNullOrWhiteSpace(_studentIdSearch))
+        {
+            ShowToast("Please enter a student ID", ToastType.Warning);
+            return;
+        }
+
+        _searchingStudent = true;
+        _searchedStudent = null;
+        _availableCourses.Clear();
+        _selectedCourses.Clear();
+
         try
         {
-            var response = await Http.GetAsync(baseUrl + "student-registration/");
+            var response = await Http.GetAsync($"{baseUrl}student-registration/student/{_studentIdSearch}");
             if (response.IsSuccessStatusCode)
             {
-                _students = await response.Content.ReadFromJsonAsync<List<StudentDto>>();
-                ShowToast("Students loaded successfully", ToastType.Success);
+                var json = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiItemResponse<StudentSearchResultDto>>(
+                    json,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (result != null && result.Success && result.Data != null)
+                {
+                    _searchedStudent = result.Data;
+                    _registrationRequest.StudentRegistrationId = _searchedStudent.StudentRegistrationId;
+                    _registrationRequest.GradeLevel = _searchedStudent.GradeLevel;
+                    ShowToast($"Found student: {_searchedStudent.FullName}", ToastType.Success);
+                }
+                else
+                {
+                    ShowToast(result?.Message ?? "Student not found", ToastType.Warning);
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                ShowToast("Student not found", ToastType.Warning);
             }
             else
             {
-                ShowToast($"Error loading students: {response.StatusCode}", ToastType.Danger);
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Error searching student: {response.StatusCode}", ToastType.Danger);
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error loading students: {ex.Message}", ToastType.Danger);
+            ShowToast($"Search error: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            _searchingStudent = false;
         }
     }
 
@@ -166,7 +417,7 @@
     {
         if (_registrationRequest.GradeLevel == 0)
         {
-            _availableCourses.Clear();
+            ShowToast("Please select a grade level first", ToastType.Warning);
             return;
         }
 
@@ -176,21 +427,54 @@
 
         try
         {
-            var response = await Http.GetAsync(baseUrl + $"Course/by-grade/{_registrationRequest.GradeLevel}");
+            var response = await Http.GetAsync($"{baseUrl}Course/by-grade/{_registrationRequest.GradeLevel}");
             if (response.IsSuccessStatusCode)
             {
-                _availableCourses = await response.Content.ReadFromJsonAsync<List<CurriculumCourseDto>>();
-                ShowToast($"Loaded {_availableCourses.Count} courses for grade {_registrationRequest.GradeLevel}", ToastType.Success);
+                var json = await response.Content.ReadAsStringAsync();
+
+                // First try to parse as ApiItemResponse
+                try
+                {
+                    var result = JsonSerializer.Deserialize<ApiItemResponse<List<CurriculumCourseDto>>>(
+                        json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+
+                    if (result != null && result.Success)
+                    {
+                        _availableCourses = result.Data;
+                        ShowToast($"Loaded {_availableCourses.Count} courses", ToastType.Success);
+                        return;
+                    }
+                }
+                catch
+                {
+                    // If ApiItemResponse fails, try direct list
+                }
+
+                // Try to parse as direct list
+                try
+                {
+                    _availableCourses = JsonSerializer.Deserialize<List<CurriculumCourseDto>>(
+                        json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+                    ShowToast($"Loaded {_availableCourses.Count} courses", ToastType.Success);
+                }
+                catch (Exception ex)
+                {
+                    ShowToast($"Failed to parse courses: {ex.Message}", ToastType.Danger);
+                }
             }
             else
             {
-                ShowToast($"Error loading courses: {response.StatusCode}", ToastType.Danger);
+                ShowToast("Failed to load courses", ToastType.Danger);
                 _availableCourses.Clear();
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error loading courses: {ex.Message}", ToastType.Danger);
+            ShowToast($"Network error: {ex.Message}", ToastType.Danger);
             _availableCourses.Clear();
         }
         finally
@@ -199,70 +483,10 @@
         }
     }
 
-    private async Task HandleRegistration()
+    private void ToggleCourseSelection(int courseId, object isChecked = null)
     {
-        if (!IsFormValid())
-        {
-            ShowToast("Please fill all required fields and select at least one course", ToastType.Warning);
-            return;
-        }
+        var checkedValue = isChecked as bool? ?? !_selectedCourses.Contains(courseId);
 
-        _isProcessing = true;
-
-        try
-        {
-            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
-
-            var response = await Http.PostAsJsonAsync(
-                baseUrl + "api/student-course-registrations",
-                _registrationRequest);
-
-            if (response.IsSuccessStatusCode)
-            {
-                var result = await response.Content.ReadFromJsonAsync<RegistrationResult>();
-                if (result.Success)
-                {
-                    ShowToast($"Successfully registered student for {result.RegisteredCount} courses", ToastType.Success);
-                    // Reset form
-                    _registrationRequest = new();
-                    _selectedCourses.Clear();
-                    _availableCourses.Clear();
-                }
-                else
-                {
-                    ShowToast(result.Message, ToastType.Danger);
-                }
-            }
-            else
-            {
-                var error = await response.Content.ReadAsStringAsync();
-                ShowToast($"Registration failed: {error}", ToastType.Danger);
-            }
-        }
-        catch (Exception ex)
-        {
-            ShowToast($"Registration error: {ex.Message}", ToastType.Danger);
-        }
-        finally
-        {
-            _isProcessing = false;
-        }
-    }
-
-    private void ShowToast(string message, ToastType type, string title = "")
-    {
-        ToastService.Notify(new ToastMessage
-            {
-                Title = string.IsNullOrEmpty(title)
-                    ? type == ToastType.Success ? "Success" : "Error"
-                    : title,
-                Message = message,
-                Type = type
-            });
-    }
-    private void ToggleCourseSelection(int courseId, object isChecked)
-    {
-        var checkedValue = isChecked as bool? ?? false;
         if (checkedValue)
         {
             _selectedCourses.Add(courseId);
@@ -271,7 +495,203 @@
         {
             _selectedCourses.Remove(courseId);
         }
+    }
+
+    private void RemoveCourse(int courseId)
+    {
+        _selectedCourses.Remove(courseId);
+    }
+
+    private void ShowConfirmationModal()
+    {
+        if (!IsFormValid())
+        {
+            ShowToast("Please complete all required selections", ToastType.Warning);
+            return;
+        }
+
+        if (_selectedCourses.Count == 0)
+        {
+            ShowToast("Please select at least one course", ToastType.Warning);
+            return;
+        }
+
+        _showConfirmationModal = true;
         StateHasChanged();
+    }
+
+    private void HideConfirmationModal()
+    {
+        _showConfirmationModal = false;
+        StateHasChanged();
+    }
+
+    private async Task ConfirmRegistration()
+    {
+        // Validate courses before sending
+        if (_selectedCourses.Count == 0)
+        {
+            ShowToast("Please select at least one course", ToastType.Warning);
+            return;
+        }
+
+        HideConfirmationModal();
+        _isProcessing = true;
+
+        try
+        {
+            var request = new StudentRegistrationRequestDto
+                {
+                    StudentRegistrationId = _registrationRequest.StudentRegistrationId,
+                    GradeLevel = _registrationRequest.GradeLevel,
+                    SemesterId = _registrationRequest.SemesterId, // Add semester
+                    SelectedCourseIds = _selectedCourses.ToList()
+                };
+
+            var response = await Http.PostAsJsonAsync(
+                $"{baseUrl}student-course-registrations",
+                request,
+                jsonOptions
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+
+                RegistrationResult result = null;
+
+                try
+                {
+                    result = JsonSerializer.Deserialize<RegistrationResult>(
+                        json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+                }
+                catch
+                {
+                    // Try alternative format if needed
+                }
+
+                if (result != null && result.Success)
+                {
+                    ShowToast(
+                        $"Successfully registered {_searchedStudent.FullName} for {result.RegisteredCount} courses!",
+                        ToastType.Success,
+                        "Registration Complete"
+                    );
+
+                    // Reset only course selections
+                    _selectedCourses.Clear();
+                    _availableCourses.Clear();
+                }
+                else
+                {
+                    ShowToast("Registration succeeded but unexpected response", ToastType.Success);
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+
+                // Handle validation errors
+                try
+                {
+                    var problemDetails = JsonSerializer.Deserialize<ProblemDetails>(
+                        error,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+
+                    if (problemDetails?.Errors != null)
+                    {
+                        foreach (var err in problemDetails.Errors)
+                        {
+                            ShowToast($"{err.Key}: {string.Join(", ", err.Value)}", ToastType.Warning);
+                        }
+                    }
+                    else
+                    {
+                        ShowToast($"Registration failed: {problemDetails?.Title ?? error}", ToastType.Danger);
+                    }
+                }
+                catch
+                {
+                    ShowToast($"Registration failed: {error}", ToastType.Danger);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Network error: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            _isProcessing = false;
+        }
+    }
+
+    private void ResetForm()
+    {
+        _registrationRequest = new();
+        _selectedCourses.Clear();
+        _availableCourses.Clear();
+        _searchedStudent = null;
+        _studentIdSearch = "";
+        _showConfirmationModal = false;
+        ShowToast("Form has been reset", ToastType.Info);
+    }
+
+    private void ShowToast(string message, ToastType type, string title = "")
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Title = title,
+                Message = message,
+                Type = type
+            });
+    }
+    private JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters = { new JsonStringEnumConverter() }
+        };
+    public class StudentRegistrationRequestDto
+    {
+        // Match backend property names exactly
+        [JsonPropertyName("studentBioId")]
+        public int StudentRegistrationId { get; set; }
+
+        public int GradeLevel { get; set; }
+
+        [JsonPropertyName("semesterId")]
+        public int SemesterId { get; set; } = 1; // Default value or set dynamically
+
+        [JsonPropertyName("selectedCourseIds")]
+        public List<int> SelectedCourseIds { get; set; } = new();
+    }
+
+    // Add this to handle enum serialization
+    public class JsonStringEnumConverter : System.Text.Json.Serialization.JsonConverter<Enum>
+    {
+        public override Enum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            return (Enum)Enum.Parse(typeToConvert, reader.GetString());
+        }
+
+        public override void Write(Utf8JsonWriter writer, Enum value, JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value.ToString());
+        }
+    }
+
+    // DTOs
+    public class StudentSearchResultDto
+    {
+        public int StudentRegistrationId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string FullName => $"{FirstName} {LastName}";
+        public int GradeLevel { get; set; }
     }
 
     public class CurriculumCourseDto
@@ -282,24 +702,14 @@
         public string Status { get; set; }
     }
 
-    public class StudentDto
-    {
-        public int Id { get; set; }
-        public string FullName { get; set; }
-    }
+    // public class StudentRegistrationRequestDto
+    // {
+    //     public int StudentRegistrationId { get; set; }
+    //     public int GradeLevel { get; set; }
 
-    public class StudentRegistrationRequestDto
-    {
-        [Required(ErrorMessage = "Student is required")]
-        public int StudentBioId { get; set; }
-
-        [Required(ErrorMessage = "Grade level is required")]
-        [Range(1, 13, ErrorMessage = "Grade level must be between 1 and 13")]
-        public int GradeLevel { get; set; }
-
-        [Required(ErrorMessage = "At least one course must be selected")]
-        public List<int> SelectedCourseIds { get; set; } = new();
-    }
+    //     [JsonPropertyName("curriculumCourseIds")]
+    //     public List<int> CurriculumCourseIds { get; set; } = new();
+    // }
 
     public class RegistrationResult
     {
@@ -307,4 +717,234 @@
         public string Message { get; set; }
         public int RegisteredCount { get; set; }
     }
+
+    public class ApiItemResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
+    }
+
+    public class ProblemDetails
+    {
+        public string Type { get; set; }
+        public string Title { get; set; }
+        public int Status { get; set; }
+        public string Detail { get; set; }
+        public Dictionary<string, string[]> Errors { get; set; }
+    }
 }
+
+<style>
+    /* Modern styling with gradient accents */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #4361ee, #3a0ca3);
+        --secondary-gradient: linear-gradient(135deg, #4cc9f0, #3a0ca3);
+        --success-gradient: linear-gradient(135deg, #2ecc71, #27ae60);
+    }
+
+    .app-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f8fafc;
+    }
+
+    .header-section {
+        margin-bottom: 2.5rem;
+        padding: 1.5rem;
+        background: white;
+        border-radius: 1rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .text-gradient {
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .registration-card {
+        border-radius: 1rem;
+        overflow: hidden;
+        border: none;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .student-avatar {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .student-info-card {
+        background: #f8f9fa;
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+        border-left: 4px solid #4361ee;
+    }
+
+    .course-selection-section, .selected-courses-section {
+        background: #f8fafc;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .course-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+
+        .course-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(67, 97, 238, 0.1);
+            border-color: #a5b4fc;
+        }
+
+        .course-card.selected {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.2);
+            border: 2px solid #4361ee;
+            background-color: rgba(67, 97, 238, 0.05);
+        }
+
+    .form-check-input {
+        cursor: pointer;
+        transform: scale(1.2);
+    }
+
+    .form-check-label {
+        cursor: pointer;
+        user-select: none;
+        font-weight: 500;
+    }
+
+    .selected-course-item {
+        transition: all 0.2s ease;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+    }
+
+        .selected-course-item:hover {
+            background: #edf2f7 !important;
+        }
+
+    .badge-container .badge {
+        font-weight: 500;
+        padding: 0.4em 0.75em;
+    }
+
+    .btn-primary {
+        background: var(--primary-gradient);
+        border: none;
+        font-weight: 500;
+    }
+
+    .btn-outline-primary {
+        border-color: #4361ee;
+        color: #4361ee;
+        font-weight: 500;
+    }
+
+        .btn-outline-primary:hover {
+            background: #4361ee;
+            color: white;
+        }
+
+    .btn-success {
+        background: var(--success-gradient);
+        border: none;
+        font-weight: 500;
+    }
+
+    .btn-lg {
+        padding: 0.75rem 1.5rem;
+    }
+
+    .confirmation-content {
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        background: #f8fafc;
+    }
+
+    .selected-courses-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .list-group-item {
+        border-radius: 0.5rem !important;
+        margin-bottom: 0.5rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    /* Modal styling */
+    .modal-backdrop {
+        opacity: 0.5;
+    }
+
+    .modal-content {
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+        padding: 1.5rem;
+    }
+
+    .modal-body {
+        padding: 2rem;
+    }
+
+    .modal-footer {
+        padding: 1.5rem;
+        background: #f8fafc;
+    }
+
+    /* Required field indicator */
+    .required-label::after {
+        content: " *";
+        color: #dc3545;
+    }
+
+    /* Responsive adjustments */
+    @@media (max-width: 768px) {
+        .app-container {
+            padding: 1rem;
+        }
+
+        .registration-card {
+            border-radius: 0.75rem;
+        }
+
+        .header-section h1 {
+            font-size: 1.8rem;
+        }
+
+        .modal-dialog {
+            margin: 1rem;
+        }
+
+        .input-group {
+            flex-direction: column;
+        }
+
+            .input-group > .form-control,
+            .input-group > .btn {
+                width: 100%;
+                margin-top: 0.5rem;
+            }
+    }
+</style>

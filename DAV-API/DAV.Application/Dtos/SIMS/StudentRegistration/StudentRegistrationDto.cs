@@ -1,4 +1,5 @@
-﻿using DAV.Domain.Models.Settings;
+﻿using DAV.Domain.Common;
+using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using System;
@@ -29,7 +30,7 @@ namespace DAV.Application.Dtos.SIMS.StudentRegistration
         public StudentStatus StudentStatus { get; set; }
         public ApprovalStatus Approval { get; set; }
         public Gender Gender { get; set; }
-
+        public GradeLevel GradeLevel { get; set; }
         // public StudentBio StudentBioID { get; set; } = null!;
 
         public required string AcadamicYear { get; set; }

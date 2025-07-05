@@ -1,5 +1,14 @@
 ﻿namespace DAV.Client.Models.Common
 {
+    public enum GradeLevel
+    {
+        Grade9,
+        Grade10,
+        Grade11,
+        Grade12
+
+
+    }
     public enum PaymentCategory
     {
         Vehicle = 0,

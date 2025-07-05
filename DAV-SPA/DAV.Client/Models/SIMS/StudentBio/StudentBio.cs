@@ -43,6 +43,8 @@ namespace DAV.Client.Models.SIMS.StudentBio
         public string? FathersContact { get; set; }
         public string? MothersName { get; set; }
         public string? MothersContact { get; set; }
+        public GradeLevel GradeLevel { get; set; }
+
     }
     public enum EconomicStatus
     {

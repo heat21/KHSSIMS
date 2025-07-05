@@ -9,6 +9,7 @@ using DAV.Domain.Common.Pagination;
 using DAV.Application.Dtos.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using DAV.Application.Dtos.SIMS.StudentRegistration;
+using DAV.Application.Dtos.KSHSMSCourseRelated;
 
 namespace DAV.Application.Services.SIMS.StudentBio
 {
@@ -20,5 +21,6 @@ namespace DAV.Application.Services.SIMS.StudentBio
         Task<ResultMessageDto> Edit(StudentRegistrationDto dto);
         Task<ResultMessageDto> Delete(int id);
         Task<IReadOnlyList<StudentRegistrationDto>> GetList();
+        Task<ApiSingleItemResponse<StudentSearchResultDto>> GetStudentForRegistration(int id);
     }
 }

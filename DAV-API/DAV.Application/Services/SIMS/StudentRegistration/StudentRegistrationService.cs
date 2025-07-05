@@ -2,6 +2,7 @@
 using DAV.Application.Common;
 using DAV.Application.Common.ApiResponse;
 using DAV.Application.Dtos;
+using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.SIMS.StudentBio;
 using DAV.Application.Dtos.SIMS.StudentRegistration;
 using DAV.Application.Services.SIMS.StudentBio;
@@ -64,7 +65,7 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
                     ZoneId = dto.ZoneId,
                     WeredaId = dto.WeredaId,
                     KebeleName = dto.KebeleName,
-
+                    GradeLevel = dto.GradeLevel,
                     CreatedDate = DateTime.UtcNow,
                     CreatedBy = dto.CreatedBy
                 };
@@ -99,6 +100,7 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
 
                         StudentRegistrationId = registration.StudentRegistrationId,
                         StudentStatus = StudentStatus.Active,
+                        GradeLevel = dto.GradeLevel,
 
                         CreatedDate = DateTime.UtcNow,
                         CreatedBy = dto.CreatedBy
@@ -149,6 +151,69 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
             return new ResultMessageDto() { Message = "Item is updated successfully", Id = ac.StudentRegistrationId };
         }
 
+        // StudentRegistrationService.cs
+        public async Task<ApiSingleItemResponse<StudentSearchResultDto>> GetStudentForRegistration(int id)
+        {
+            try
+            {
+                var student = await _unitOfWork.StudentRegistrationRepository.GetStudentForRegistration(id);
+
+                if (student == null)
+                {
+                    return new ApiSingleItemResponse<StudentSearchResultDto>
+                    {
+                        Success = false,
+                        Message = "Student not found",
+                        Data = null  // Single null value
+                    };
+                }
+
+                return new ApiSingleItemResponse<StudentSearchResultDto>
+                {
+                    Success = true,
+                    Message = "Student found",
+                    Data = new StudentSearchResultDto  // Single DTO object
+                    {
+                        StudentRegistrationId = student.StudentRegistrationId,
+                        FirstName = student.FirstName,
+                        LastName = student.LastName,
+                        GradeLevel = (int)student.GradeLevel
+                    }
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiSingleItemResponse<StudentSearchResultDto>
+                {
+                    Success = false,
+                    Message = $"Database error: {ex.Message}",
+                    Data = null  // Single null value
+                };
+            }
+        }
+        //        return new ApiItemResponse<StudentSearchResultDto>
+        //        {
+        //            Success = true,
+        //            Message = "Student found",
+        //            Data = new StudentSearchResultDto
+        //            {
+        //                StudentBioId = student.StudentBioId,
+        //                FirstName = student.FirstName,
+        //                LastName = student.LastName,
+        //                CurrentGradeLevel = student.CurrentGradeLevel
+        //            }
+        //        };
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return new ApiItemResponse<StudentSearchResultDto>
+        //        {
+        //            Success = false,
+        //            Message = $"Database error: {ex.Message}",
+        //            Data = null
+        //        };
+        //    }
+        //}
         public async Task<ApiItemResponse<StudentRegistrationDto>> GetAll(Pageable pageable)
         {
 

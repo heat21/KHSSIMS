@@ -409,6 +409,9 @@ namespace DAV.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("int");
 
+                    b.Property<int>("GradeLevel")
+                        .HasColumnType("int");
+
                     b.Property<string>("GuardianAdress")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -558,6 +561,9 @@ namespace DAV.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Gender")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GradeLevel")
                         .HasColumnType("int");
 
                     b.Property<string>("GuardianAdress")

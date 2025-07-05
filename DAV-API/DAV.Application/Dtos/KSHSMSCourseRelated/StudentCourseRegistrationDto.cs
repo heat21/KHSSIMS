@@ -44,6 +44,14 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
             RegisteredCount = count;
         }
     }
+    public class StudentSearchResultDto
+    {
+        public int StudentRegistrationId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public int GradeLevel { get; set; }
+        public string FullName => $"{FirstName} {LastName}";
+    }
     public class RegistrationStatusDto
     {
         public string Status { get; set; }

@@ -87,6 +87,24 @@ namespace DAV.API.Controllers.SIMS
                 throw new Exception(ex.Message);
             }
         }
+        [HttpGet("student/{id}")]
+        [ProducesResponseType(typeof(ApiItemResponse<StudentRegistrationDto>), 200)]
+        public async Task<IActionResult> GetStudentForRegistration(int id)
+        {
+            try
+            {
+                var response = await _StudentRegistrationService.GetStudentForRegistration(id);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                   // Success = false,
+                    Message = $"Error retrieving student: {ex.Message}"
+                });
+            }
+        }
         [HttpDelete]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
         public async Task<IActionResult> Delete(int id)

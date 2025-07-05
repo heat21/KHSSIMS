@@ -1,4 +1,5 @@
-﻿using DAV.Client.Models.Settings;
+﻿using DAV.Client.Models.Common;
+using DAV.Client.Models.Settings;
 using DAV.Client.Models.SIMS.StudentBio;
 using DAV.Domain.Models.LMS.DrivingLicense;
 using static DAV.Domain.Models.LMS.ApplicantRegistration.Applicant;
@@ -23,6 +24,7 @@ namespace DAV.Client.Models.SIMS.StudentRegistration
         public EconomicStatus EconomicStatuses { get; set; }
         public ApprovalStatus Approval { get; set; }
         public Gender Gender { get; set; }
+        public GradeLevel GradeLevel { get; set; }
 
         // public StudentBio StudentBioID { get; set; } = null!;
 

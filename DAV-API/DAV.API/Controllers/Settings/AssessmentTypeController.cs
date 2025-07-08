@@ -13,11 +13,10 @@ using AutoMapper;
 
 using Modules = DAV.Domain.Models.VMS.Modules;
 
-
 namespace DAV.API.Controllers.Settings
 {
-    [Tags(" Assessment Type")]
-    [Route("api/assessment-type")]
+	[Tags(" Assessment Type")]
+	[Route("api/assessment-type")]
 	[ApiController]
 	public class AssessmentTypeController : BaseController
 	{
@@ -26,18 +25,18 @@ namespace DAV.API.Controllers.Settings
 		private readonly IUserService _user;
 		private readonly IMapper _mapper;
 
-		public AssessmentTypeController(IAssessmentTypeService assessmentTypeService, IMapper mapper, IUserService user, IGlobalOperationLogService globalOperationLogService)
+		public AssessmentTypeController(
+			IAssessmentTypeService assessmentTypeService,
+			IMapper mapper,
+			IUserService user,
+			IGlobalOperationLogService globalOperationLogService)
 		{
 			SetUserClaims();
-            _AssessmentTypeService = assessmentTypeService;
+			_AssessmentTypeService = assessmentTypeService;
 			_log = globalOperationLogService;
 			_user = user;
-
+			_mapper = mapper; // You weren't assigning the mapper parameter
 		}
-
-
-		// Controller actions
-
 
 		[HttpGet]
 		[ProducesResponseType(typeof(ApiItemResponse<AssessmentTypeDto>), 200)]
@@ -46,6 +45,7 @@ namespace DAV.API.Controllers.Settings
 			var response = await _AssessmentTypeService.GetAll(pageable);
 			return Ok(response);
 		}
+
 		[HttpGet("list")]
 		[ProducesResponseType(typeof(List<AssessmentTypeDto>), 200)]
 		public async Task<IActionResult> GetAll()
@@ -61,16 +61,13 @@ namespace DAV.API.Controllers.Settings
 			try
 			{
 				var response = await _AssessmentTypeService.GetById(id);
-
 				return Ok(response);
 			}
 			catch (Exception ex)
 			{
-
-				throw new Exception(ex.Message);
+				return StatusCode(500, new { message = ex.Message });
 			}
 		}
-
 
 		[HttpPost]
 		[ProducesResponseType(typeof(ResultMessageDto), 201)]
@@ -81,36 +78,38 @@ namespace DAV.API.Controllers.Settings
 			{
 				return BadRequest(ModelState);
 			}
+
 			try
 			{
 				var response = await _AssessmentTypeService.Create(dto);
 
 				string preparedUserName = User?.Identity?.Name ?? string.Empty;
-
 				var user = await _user.GetByUserName(preparedUserName);
 				preparedUserName = $"{user.UserName}";
 				string ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-						  ?? HttpContext.Connection.RemoteIpAddress?.ToString();
+								  ?? HttpContext.Connection.RemoteIpAddress?.ToString();
 
-				var logRes = await _log.Create(new GlobalOperationLogDto
+				// Map DTO to domain model
+				var logDto = new GlobalOperationLogDto
 				{
 					UserName = preparedUserName,
-					IpAddress = ipAddress, // populate the actual IP address if needed
-					Description = $"User created Country new registration {dto.AssessmentTypeId}",
+					IpAddress = ipAddress,
+					Description = $"User created Assessment Type with ID {response.Id}",
 					Module = (Application.Dtos.VMS.Modules)Modules.Setting,
 					Status = "Success",
 					TimeAccessed = DateTime.Now,
-					Type = "Country in Setting"
-				});
+					Type = "Assessment Type Creation in Setting"
+				};
 
-				return CreatedAtRoute("", new { id = response.Id }, response);
+				await _log.Create(logDto);
+
+				return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
 			}
-			catch (Exception)
+			catch (Exception ex)
 			{
-				throw;
+				return StatusCode(500, new { message = ex.Message });
 			}
 		}
-
 
 		[HttpPut]
 		[ProducesResponseType(typeof(ResultMessageDto), 201)]
@@ -121,33 +120,35 @@ namespace DAV.API.Controllers.Settings
 			{
 				return BadRequest(ModelState);
 			}
+
 			try
 			{
 				var response = await _AssessmentTypeService.Edit(dto);
 
 				string preparedUserName = User?.Identity?.Name ?? string.Empty;
-
 				var user = await _user.GetByUserName(preparedUserName);
 				preparedUserName = $"{user.UserName}";
 				string ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
 								  ?? HttpContext.Connection.RemoteIpAddress?.ToString();
 
-				var logRes = await _log.Create(new GlobalOperationLogDto
+				var logDto = new GlobalOperationLogDto
 				{
 					UserName = preparedUserName,
 					IpAddress = ipAddress,
-					Description = $"User updated Country registration {dto.AssessmentTypeId}",
+					Description = $"User updated Assessment Type with ID {dto.AssessmentTypeId}",
 					Module = (Application.Dtos.VMS.Modules)Modules.Setting,
 					Status = "Success",
 					TimeAccessed = DateTime.Now,
-					Type = "Country Update in Setting"
-				});
+					Type = "Assessment Type Update in Setting"
+				};
 
-				return CreatedAtRoute("", new { id = response.Id }, response);
+				await _log.Create(logDto);
+
+				return Ok(response);
 			}
 			catch (Exception ex)
 			{
-				throw new Exception(ex.Message);
+				return StatusCode(500, new { message = ex.Message });
 			}
 		}
 
@@ -160,30 +161,30 @@ namespace DAV.API.Controllers.Settings
 				var response = await _AssessmentTypeService.Delete(id);
 
 				string preparedUserName = User?.Identity?.Name ?? string.Empty;
-
 				var user = await _user.GetByUserName(preparedUserName);
 				preparedUserName = $"{user.UserName}";
 				string ipAddress = HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
 								  ?? HttpContext.Connection.RemoteIpAddress?.ToString();
 
-				var logRes = await _log.Create(new GlobalOperationLogDto
+				var logDto = new GlobalOperationLogDto
 				{
 					UserName = preparedUserName,
 					IpAddress = ipAddress,
-					Description = $"User deleted Country with ID {id}",
+					Description = $"User deleted Assessment Type with ID {id}",
 					Module = (Application.Dtos.VMS.Modules)Modules.Setting,
 					Status = "Success",
 					TimeAccessed = DateTime.Now,
-					Type = "Country Deletion in Setting"
-				});
+					Type = "Assessment Type Deletion in Setting"
+				};
+
+				await _log.Create(logDto);
 
 				return Ok(response);
 			}
 			catch (Exception ex)
 			{
-				throw new Exception(ex.Message);
+				return StatusCode(500, new { message = ex.Message });
 			}
 		}
-
 	}
-	}
+}

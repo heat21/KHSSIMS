@@ -18,7 +18,7 @@ namespace DAV.Application.Dtos.Settings
 
             public double Weight { get; set; }
 
-            public ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
+          //  public ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
         }
 
     }

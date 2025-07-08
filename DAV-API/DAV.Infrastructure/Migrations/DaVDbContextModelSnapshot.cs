@@ -22,6 +22,29 @@ namespace DAV.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AssessmentType", b =>
+                {
+                    b.Property<int>("AssessmentTypeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssessmentTypeId"));
+
+                    b.Property<double>("MaxScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("Weight")
+                        .HasColumnType("float");
+
+                    b.HasKey("AssessmentTypeId");
+
+                    b.ToTable("AssessmentType");
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.AccidentCause", b =>
                 {
                     b.Property<int>("AccidentCauseId")
@@ -37,6 +60,24 @@ namespace DAV.Infrastructure.Migrations
                     b.HasKey("AccidentCauseId");
 
                     b.ToTable("AccidentCauses");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.Assessment.Assessment", b =>
+                {
+                    b.Property<int>("AssessmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssessmentId"));
+
+                    b.Property<int?>("AssessmentTypeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AssessmentId");
+
+                    b.HasIndex("AssessmentTypeId");
+
+                    b.ToTable("Assessment");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Auth.Role", b =>
@@ -1605,6 +1646,13 @@ namespace DAV.Infrastructure.Migrations
                     b.ToTable("GlobalOperationLog");
                 });
 
+            modelBuilder.Entity("DAV.Domain.Models.Assessment.Assessment", b =>
+                {
+                    b.HasOne("AssessmentType", null)
+                        .WithMany("Assessments")
+                        .HasForeignKey("AssessmentTypeId");
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.Auth.UserRole", b =>
                 {
                     b.HasOne("DAV.Domain.Models.Auth.Role", "Role")
@@ -1761,6 +1809,11 @@ namespace DAV.Infrastructure.Migrations
                     b.Navigation("CurriculumCourse");
 
                     b.Navigation("PromotionPolicy");
+                });
+
+            modelBuilder.Entity("AssessmentType", b =>
+                {
+                    b.Navigation("Assessments");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Auth.Role", b =>

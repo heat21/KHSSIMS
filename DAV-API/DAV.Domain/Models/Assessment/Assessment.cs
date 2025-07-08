@@ -8,6 +8,6 @@ namespace DAV.Domain.Models.Assessment
 {
     public class Assessment
     {
-
+        public int AssessmentId { get; set; }
     }
 }

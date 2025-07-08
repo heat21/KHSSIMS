@@ -10,6 +10,7 @@ using DAV.Application.Dtos.SIMS.StudentRegistration;
 
 namespace DAV.API.Controllers.SIMS
 {
+    [Tags("Student Registration")]
     [Route("api/student-registration")]
     [ApiController]
     public class StudentRegistrationController : BaseController

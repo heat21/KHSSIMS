@@ -29,6 +29,7 @@ public interface IUnitOfWork : IDisposable
     public IStudentWithDrawalRepository StudentWithDrawalRepository { get; }
     public IStudentRegistrationRepository StudentRegistrationRepository { get; }
     public IStudentReAdmissionRepository StudentReAdmissionRepository { get; }
+    public IAssessmentTypeRepository AssessmentTypeRepository { get; }
     public IEducationLevelRepository EducationLevelRepository { get; }
     public ILetterRequestingRegistrationRepository LetterRequestingRegistrationRepository { get; }
     public ILetterTemplatesRepository LetterTemplatesRepository { get; }

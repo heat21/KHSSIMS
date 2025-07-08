@@ -33,6 +33,7 @@ namespace DAV.Infrastructure.Utility
         public IStudentWithDrawalRepository StudentWithDrawalRepository { get; }
         public IStudentRegistrationRepository StudentRegistrationRepository { get; }
         public IStudentReAdmissionRepository StudentReAdmissionRepository { get; }
+        public IAssessmentTypeRepository AssessmentTypeRepository { get; }
 
 
 
@@ -71,6 +72,7 @@ namespace DAV.Infrastructure.Utility
             StudentWithDrawalRepository = new StudentWithDrawalRepository(_context);
             StudentRegistrationRepository = new StudentRegistrationRepository(_context);
             StudentReAdmissionRepository = new StudentReAdmissionRepository(_context);
+            AssessmentTypeRepository = new AssessmentTypeRepository(_context);
 
 
 

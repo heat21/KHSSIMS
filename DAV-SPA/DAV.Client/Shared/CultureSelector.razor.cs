@@ -22,8 +22,8 @@ namespace DAV.Client.Shared
         (string Name, string DisplayName, string NativeName)[] cultures = new[]
         {
             ("en-US", "English", "English"),
-            ("am", "Amharic", "አማርኛ"),
-            ("ti", "Tigrinya", "ትግርኛ")
+            //("am", "Amharic", "አማርኛ"),
+            //("ti", "Tigrinya", "ትግርኛ")
         };
         CultureInfo Culture
         {

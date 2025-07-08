@@ -12,6 +12,7 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
 
 {
     // StudentRegistrationRequestDto.cs
+    // Remove the unused property
     public class StudentRegistrationRequestDto : AuditableDto
     {
         [Required(ErrorMessage = "Student ID is required")]
@@ -24,12 +25,27 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
         [Required(ErrorMessage = "Semester is required")]
         public int SemesterId { get; set; }
 
+        // KEEP ONLY THE PROPERTY YOU ACTUALLY USE
         [Required(ErrorMessage = "At least one course must be selected")]
         [MinLength(1, ErrorMessage = "At least one course must be selected")]
-        public List<int> CurriculumCourseIds { get; set; } = new();
-        [Required]
-        [MinLength(1)]
         public List<int> SelectedCourseIds { get; set; } = new();
+    }
+    // In your ASP.NET Core controller
+    public class RegistrationRequest
+    {
+        [Required(ErrorMessage = "Student ID is required")]
+        public int StudentBioId { get; set; }
+
+        [Required(ErrorMessage = "Grade level is required")]
+        [Range(1, 12, ErrorMessage = "Invalid grade level")]
+        public int GradeLevel { get; set; }
+
+        [Required(ErrorMessage = "Semester is required")]
+        public int SemesterId { get; set; }
+
+        [Required(ErrorMessage = "At least one course must be selected")]
+        [MinLength(1, ErrorMessage = "At least one course must be selected")]
+        public List<int> SelectedCourseIds { get; set; } = new List<int>();
     }
     public class RegistrationResult
     {

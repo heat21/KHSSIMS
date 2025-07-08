@@ -38,7 +38,11 @@ namespace DAV.Application.Services
 
             public async Task<RegistrationResult> RegisterStudentAsync(StudentRegistrationRequestDto model)
             {
-                var semester = await _semesterRepo.GetByIdAsync(model.SemesterId);
+            if (model.SelectedCourseIds == null || model.SelectedCourseIds.Count == 0)
+            {
+                return new RegistrationResult(false, "No courses selected");
+            }
+            var semester = await _semesterRepo.GetByIdAsync(model.SemesterId);
                 if (semester == null ||
                     DateTime.Today < semester.RegistrationOpen ||
                     DateTime.Today > semester.RegistrationClose)

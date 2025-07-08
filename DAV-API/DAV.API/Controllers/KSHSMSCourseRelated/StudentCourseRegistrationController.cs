@@ -17,6 +17,8 @@ using DAV.Application.Dtos.KSHSMSCourseRelated;
 // StudentCourseRegistrationController.cs
 namespace DAV.Application.Controllers
 {
+    [Tags("Course Enrollment")]
+
     [ApiController]
     [Route("api/student-course-registrations")]
 

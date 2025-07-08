@@ -42,7 +42,7 @@
                                     @if (_searchingStudent)
                                     {
                                         <span class="spinner-border spinner-border-sm me-2"></span>
-                                        <span>Searching</span>
+                                        <span>Search</span>
                                     }
                                     else
                                     {
@@ -85,44 +85,35 @@
                             </span>
                         }
                     </div>
-                    <div class="col-md-6">
-                        <div class="form-floating">
-                            <InputSelect @bind-Value="_registrationRequest.SemesterId"
-                                         id="semester" class="form-select">
-                                <option value="1">Semester 1</option>
-                                <option value="2">Semester 2</option>
-                            </InputSelect>
-                            <label for="semester" class="required-label">Semester</label>
-                        </div>
-                    </div>
+
+                    <!-- Semester Selection -->
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <div class="form-floating">
-                                <InputSelect @bind-Value="_registrationRequest.GradeLevel"
-                                             id="gradeLevel" class="form-select"
-                                             disabled="@(_searchedStudent == null)">
-                                    <option value="">-- Select Grade --</option>
-                                    @for (int i = 1; i <= 13; i++)
-                                    {
-                                        <option value="@i">Grade @i</option>
-                                    }
+                                <InputSelect @bind-Value="_registrationRequest.SemesterId"
+                                             id="semester" class="form-select">
+                                    <option value="1">Semester 1</option>
+                                    <option value="2">Semester 2</option>
                                 </InputSelect>
-                                <label for="gradeLevel" class="required-label">Grade Level</label>
-                                <ValidationMessage For="@(() => _registrationRequest.GradeLevel)" class="text-danger small" />
+                                <label for="semester" class="required-label">Semester</label>
                             </div>
                         </div>
+
+                        <!-- Grade Level (Hidden but required) -->
+                        <input type="hidden" @bind="_registrationRequest.GradeLevel" />
+
                         <div class="col-md-6 d-flex align-items-center">
                             <button class="btn btn-outline-primary w-100" @onclick="LoadCourses"
-                                    disabled="@(_registrationRequest.GradeLevel == 0 || _searchedStudent == null || _loadingCourses)">
+                                    disabled="@(_searchedStudent == null || _loadingCourses)">
                                 @if (_loadingCourses)
                                 {
                                     <span class="spinner-border spinner-border-sm me-2"></span>
-                                    <span>Load Courses</span>
+                                    <span>Reload Courses</span>
                                 }
                                 else
                                 {
                                     <i class="bi bi-arrow-repeat me-2"></i>
-                                    <span>Load Courses</span>
+                                    <span>Reload Courses</span>
                                 }
                             </button>
                         </div>
@@ -144,7 +135,7 @@
                                 <i class="bi bi-exclamation-circle me-3 fs-4"></i>
                                 <div>
                                     <h6 class="mb-1">No courses available</h6>
-                                    <p class="mb-0">No courses found for the selected grade level</p>
+                                    <p class="mb-0">No courses found for Grade @_registrationRequest.GradeLevel</p>
                                 </div>
                             </div>
                         }
@@ -190,8 +181,8 @@
                             <div class="alert alert-info d-flex align-items-center">
                                 <i class="bi bi-info-circle me-3 fs-4"></i>
                                 <div>
-                                    <h6 class="mb-1">Select grade level</h6>
-                                    <p class="mb-0">Please select a grade level and click "Load Courses"</p>
+                                    <h6 class="mb-1">Search for student</h6>
+                                    <p class="mb-0">Please enter a student ID to load available courses</p>
                                 </div>
                             </div>
                         }
@@ -233,12 +224,13 @@
                 }
 
                 <!-- Action Buttons -->
+                <!-- Action Buttons -->
                 <div class="d-flex justify-content-between mt-4 pt-3 border-top">
                     <button type="button" class="btn btn-outline-secondary" @onclick="ResetForm">
                         <i class="bi bi-x-circle me-2"></i>
                         Reset Form
                     </button>
-                    <button type="submit" class="btn btn-success" disabled="@(_isProcessing || !IsFormValid())">
+                    <button type="submit" class="btn btn-success" disabled="@_isProcessing">
                         @if (_isProcessing)
                         {
                             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
@@ -386,6 +378,10 @@
                     _searchedStudent = result.Data;
                     _registrationRequest.StudentRegistrationId = _searchedStudent.StudentRegistrationId;
                     _registrationRequest.GradeLevel = _searchedStudent.GradeLevel;
+
+                    // Automatically load courses after finding student
+                    await LoadCourses();
+
                     ShowToast($"Found student: {_searchedStudent.FullName}", ToastType.Success);
                 }
                 else
@@ -415,14 +411,15 @@
 
     private async Task LoadCourses()
     {
-        if (_registrationRequest.GradeLevel == 0)
+        if (_registrationRequest.GradeLevel == 0 || _searchedStudent == null)
         {
-            ShowToast("Please select a grade level first", ToastType.Warning);
+            ShowToast("Please search for a student first", ToastType.Warning);
             return;
         }
 
-        _loadingCourses = true;
         _selectedCourses.Clear();
+        // SYNC: Clear the DTO's list too
+        _registrationRequest.SelectedCourseIds.Clear();
         StateHasChanged();
 
         try
@@ -490,36 +487,55 @@
         if (checkedValue)
         {
             _selectedCourses.Add(courseId);
+            // SYNC: Update the DTO's list
+            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
         }
         else
         {
             _selectedCourses.Remove(courseId);
+            // SYNC: Update the DTO's list
+            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
         }
     }
-
     private void RemoveCourse(int courseId)
     {
         _selectedCourses.Remove(courseId);
+        // SYNC: Update the DTO's list
+        _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
     }
 
     private void ShowConfirmationModal()
     {
-        if (!IsFormValid())
-        {
-            ShowToast("Please complete all required selections", ToastType.Warning);
-            return;
-        }
-
+        // First check if any courses are selected
         if (_selectedCourses.Count == 0)
         {
             ShowToast("Please select at least one course", ToastType.Warning);
             return;
         }
 
+        // Then check if student is selected
+        if (_searchedStudent == null)
+        {
+            ShowToast("Please search and select a student", ToastType.Warning);
+            return;
+        }
+
+        // Then check if grade level is set
+        if (_registrationRequest.GradeLevel == 0)
+        {
+            ShowToast("Grade level is required", ToastType.Warning);
+            return;
+        }
+
         _showConfirmationModal = true;
         StateHasChanged();
     }
-
+    // private bool IsFormValid()
+    // {
+    //     return _searchedStudent != null
+    //         && _registrationRequest.GradeLevel > 0
+    //         && _selectedCourses.Count > 0;
+    // }
     private void HideConfirmationModal()
     {
         _showConfirmationModal = false;
@@ -528,25 +544,25 @@
 
     private async Task ConfirmRegistration()
     {
-        // Validate courses before sending
-        if (_selectedCourses.Count == 0)
-        {
-            ShowToast("Please select at least one course", ToastType.Warning);
-            return;
-        }
-
-        HideConfirmationModal();
-        _isProcessing = true;
-
         try
         {
             var request = new StudentRegistrationRequestDto
                 {
                     StudentRegistrationId = _registrationRequest.StudentRegistrationId,
                     GradeLevel = _registrationRequest.GradeLevel,
-                    SemesterId = _registrationRequest.SemesterId, // Add semester
+                    SemesterId = _registrationRequest.SemesterId,
+                    CurriculumCourseIds = _selectedCourses.ToList(),
                     SelectedCourseIds = _selectedCourses.ToList()
                 };
+                 Console.WriteLine("Registration Request:");
+        Console.WriteLine($"Student ID: {request.StudentRegistrationId}");
+        Console.WriteLine($"Grade Level: {request.GradeLevel}");
+        Console.WriteLine($"Semester ID: {request.SemesterId}");
+        Console.WriteLine($"Course IDs: {string.Join(", ", request.SelectedCourseIds)}");
+        Console.WriteLine($"JSON Payload: {JsonSerializer.Serialize(request, jsonOptions)}");
+
+            // DEBUG: Log the request before sending
+            Console.WriteLine($"Sending registration request: {JsonSerializer.Serialize(request)}");
 
             var response = await Http.PostAsJsonAsync(
                 $"{baseUrl}student-course-registrations",
@@ -554,69 +570,46 @@
                 jsonOptions
             );
 
+            // DEBUG: Log response status
+            Console.WriteLine($"Response status: {response.StatusCode}");
+
             if (response.IsSuccessStatusCode)
             {
                 var json = await response.Content.ReadAsStringAsync();
 
-                RegistrationResult result = null;
+                // DEBUG: Log raw response
+                Console.WriteLine($"Raw response: {json}");
 
                 try
                 {
-                    result = JsonSerializer.Deserialize<RegistrationResult>(
+                    var result = JsonSerializer.Deserialize<RegistrationResult>(
                         json,
                         new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
                     );
-                }
-                catch
-                {
-                    // Try alternative format if needed
-                }
 
-                if (result != null && result.Success)
-                {
-                    ShowToast(
-                        $"Successfully registered {_searchedStudent.FullName} for {result.RegisteredCount} courses!",
-                        ToastType.Success,
-                        "Registration Complete"
-                    );
-
-                    // Reset only course selections
-                    _selectedCourses.Clear();
-                    _availableCourses.Clear();
+                    if (result != null && result.Success)
+                    {
+                        ShowToast(
+                            $"Successfully registered {_searchedStudent.FullName} for {result.RegisteredCount} courses!",
+                            ToastType.Success,
+                            "Registration Complete"
+                        );
+                        _selectedCourses.Clear();
+                    }
+                    else
+                    {
+                        ShowToast($"Unexpected response format: {json}", ToastType.Warning);
+                    }
                 }
-                else
+                catch (JsonException ex)
                 {
-                    ShowToast("Registration succeeded but unexpected response", ToastType.Success);
+                    ShowToast($"Failed to parse response: {ex.Message}", ToastType.Danger);
                 }
             }
             else
             {
-                var error = await response.Content.ReadAsStringAsync();
-
-                // Handle validation errors
-                try
-                {
-                    var problemDetails = JsonSerializer.Deserialize<ProblemDetails>(
-                        error,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                    );
-
-                    if (problemDetails?.Errors != null)
-                    {
-                        foreach (var err in problemDetails.Errors)
-                        {
-                            ShowToast($"{err.Key}: {string.Join(", ", err.Value)}", ToastType.Warning);
-                        }
-                    }
-                    else
-                    {
-                        ShowToast($"Registration failed: {problemDetails?.Title ?? error}", ToastType.Danger);
-                    }
-                }
-                catch
-                {
-                    ShowToast($"Registration failed: {error}", ToastType.Danger);
-                }
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Registration failed: {response.StatusCode} - {errorContent}", ToastType.Danger);
             }
         }
         catch (Exception ex)
@@ -629,8 +622,10 @@
         }
     }
 
+    // Update your DTO to match API expectations
+   
     private void ResetForm()
-    {
+    {     
         _registrationRequest = new();
         _selectedCourses.Clear();
         _availableCourses.Clear();
@@ -649,27 +644,40 @@
                 Type = type
             });
     }
+
     private JsonSerializerOptions jsonOptions = new JsonSerializerOptions
         {
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             Converters = { new JsonStringEnumConverter() }
         };
+
+    // DTO classes remain the same as before
+    // ...
+    // Update your DTO class
     public class StudentRegistrationRequestDto
     {
-        // Match backend property names exactly
         [JsonPropertyName("studentBioId")]
         public int StudentRegistrationId { get; set; }
 
+        [JsonPropertyName("gradeLevel")]
         public int GradeLevel { get; set; }
 
         [JsonPropertyName("semesterId")]
-        public int SemesterId { get; set; } = 1; // Default value or set dynamically
+        public int SemesterId { get; set; } = 1;
+
+        // Add both properties as expected by backend
+        [JsonPropertyName("curriculumCourseIds")]
+        public List<int> CurriculumCourseIds { get; set; } = new List<int>();
 
         [JsonPropertyName("selectedCourseIds")]
-        public List<int> SelectedCourseIds { get; set; } = new();
+        public List<int> SelectedCourseIds { get; set; } = new List<int>();
     }
 
+    // Update the ConfirmRegistration method
+   
+    // Add this ProblemDetails class
+  
     // Add this to handle enum serialization
     public class JsonStringEnumConverter : System.Text.Json.Serialization.JsonConverter<Enum>
     {

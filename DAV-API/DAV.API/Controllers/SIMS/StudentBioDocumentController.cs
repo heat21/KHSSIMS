@@ -21,7 +21,9 @@ namespace DAV.API.Controllers.GMS
     // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
     namespace DAV.API.Controllers.GMS
+
     {
+        [Tags("Student Bio Document Attachment")]
         [Route("api/student-document")]
         [ApiController]
         public class StudentBioDocumentController : BaseController

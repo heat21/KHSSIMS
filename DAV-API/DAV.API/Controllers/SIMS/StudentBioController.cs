@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using DAV.Domain.Common.Pagination;
 namespace DAV.API.Controllers.SIMS
 {
+    [Tags(" Student Bio")]
     [Route("api/student-bio")]
     [ApiController]
     public class StudentBioController : BaseController

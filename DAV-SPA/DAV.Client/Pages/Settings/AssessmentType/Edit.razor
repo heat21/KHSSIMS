@@ -1,0 +1,94 @@
+﻿@page "/Settings/AssessmentType/Edit/{Id}"
+@using System.Net.Http.Json
+@using DAV.Client.Models.Settings
+@using DAV.Client.Models.Common
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<EditForm Model="@assessmentType" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <h5>Assessment Type Registration</h5>
+    <hr />
+    <br />
+
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Name:</label>
+            <InputText @bind-Value="@assessmentType.Name" class="form-control" placeholder="Assessment Name" />
+            <ValidationMessage For="@(() => assessmentType.Name)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Max Score:</label>
+            <InputNumber @bind-Value="@assessmentType.MaxScore" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => assessmentType.MaxScore)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Weight:</label>
+            <InputNumber @bind-Value="@assessmentType.Weight" class="form-control" placeholder="" />
+            <ValidationMessage For="@(() => assessmentType.Weight)" />
+        </div>
+    </div>
+    <br />
+
+    <div class="form-group">
+        <a href="/Settings/AssessmentType" type="button" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+@code {
+    [Parameter]
+    public string Id { get; set; }
+
+    AssessmentType assessmentType { get; set; } = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.GetAsync(baseUrl + $"Country/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase,
+                });
+        }
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<AssessmentType>>();
+        assessmentType = detailResponse?.Data;
+    }
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync(baseUrl + "Country", assessmentType);
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Operation Completed",
+                    Message = "Country updated successfully."
+                });
+            NavigationManager.NavigateTo("/Settings/AssessmentType");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase
+                });
+        }
+    }
+}

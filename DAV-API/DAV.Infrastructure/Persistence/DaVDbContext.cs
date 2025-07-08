@@ -36,6 +36,7 @@ namespace DAV.Infrastructure.Persistence
         public virtual DbSet<StudentWithDrawal> StudentWithdrawal { get; set; }
         public virtual DbSet<StudentRegistration> StudentRegistration { get; set; }
         public virtual DbSet<StudentReAdmission> StudentReAdmission { get; set; }
+        public virtual DbSet<AssessmentType> AssessmentType { get; set; }
         public virtual DbSet<AccidentCause> AccidentCauses { get; set; } = null!;
         
        

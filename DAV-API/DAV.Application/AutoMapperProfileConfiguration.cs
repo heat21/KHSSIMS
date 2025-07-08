@@ -108,6 +108,14 @@ namespace DAV.Application
                 d.PageSize = s.PageSize;
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
+            });      
+            CreateMap<AssessmentTypeDto, AssessmentType>().ReverseMap();
+            CreateMap<Page<AssessmentType>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
             });
             CreateMap<StudentRegistrationDto, StudentRegistration>().ReverseMap();
             CreateMap<Page<StudentRegistration>, Pagination>().BeforeMap((s, d) =>

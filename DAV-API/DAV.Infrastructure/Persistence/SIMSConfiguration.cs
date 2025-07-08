@@ -12,7 +12,7 @@ using DAV.Domain.Models.SIMS.StudentRegistration;
 
 namespace DAV.Infrastructure.Persistence
 {
-  
+
     public class StudentBioConfiguration : IEntityTypeConfiguration<StudentBio>
     {
         public void Configure(EntityTypeBuilder<StudentBio> builder)
@@ -36,7 +36,8 @@ namespace DAV.Infrastructure.Persistence
 
 
 
-    }    public class StudentRegistrationConfiguration : IEntityTypeConfiguration<StudentRegistration>
+    }
+    public class StudentRegistrationConfiguration : IEntityTypeConfiguration<StudentRegistration>
     {
         public void Configure(EntityTypeBuilder<StudentRegistration> builder)
         {
@@ -70,14 +71,24 @@ namespace DAV.Infrastructure.Persistence
             builder.Property(n => n.StudentBioDocumentTypes).HasMaxLength(50);
             builder.Property(n => n.ContentType).HasMaxLength(50);
             builder.Property(n => n.FileSize).HasMaxLength(50);
-          
+
             //
             //	builder.HasOne(p => p.Applicant).WithMany().HasForeignKey(p => p.ApplicantId).IsRequired().OnDelete(DeleteBehavior.Restrict);
             builder.ToTable("StudentBioDocument");
         }
+        //public class AssessmentTypeConfiguration : IEntityTypeConfiguration<AssessmentType>
+        //{
+        //    public void Configure(EntityTypeBuilder<AssessmentType> builder)
+        //    {
+
+        //        builder.Property(n => n.Name).IsRequired().HasMaxLength(50);
+        //        builder.Property(n => n.MaxScore).
+        //    );
 
 
+
+        //    }
+        //}
 
     }
 }
-

@@ -47,6 +47,16 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
         [MinLength(1, ErrorMessage = "At least one course must be selected")]
         public List<int> SelectedCourseIds { get; set; } = new List<int>();
     }
+    public class RegistrationSummaryDto
+    {
+        public int StudentRegistrationId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public int GradeLevel { get; set; }
+        public int SemesterId { get; set; }
+        public int CourseCount { get; set; }
+        public string Status { get; set; } = "Pending";
+        public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
+    }
     public class RegistrationResult
     {
         public bool Success { get; }

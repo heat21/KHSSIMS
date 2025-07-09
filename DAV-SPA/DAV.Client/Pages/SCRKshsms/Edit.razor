@@ -1,0 +1,311 @@
+﻿@* @page "/student-registration"
+@page "/student-registration/{StudentId:int}/{SemesterId:int}"
+@using BlazorBootstrap
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using System.Text.Json.Serialization
+
+<div class="app-container">
+    <!-- ... existing HTML/Razor code ... -->
+</div>
+
+<!-- Confirmation Modal -->
+@if (_showConfirmationModal)
+{
+    <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
+    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="HideConfirmationModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="confirmation-content">
+                        <div class="student-info mb-4">
+                            <h6>Student Information</h6>
+                            <div class="d-flex align-items-center bg-light p-3 rounded">
+                                <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+                                    <i class="bi bi-person fs-4"></i>
+                                </div>
+                                <div class="ms-3">
+                                    <h5 class="mb-0">@_searchedStudent?.FullName</h5>
+                                    <div class="text-muted small">
+                                        <span>ID: @_searchedStudent?.StudentRegistrationId</span> |
+                                        <span>Grade: @_registrationRequest.GradeLevel</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="courses-info">
+                            <h6>Selected Courses (@_selectedCourses.Count)</h6>
+                            <div class="selected-courses-list bg-light p-3 rounded">
+                                @if (_selectedCourses.Any())
+                                {
+                                    <ul class="list-group">
+                                        @foreach (var courseId in _selectedCourses)
+                                        {
+                                            var course = _availableCourses.FirstOrDefault(c => c.Id == courseId);
+                                            if (course != null)
+                                            {
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <span class="fw-medium">@course.SubjectName</span>
+                                                        <div class="text-muted small">ID: @course.Id | Grade: @course.GradeLevel</div>
+                                                    </div>
+                                                    <span class="badge bg-primary">Selected</span>
+                                                </li>
+                                            }
+                                        }
+                                    </ul>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-3">
+                                        <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
+                                        <p class="mt-2 mb-0">No courses selected</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="HideConfirmationModal">
+                        <i class="bi bi-x-circle me-2"></i> Cancel
+                    </button>
+                    <button type="button" class="btn btn-success" @onclick="ConfirmRegistration">
+                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
+@code {
+    [Parameter]
+    public int StudentId { get; set; }
+
+    [Parameter]
+    public int SemesterId { get; set; }
+
+    private StudentRegistrationRequestDto _registrationRequest = new();
+    private List<CurriculumCourseDto> _availableCourses = new();
+    private HashSet<int> _selectedCourses = new();
+    private bool _isProcessing;
+    private bool _loadingCourses;
+    private bool _searchingStudent;
+    private bool _showConfirmationModal;
+    private string baseUrl = string.Empty;
+    private string _studentIdSearch = "";
+    private StudentSearchResultDto _searchedStudent;
+
+    private JsonSerializerOptions jsonOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters = { new JsonStringEnumConverter() }
+        };
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+
+        // Check if we're in edit mode
+        if (StudentId > 0 && SemesterId > 0)
+        {
+            await LoadExistingRegistration();
+        }
+    }
+
+    private async Task LoadExistingRegistration()
+    {
+        try
+        {
+            // Load student info
+            var studentResponse = await Http.GetAsync($"{baseUrl}student-registration/student/{StudentId}");
+            if (studentResponse.IsSuccessStatusCode)
+            {
+                var json = await studentResponse.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiItemResponse<StudentSearchResultDto>>(json);
+                if (result?.Data != null)
+                {
+                    _searchedStudent = result.Data;
+                    _studentIdSearch = StudentId.ToString();
+                    _registrationRequest.StudentRegistrationId = _searchedStudent.StudentRegistrationId;
+                    _registrationRequest.GradeLevel = _searchedStudent.GradeLevel;
+                }
+            }
+
+            // Load semester info
+            _registrationRequest.SemesterId = SemesterId;
+
+            // Load existing courses
+            await LoadCourses();
+
+            // Get selected courses
+            var coursesResponse = await Http.GetAsync(
+                $"{baseUrl}student-course-registrations/{StudentId}/{SemesterId}/courses");
+
+            if (coursesResponse.IsSuccessStatusCode)
+            {
+                var existingCourses = await coursesResponse.Content.ReadFromJsonAsync<List<int>>();
+                _selectedCourses = new HashSet<int>(existingCourses);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading registration: {ex.Message}", ToastType.Danger);
+        }
+    }
+
+    // Update ConfirmRegistration to handle editing
+    private async Task ConfirmRegistration()
+    {
+        _isProcessing = true;
+        try
+        {
+            var request = new StudentRegistrationRequestDto
+                {
+                    StudentRegistrationId = _registrationRequest.StudentRegistrationId,
+                    GradeLevel = _registrationRequest.GradeLevel,
+                    SemesterId = _registrationRequest.SemesterId,
+                    CurriculumCourseIds = _selectedCourses.ToList(),
+                    SelectedCourseIds = _selectedCourses.ToList()
+                };
+
+            HttpResponseMessage response;
+
+            if (StudentId > 0 && SemesterId > 0)
+            {
+                // Update existing registration
+                response = await Http.PutAsJsonAsync(
+                    $"{baseUrl}student-course-registrations/{StudentId}/{SemesterId}",
+                    request,
+                    jsonOptions
+                );
+            }
+            else
+            {
+                // Create new registration
+                response = await Http.PostAsJsonAsync(
+                    $"{baseUrl}student-course-registrations",
+                    request,
+                    jsonOptions
+                );
+            }
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseContent = await response.Content.ReadFromJsonAsync<RegistrationResult>();
+                if (responseContent != null && responseContent.Success)
+                {
+                    ShowToast($"Registration successful! {responseContent.RegisteredCount} courses registered.", ToastType.Success);
+                    Navigation.NavigateTo("/registration-management");
+                }
+                else
+                {
+                    ShowToast($"Registration failed: {responseContent?.Message}", ToastType.Danger);
+                }
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Error: {response.StatusCode} - {errorContent}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"An error occurred: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            _isProcessing = false;
+            HideConfirmationModal();
+        }
+    }
+
+    // ... other methods (SearchStudent, LoadCourses, ToggleCourseSelection, etc.) ...
+
+    // DTOs
+    public class StudentRegistrationRequestDto
+    {
+        [JsonPropertyName("studentBioId")]
+        public int StudentRegistrationId { get; set; }
+
+        [JsonPropertyName("gradeLevel")]
+        public int GradeLevel { get; set; }
+
+        [JsonPropertyName("semesterId")]
+        public int SemesterId { get; set; } = 1;
+
+        [JsonPropertyName("curriculumCourseIds")]
+        public List<int> CurriculumCourseIds { get; set; } = new List<int>();
+
+        [JsonPropertyName("selectedCourseIds")]
+        public List<int> SelectedCourseIds { get; set; } = new List<int>();
+    }
+
+    public class StudentSearchResultDto
+    {
+        public int StudentRegistrationId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string FullName => $"{FirstName} {LastName}";
+        public int GradeLevel { get; set; }
+    }
+
+    public class CurriculumCourseDto
+    {
+        public int Id { get; set; }
+        public string SubjectName { get; set; }
+        public int GradeLevel { get; set; }
+        public string Status { get; set; }
+    }
+
+    public class RegistrationResult
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public int RegisteredCount { get; set; }
+    }
+
+    public class ApiItemResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
+    }
+
+    public class ProblemDetails
+    {
+        public string Type { get; set; }
+        public string Title { get; set; }
+        public int Status { get; set; }
+        public string Detail { get; set; }
+        public Dictionary<string, string[]> Errors { get; set; }
+    }
+
+    // JsonStringEnumConverter for enum serialization
+    public class JsonStringEnumConverter : JsonConverter<Enum>
+    {
+        public override Enum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            return (Enum)Enum.Parse(typeToConvert, reader.GetString());
+        }
+
+        public override void Write(Utf8JsonWriter writer, Enum value, JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value.ToString());
+        }
+    }
+} *@

@@ -487,6 +487,10 @@
                                                                             <span>@course.SubjectName</span>
                                                                         </div>
                                                                         <div class="detail-row">
+                                                                            <span class="detail-label">Periods Per Week:</span>
+                                                                            <span>@course.PeriodAllotmentPerWeek</span>
+                                                                        </div>
+                                                                        <div class="detail-row">
                                                                             <span class="detail-label">Grade Level:</span>
                                                                             <span>Grade @course.GradeLevel</span>
                                                                         </div>
@@ -546,6 +550,12 @@
                                 <label class="form-label">Grade Level</label>
                                 <div class="form-control-plaintext fw-bold">Grade @newCourse.GradeLevel</div>
                             </div>
+                            <div class="mb-3">
+                                <label class="form-label">Periods Per Week *</label>
+                                <InputNumber @bind-Value="newCourse.PeriodAllotmentPerWeek" class="form-control" />
+                                <ValidationMessage For="@(() => newCourse.PeriodAllotmentPerWeek)" />
+                            </div>
+
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" @onclick="CloseAddModal">Cancel</button>
                                 <button type="submit" class="btn btn-primary" disabled="@isSaving">
@@ -593,6 +603,11 @@
                             <div class="mb-3">
                                 <label class="form-label">Grade Level</label>
                                 <div class="form-control-plaintext fw-bold">Grade @editingCourse.GradeLevel</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Periods Per Week *</label>
+                                <InputNumber @bind-Value="editingCourse.PeriodAllotmentPerWeek" class="form-control" />
+                                <ValidationMessage For="@(() => editingCourse.PeriodAllotmentPerWeek)" />
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" @onclick="CloseEditModal">Cancel</button>
@@ -855,7 +870,8 @@
             {
                 Id = course.Id,
                 SubjectName = course.SubjectName,
-                GradeLevel = course.GradeLevel
+                GradeLevel = course.GradeLevel,
+                PeriodAllotmentPerWeek =course.PeriodAllotmentPerWeek
             };
         showEditModal = true;
     }
@@ -1123,6 +1139,9 @@
         [Required(ErrorMessage = "Subject name is required")]
         [StringLength(100, ErrorMessage = "Subject name cannot exceed 100 characters")]
         public string SubjectName { get; set; }
+        [Required]
+        [Range(1, 20, ErrorMessage = "Period allotment must be between 1 and 20")]
+        public int PeriodAllotmentPerWeek { get; set; }  // ADDED FIELD
 
         [Required]
         [Range(9, 12, ErrorMessage = "Invalid grade level")]

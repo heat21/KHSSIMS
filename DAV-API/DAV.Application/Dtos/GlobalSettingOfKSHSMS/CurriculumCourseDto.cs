@@ -17,5 +17,7 @@ namespace DAV.Application.Dtos.GlobalSettingOfKSHSMS
         public string SubjectName { get; set; }
         public int GradeLevel { get; set; }
         public string Status { get; set; }
+        public int PeriodAllotmentPerWeek { get; set; }
+
     }
 }

@@ -22,6 +22,7 @@ namespace DAV.Domain.Models
         [Range(1, 13)]
         public int GradeLevel { get; set; }
         public string? Status { get; set; }
+        public int PeriodAllotmentPerWeek { get; set; }
 
         // Navigation property to SubjectPassMarks
         public List<SubjectPassMark> SubjectPassMarks { get; set; } = new();

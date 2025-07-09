@@ -1,5 +1,6 @@
 ﻿
 using DAV.Domain.Models.Auth;
+using DAV.Domain.Models.SIMS.StudentRegistration;
 
 namespace DAV.Domain.Models
 {
@@ -14,7 +15,7 @@ namespace DAV.Domain.Models
 
         // Relationships
         public Role Role { get; set; }
-        public Student Student { get; set; }
+        public StudentRegistration Student { get; set; }
         public Instructor Instructor { get; set; }
     }
 }

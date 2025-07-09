@@ -8,7 +8,7 @@ namespace DAV.Domain.Models.SIMS.StudentRegistration
     public class StudentRegistration : Auditable
     {
         public int StudentRegistrationId { get; set; }
-        //public int StudentBioId { get; set; }
+        public int? CourseId { get; set; }
         public required string FirstName { get; set; }
         public required string MiddleName { get; set; }
         public required string LastName { get; set; }

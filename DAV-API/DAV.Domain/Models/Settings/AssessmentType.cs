@@ -5,9 +5,10 @@ using System.Text;
 using System.Threading.Tasks;
 
 using System.ComponentModel.DataAnnotations;
-using DAV.Domain.Models.Assessment;
+using DAV.Domain.Common;
+using DAV.Domain.Models.SIMS.Assessment;
 
-public class AssessmentType
+public class AssessmentType:Auditable
 {
     public int AssessmentTypeId { get; set; }
 

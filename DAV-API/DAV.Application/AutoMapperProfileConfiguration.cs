@@ -17,6 +17,8 @@ using DAV.Domain.Models.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using DAV.Domain.Repositories;
+using DAV.Application.Dtos.SIMS.Assessment;
+using DAV.Domain.Models.SIMS.Assessment;
 namespace DAV.Application
 {
     public class AutoMapperProfileConfiguration : Profile
@@ -116,9 +118,25 @@ namespace DAV.Application
                 d.PageSize = s.PageSize;
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
+            });   
+            CreateMap<AssessmentDto, Assessment>().ReverseMap();
+            CreateMap<Page<Assessment>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });   
+            CreateMap<StudentAssessmentScoreDto, StudentAssessmentScore>().ReverseMap();
+            CreateMap<Page<StudentAssessmentScore>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
             });
-            CreateMap<StudentRegistrationDto, StudentRegistration>().ReverseMap();
-            CreateMap<Page<StudentRegistration>, Pagination>().BeforeMap((s, d) =>
+            CreateMap<StudentRegistrationDto, Domain.Models.SIMS.StudentRegistration.StudentRegistration>().ReverseMap();
+            CreateMap<Page<Domain.Models.SIMS.StudentRegistration.StudentRegistration>, Pagination>().BeforeMap((s, d) =>
             {
                 d.PageNumber = s.PageNumber;
                 d.PageSize = s.PageSize;

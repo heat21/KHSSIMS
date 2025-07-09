@@ -1,7 +1,7 @@
 ﻿
 namespace DAV.Domain.Models
 {
-    public class Student
+    public class StudentProfile
     {
         public int Id { get; set; }
         public string FirstName { get; set; }

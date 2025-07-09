@@ -1,4 +1,5 @@
 ﻿
+using DAV.Domain.Models.SIMS.StudentRegistration;
 using System.Diagnostics;
 
 namespace DAV.Domain.Models
@@ -13,7 +14,7 @@ namespace DAV.Domain.Models
         public int CourseId { get; set; }
 
         // Relationships
-        public Student Student { get; set; }
+        public StudentRegistration Student { get; set; }
         public Course Course { get; set; }
        public Grade Grade { get; set; }
         public ICollection<Attendance> Attendances { get; set; }

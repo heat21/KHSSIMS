@@ -26,6 +26,7 @@ using DAV.Application.Services.GMSServices;
 using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 using DAV.Application.Services.SIMS.StudentBio;
 using DAV.Application.Services;
+using DAV.Domain.Repositories.SIMS.Assessment;
 namespace DAV.API.Extensions
 {
     public class AutofacModule : Module
@@ -51,6 +52,8 @@ namespace DAV.API.Extensions
             builder.RegisterType<StudentReAdmissionRepository>().As<IStudentReAdmissionRepository>();
             builder.RegisterType<StudentWithDrawalRepository>().As<IStudentWithDrawalRepository>();
             builder.RegisterType<AssessmentTypeRepository>().As<IAssessmentTypeRepository>();
+            builder.RegisterType<AssessmentRepository>().As<IAssessmentRepository>();
+            builder.RegisterType<StudentAssessmentScoreRepository>().As<IStudentAssessmentScoreRepository>();
 
             builder.RegisterType<LetterTypeRepository>().As<ILetterTypeRepository>();
             builder.RegisterType<LetterHeaderRepository>().As<ILetterHeaderRepository>();
@@ -78,6 +81,8 @@ namespace DAV.API.Extensions
             builder.RegisterType<StudentReAdmissionService>().As<IStudentReAdmissionService>();
             builder.RegisterType<StudentWithDrawalService>().As<IStudentWithDrawalService>();
             builder.RegisterType<AssessmentTypeService>().As<IAssessmentTypeService>();
+            builder.RegisterType<AssessmentService>().As<IAssessmentService>();
+            builder.RegisterType<StudentAssessmentScoreService>().As<IStudentAssessmentScoreService>();
 
 
             //Services

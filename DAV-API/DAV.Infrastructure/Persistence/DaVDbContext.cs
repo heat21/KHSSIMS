@@ -11,6 +11,8 @@ using DAV.Domain.Models.Auth;
 using DAV.Domain.Models.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
+using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration;
+using DAV.Domain.Models.SIMS.Assessment;
 
 
 namespace DAV.Infrastructure.Persistence
@@ -34,9 +36,11 @@ namespace DAV.Infrastructure.Persistence
         public virtual DbSet<StudentBio> StudentBio { get; set; }
         public virtual DbSet<StudentBioDocument> StudentBioDocument { get; set; }
         public virtual DbSet<StudentWithDrawal> StudentWithdrawal { get; set; }
-        public virtual DbSet<StudentRegistration> StudentRegistration { get; set; }
+        public virtual DbSet<Domain.Models.SIMS.StudentRegistration.StudentRegistration> StudentRegistration { get; set; }
         public virtual DbSet<StudentReAdmission> StudentReAdmission { get; set; }
         public virtual DbSet<AssessmentType> AssessmentType { get; set; }
+        public virtual DbSet<Assessment> Assessments { get; set; }
+        public virtual DbSet<StudentAssessmentScore> StudentAssessmentScores { get; set; }
         public virtual DbSet<AccidentCause> AccidentCauses { get; set; } = null!;
         
        
@@ -91,6 +95,8 @@ namespace DAV.Infrastructure.Persistence
             modelBuilder.ApplyConfiguration(new SemesterConfig());
             modelBuilder.ApplyConfiguration(new StudentBioConfiguration());
             modelBuilder.ApplyConfiguration(new StudentBioDocumentConfiguration());
+            modelBuilder.ApplyConfiguration(new StudentAssessmentScoreConfiguration());
+            modelBuilder.ApplyConfiguration(new AssessmentConfiguration());
 
             modelBuilder.ApplyConfiguration(new LetterHeaderConfiguration());
             modelBuilder.ApplyConfiguration(new LetterTypeConfiguration());//LetterHeaderConfiguration

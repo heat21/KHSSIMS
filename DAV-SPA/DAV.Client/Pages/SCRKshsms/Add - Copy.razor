@@ -1,18 +1,285 @@
-﻿@page "/registration-confirmation"
+﻿@page "/registration-management"
+@using BlazorBootstrap
+@inject HttpClient Http
 @inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
 
-<div class="alert alert-success">
-    <h4>Registration Successful!</h4>
-    <p>Your course registration has been processed successfully.</p>
+<div class="app-container">
+    <div class="header-section text-center mb-5">
+        <h1 class="display-5 fw-bold text-gradient">Course Registration Management</h1>
+        <p class="text-muted">View, edit, and manage student course registrations</p>
+    </div>
+
+    <div class="management-card card shadow-lg border-0">
+        <div class="card-body p-4">
+            <!-- Search Filters -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder=" "
+                               @bind="_studentIdFilter" @bind:event="oninput" />
+                        <label>Student ID</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder=" "
+                               @bind="_studentNameFilter" @bind:event="oninput" />
+                        <label>Student Name</label>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-center">
+                    <button class="btn btn-primary w-100" @onclick="LoadRegistrations">
+                        <i class="bi bi-search me-2"></i> Search
+                    </button>
+                </div>
+            </div>
+
+            <!-- Registrations Table -->
+            <div class="table-responsive">
+                @if (_loadingRegistrations)
+                {
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading registrations...</span>
+                        </div>
+                    </div>
+                }
+                else if (!_registrations.Any())
+                {
+                    <div class="alert alert-info text-center">
+                        <i class="bi bi-info-circle me-2"></i> No registrations found
+                    </div>
+                }
+                else
+                {
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Grade</th>
+                                <th>Semester</th>
+                                <th>Courses</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var reg in _registrations)
+                            {
+                                <tr>
+                                    <td>@reg.StudentRegistrationId</td>
+                                    <td>@reg.FullName</td>
+                                    <td>Grade @reg.GradeLevel</td>
+                                    <td>Semester @reg.SemesterId</td>
+                                    <td>@reg.CourseCount courses</td>
+                                    <td>
+                                        <span class="badge @GetStatusBadgeClass(reg.Status)">
+                                            @reg.Status
+                                        </span>
+                                    </td>
+                                    <td>@reg.RegistrationDate.ToShortDateString()</td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <button class="btn btn-sm btn-outline-primary"
+                                                    @onclick="() => ShowDetails(reg)">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-warning"
+                                                    @onclick="() => EditRegistration(reg)">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    @onclick="() => ConfirmDelete(reg)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
 </div>
 
-<button class="btn btn-primary" @onclick="ReturnToRegistration">
-    Return to Registration
-</button>
+<!-- Delete Confirmation Modal -->
+@if (_showDeleteConfirmation && _registrationToDelete != null)
+{
+    <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
+    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-exclamation-triangle me-2"></i> Confirm Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white"
+                            @onclick="HideDeleteConfirmation"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the registration for:</p>
+                    <p class="fw-bold">@_registrationToDelete.FullName (ID: @_registrationToDelete.StudentRegistrationId)</p>
+                    <p class="text-muted">Semester @_registrationToDelete.SemesterId - @_registrationToDelete.CourseCount courses</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary"
+                            @onclick="HideDeleteConfirmation">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger"
+                            @onclick="DeleteRegistration">
+                        Delete Registration
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
-    private void ReturnToRegistration()
+    private string baseUrl = string.Empty;
+    private List<RegistrationSummaryDto> _registrations = new();
+    private bool _loadingRegistrations;
+    private string _studentIdFilter = "";
+    private string _studentNameFilter = "";
+    private RegistrationSummaryDto? _selectedRegistration;
+    private RegistrationSummaryDto? _registrationToDelete;
+    private bool _showDeleteConfirmation;
+
+    protected override async Task OnInitializedAsync()
     {
-        Navigation.NavigateTo("/student-registration");
+        baseUrl = Configuration["BaseApiUrl"];
+        await LoadRegistrations();
+    }
+
+    private async Task LoadRegistrations()
+    {
+        _loadingRegistrations = true;
+        try
+        {
+            var url = $"{baseUrl}student-course-registrations/summary?studentId={_studentIdFilter}&name={_studentNameFilter}";
+            _registrations = await Http.GetFromJsonAsync<List<RegistrationSummaryDto>>(url) ?? new();
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Failed to load registrations: {ex.Message}", ToastType.Danger);
+            _registrations = new();
+        }
+        finally
+        {
+            _loadingRegistrations = false;
+        }
+    }
+
+    private void ShowDetails(RegistrationSummaryDto registration)
+    {
+        // Implement navigation to detail view
+        Navigation.NavigateTo($"/registration-details/{registration.StudentRegistrationId}/{registration.SemesterId}");
+    }
+
+    private void EditRegistration(RegistrationSummaryDto registration)
+    {
+        Navigation.NavigateTo($"/student-registration/{registration.StudentRegistrationId}/{registration.SemesterId}");
+    }
+
+    private void ConfirmDelete(RegistrationSummaryDto registration)
+    {
+        _registrationToDelete = registration;
+        _showDeleteConfirmation = true;
+    }
+
+    private void HideDeleteConfirmation()
+    {
+        _showDeleteConfirmation = false;
+        _registrationToDelete = null;
+    }
+
+    private async Task DeleteRegistration()
+    {
+        if (_registrationToDelete == null) return;
+
+        try
+        {
+            var response = await Http.DeleteAsync(
+                $"{baseUrl}student-course-registrations/{_registrationToDelete.StudentRegistrationId}/{_registrationToDelete.SemesterId}"
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowToast($"Registration deleted successfully", ToastType.Success);
+                await LoadRegistrations();
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Delete failed: {error}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error deleting registration: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            HideDeleteConfirmation();
+        }
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "Registered" => "bg-success",
+            "Pending" => "bg-warning",
+            "Completed" => "bg-primary",
+            _ => "bg-secondary"
+        };
+    }
+
+    private void ShowToast(string message, ToastType type, string title = "")
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Title = title,
+                Message = message,
+                Type = type
+            });
+    }
+
+    public class RegistrationSummaryDto
+    {
+        public int StudentRegistrationId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public int GradeLevel { get; set; }
+        public int SemesterId { get; set; }
+        public int CourseCount { get; set; }
+        public string Status { get; set; } = "Pending";
+        public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
     }
 }
+
+
+<style>
+    .management-card {
+        border-radius: 1rem;
+        overflow: hidden;
+        border: none;
+        background: #fff;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(67, 97, 238, 0.05);
+    }
+    
+    .table th {
+        font-weight: 600;
+        background-color: #f8fafc;
+    }
+</style>

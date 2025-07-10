@@ -5,6 +5,7 @@ using DAV.Domain.Repositories.Setting;
 using Microsoft.EntityFrameworkCore.Storage;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
 using DAV.Domain.Repositories.SIMS.StudentBIo;
+using DAV.Domain.Repositories.SIMS.Assessment;
 namespace DAV.Domain.Common.UnitOfWork;
 
 public interface IUnitOfWork : IDisposable
@@ -30,7 +31,9 @@ public interface IUnitOfWork : IDisposable
     public IStudentRegistrationRepository StudentRegistrationRepository { get; }
     public IStudentReAdmissionRepository StudentReAdmissionRepository { get; }
     public IAssessmentTypeRepository AssessmentTypeRepository { get; }
-    public IEducationLevelRepository EducationLevelRepository { get; }
+	public IStudentAssessmentScoreRepository StudentAssessmentScoreRepository { get; }
+	public IAssessmentRepository AssessmentRepository { get; }
+	public IEducationLevelRepository EducationLevelRepository { get; }
     public ILetterRequestingRegistrationRepository LetterRequestingRegistrationRepository { get; }
     public ILetterTemplatesRepository LetterTemplatesRepository { get; }
     public ILetterTypeRepository LetterTypeRepository { get; }

@@ -11,7 +11,7 @@ namespace DAV.Domain.Repositories.SIMS.StudentBIo
 {
     public interface IStudentBioRepository : IGenericRepository<StudentBio>
     {
-
+        Task<List<StudentBio>> GetStudentsByCourseIdAsync(int curriculumCourseId);
         Task<Page<StudentBio>> GetPageable(Pageable pageable);
     }
 }

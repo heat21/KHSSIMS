@@ -1,0 +1,104 @@
+﻿@page "/sims/assessment/Assessment/add"
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+@inject ILogger<Add> Logger
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+
+<EditForm Model="@assessment" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <h5>Assessment Registration</h5>
+    <hr />
+
+    <div class="row">
+@*         <div class="col-md-4">
+            <label class="form-label">Course:</label>
+            <InputSelect @bind-Value="assessment.CourseId" class="form-control">
+                <option value="">-- Select Course --</option>
+                @foreach (var course in courses)
+                {
+                    <option value="@course.Id">@course.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.CourseId)" />
+        </div> *@
+
+        <div class="col-md-4">
+            <label class="form-label">Assessment Type:</label>
+            <InputSelect @bind-Value="assessment.AssessmentTypeId" class="form-control">
+                <option value="">-- Select Type --</option>
+                @foreach (var type in assessmentTypes)
+                {
+                    <option value="@type.AssessmentTypeId">@type.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.AssessmentTypeId)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Date Given:</label>
+            <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
+            <ValidationMessage For="@(() => assessment.DateGiven)" />
+        </div>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <a href="/Settings/Assessment" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    private Assessment assessment = new();
+   // private List<Course> courses = new();
+    private List<AssessmentType> assessmentTypes = new();
+
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+       // courses = await Http.GetFromJsonAsync<List<Course>>($"{baseUrl}courses/lookup");
+        assessmentTypes = await Http.GetFromJsonAsync<List<AssessmentType>>($"{baseUrl}assessment-type");
+
+        assessment.DateGiven = DateTime.Today;
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PostAsJsonAsync($"{baseUrl}assessments", assessment);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "An error occurred"
+                });
+            return;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<ResultMessage>();
+        ToastService.Notify(new ToastMessage
+            {
+                Type = ToastType.Success,
+                Title = "Success",
+                Message = result?.Message ?? "Assessment added successfully"
+            });
+
+        NavManager.NavigateTo("/sims/assessment/Assessment");
+    }
+}

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using DAV.Domain.Models.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
+using DAV.Domain.Models.SIMS.Assessment;
 
 namespace DAV.Infrastructure.Persistence
 {
@@ -89,6 +90,68 @@ namespace DAV.Infrastructure.Persistence
 
         //    }
         //}
+        public class StudentAssessmentScoreConfiguration : IEntityTypeConfiguration<StudentAssessmentScore>
+        {
+            public void Configure(EntityTypeBuilder<StudentAssessmentScore> builder)
+            {
+                // Composite primary key
+                builder.HasKey(s => new { s.StudentBioId, s.AssessmentId });
 
-    }
+                // Relationships
+                builder.HasOne(s => s.Student)
+                    .WithMany()
+                    .HasForeignKey(s => s.StudentBioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasOne(s => s.Assessment)
+                    .WithMany()
+                    .HasForeignKey(s => s.AssessmentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Table name (optional)
+                builder.ToTable("StudentAssessmentScores");
+
+                // Score field config
+                builder.Property(s => s.Score).IsRequired();
+				builder.HasOne(s => s.Assessment)
+	   .WithMany(a => a.Scores)
+	   .HasForeignKey(s => s.AssessmentId);
+
+			}
+
+		}
+		public class AssessmentConfiguration : IEntityTypeConfiguration<Assessment>
+		{
+			public void Configure(EntityTypeBuilder<Assessment> builder)
+			{
+				// Table name (optional customization)
+				builder.ToTable("Assessments");
+
+				// Primary key
+				builder.HasKey(a => a.AssessmentId);
+
+				// Foreign key: Course
+				builder.HasOne(a => a.Course)
+					   .WithMany()
+					   .HasForeignKey(a => a.CurriculumCourseId)
+					   .OnDelete(DeleteBehavior.Restrict); // Or Cascade, depending on your needs
+
+				// Foreign key: AssessmentType
+				builder.HasOne(a => a.AssessmentType)
+					   .WithMany()
+					   .HasForeignKey(a => a.AssessmentTypeId)
+					   .OnDelete(DeleteBehavior.Restrict);
+
+				// Required field: DateGiven
+				builder.Property(a => a.DateGiven)
+					   .IsRequired();
+
+				// Relationship: Assessment has many Scores
+				builder.HasMany(a => a.Scores)
+					   .WithOne(s => s.Assessment)
+					   .HasForeignKey(s => s.AssessmentId)
+					   .OnDelete(DeleteBehavior.Cascade); // Delete scores if assessment is deleted
+			}
+		}
+	}
 }

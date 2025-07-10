@@ -1,0 +1,107 @@
+﻿@page "/sims/assessment/Assessment/Edit/{Id:int}"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using System.ComponentModel.DataAnnotations
+@using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.Common
+@using DAV.Client.Models.Settings
+<EditForm Model="@assessment" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <h5>Edit Assessment</h5>
+    <hr />
+    <div class="row">
+        <div class="col-md-4">
+            <label class="form-label">Assessment Type:</label>
+            <InputSelect @bind-Value="assessment.AssessmentTypeId" class="form-control">
+                <option value="">-- Select Type --</option>
+                @foreach (var type in assessmentTypes)
+                {
+                    <option value="@type.AssessmentTypeId">@type.Name</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.AssessmentTypeId)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Date Given:</label>
+            <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
+            <ValidationMessage For="@(() => assessment.DateGiven)" />
+        </div>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <a href="/sims/assessment/Assessment" class="btn btn-secondary">
+            <i class="fa fa-cancel"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Assessment assessment = new();
+    private List<AssessmentType> assessmentTypes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // Get Assessment Details
+        var response = await Http.GetAsync($"{baseUrl}assessments/{Id}");
+        if (!response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Unable to load assessment"
+                });
+            return;
+        }
+
+        var detailResponse = await response.Content.ReadFromJsonAsync<ApiDetailResponse<Assessment>>();
+        if (detailResponse?.Data is not null)
+        {
+            assessment = detailResponse.Data;
+        }
+
+        // Load Assessment Types
+        assessmentTypes = await Http.GetFromJsonAsync<List<AssessmentType>>($"{baseUrl}assessment-type");
+    }
+
+    private async Task Submit()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PutAsJsonAsync($"{baseUrl}assessments", assessment);
+
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = "Assessment updated successfully."
+                });
+            NavigationManager.NavigateTo("/sims/assessment/Assessment");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = response.ReasonPhrase ?? "Failed to update assessment"
+                });
+        }
+    }
+}

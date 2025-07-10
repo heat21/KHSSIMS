@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
 {
-    public class StudentRegistrationRepository : GenericRepository<StudentRegistration>, IStudentRegistrationRepository
+    public class StudentRegistrationRepository : GenericRepository<Domain.Models.SIMS.StudentRegistration.StudentRegistration>, IStudentRegistrationRepository
     {
         private readonly DaVDbContext _context;
 
@@ -23,7 +23,7 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
         {
             _context = context;
         }
-        public async Task<StudentRegistration> GetStudentForRegistration(int id)
+        public async Task<Domain.Models.SIMS.StudentRegistration.StudentRegistration> GetStudentForRegistration(int id)
         {
             return await _context.StudentBio
                 .AsNoTracking()
@@ -51,15 +51,24 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
         }
 
 
-        public async Task<Page<StudentRegistration>> GetPageable(Pageable pageable)
+        public async Task<Page<Domain.Models.SIMS.StudentRegistration.StudentRegistration>> GetPageable(Pageable pageable)
         {
-            var list = new List<StudentRegistration>();
+            var list = new List<Domain.Models.SIMS.StudentRegistration.StudentRegistration>();
 
             list = await _context.StudentRegistration.ToListAsync();
 
             return list.UsePageable(pageable);
         }
 
+		//public async Task<List<StudentRegistration>> GetStudentsByCourseIdAsync(int courseId)
+		//{
+		//	return await _context.StudentCourses
+		//		.Where(sc => sc.CourseId == courseId)
+		//		.Include(sc => sc.Student)
+		//		.Select(sc => sc.Student)
+		//		.Distinct()
+		//		.ToListAsync();
+		//}
 
-    }
+	}
 }

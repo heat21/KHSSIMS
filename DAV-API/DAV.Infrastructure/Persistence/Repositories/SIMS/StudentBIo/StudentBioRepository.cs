@@ -31,6 +31,14 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
             return list.UsePageable(pageable);
         }
 
+        public async Task<List<StudentBio>> GetStudentsByCourseIdAsync(int curriculumCourseId)
+        {
+            return await _context.StudentCourseRegistrations
+                .Where(reg => reg.CurriculumCourseId == curriculumCourseId)
+                .Include(reg => reg.StudentBio)
+                .Select(reg => reg.StudentBio)
+                .ToListAsync();
+        }
 
     }
 }

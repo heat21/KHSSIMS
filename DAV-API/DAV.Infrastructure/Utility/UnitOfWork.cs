@@ -13,6 +13,8 @@ using Microsoft.EntityFrameworkCore.Storage;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
 using DAV.Domain.Repositories.SIMS.StudentBIo;
 using DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo;
+using DAV.Domain.Repositories.SIMS.Assessment;
+using DAV.Domain.Models.SIMS.Assessment;
 namespace DAV.Infrastructure.Utility
 {
 	public class UnitOfWork : IUnitOfWork
@@ -34,6 +36,8 @@ namespace DAV.Infrastructure.Utility
         public IStudentRegistrationRepository StudentRegistrationRepository { get; }
         public IStudentReAdmissionRepository StudentReAdmissionRepository { get; }
         public IAssessmentTypeRepository AssessmentTypeRepository { get; }
+        public IStudentAssessmentScoreRepository StudentAssessmentScoreRepository { get; }
+        public IAssessmentRepository AssessmentRepository { get; }
 
 
 
@@ -73,6 +77,8 @@ namespace DAV.Infrastructure.Utility
             StudentRegistrationRepository = new StudentRegistrationRepository(_context);
             StudentReAdmissionRepository = new StudentReAdmissionRepository(_context);
             AssessmentTypeRepository = new AssessmentTypeRepository(_context);
+            StudentAssessmentScoreRepository = new StudentAssessmentScoreRepository(_context);
+            AssessmentRepository = new AssessmentRepository(_context);
 
 
 

@@ -1,115 +1,216 @@
-﻿@page "/registration-management"
+﻿@page "/registrations"
 @using BlazorBootstrap
+@using System.Text.Json
+@using System.Text.Json.Serialization
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject ToastService ToastService
 @inject IConfiguration Configuration
+@using System.Globalization
 
 <div class="app-container">
     <div class="header-section text-center mb-5">
-        <h1 class="display-5 fw-bold text-gradient">Course Registration Management</h1>
-        <p class="text-muted">View, edit, and manage student course registrations</p>
+        <h8 class="display-5 fw-bold text-gradient">Student to Course Enrolled</h8>
+        <p class="text-muted">View and manage all student course registrations</p>
     </div>
 
-    <div class="management-card card shadow-lg border-0">
-        <div class="card-body p-4">
-            <!-- Search Filters -->
-            <div class="row mb-4">
-                <div class="col-md-4">
-                    <div class="form-floating">
-                        <input type="text" class="form-control" placeholder=" "
-                               @bind="_studentIdFilter" @bind:event="oninput" />
-                        <label>Student ID</label>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-floating">
-                        <input type="text" class="form-control" placeholder=" "
-                               @bind="_studentNameFilter" @bind:event="oninput" />
-                        <label>Student Name</label>
-                    </div>
-                </div>
-                <div class="col-md-4 d-flex align-items-center">
-                    <button class="btn btn-primary w-100" @onclick="LoadRegistrations">
-                        <i class="bi bi-search me-2"></i> Search
-                    </button>
-                </div>
+    <div class="d-flex justify-content-between mb-4 align-items-center">
+        <button class="btn btn-primary" @onclick="NavigateToRegistration">
+            <i class="bi bi-plus-circle me-2"></i> New Registration
+        </button>
+
+        <div class="d-flex align-items-center gap-2 ms-auto">
+            <!-- Compact Search by Student ID -->
+            <div class="input-group input-group-sm" style="width: 120px;">
+                <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
+                <input type="number" class="form-control form-control-sm" placeholder="ID" @bind="_searchStudentId" @bind:event="oninput" />
             </div>
 
-            <!-- Registrations Table -->
-            <div class="table-responsive">
-                @if (_loadingRegistrations)
-                {
-                    <div class="text-center py-4">
-                        <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Loading registrations...</span>
-                        </div>
-                    </div>
-                }
-                else if (!_registrations.Any())
-                {
-                    <div class="alert alert-info text-center">
-                        <i class="bi bi-info-circle me-2"></i> No registrations found
-                    </div>
-                }
-                else
-                {
-                    <table class="table table-hover align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Student ID</th>
-                                <th>Student Name</th>
-                                <th>Grade</th>
-                                <th>Semester</th>
-                                <th>Courses</th>
-                                <th>Status</th>
-                                <th>Date</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var reg in _registrations)
-                            {
-                                <tr>
-                                    <td>@reg.StudentRegistrationId</td>
-                                    <td>@reg.FullName</td>
-                                    <td>Grade @reg.GradeLevel</td>
-                                    <td>Semester @reg.SemesterId</td>
-                                    <td>@reg.CourseCount courses</td>
-                                    <td>
-                                        <span class="badge @GetStatusBadgeClass(reg.Status)">
-                                            @reg.Status
-                                        </span>
-                                    </td>
-                                    <td>@reg.RegistrationDate.ToShortDateString()</td>
-                                    <td>
-                                        <div class="d-flex gap-2">
-                                            <button class="btn btn-sm btn-outline-primary"
-                                                    @onclick="() => ShowDetails(reg)">
-                                                <i class="bi bi-eye"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-warning"
-                                                    @onclick="() => EditRegistration(reg)">
-                                                <i class="bi bi-pencil"></i>
-                                            </button>
-                                            <button class="btn btn-sm btn-outline-danger"
-                                                    @onclick="() => ConfirmDelete(reg)">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                }
+            <!-- Compact Grade Level Selector -->
+            <div class="input-group input-group-sm" style="width: 110px;">
+                <span class="input-group-text"><i class="bi bi-mortarboard"></i></span>
+                <select class="form-select form-select-sm" @bind="_searchGradeLevel">
+                    <option value="">All</option>
+                    <option value="0">9</option>
+                    <option value="1">10</option>
+                    <option value="2">11</option>
+                    <option value="3">12</option>
+                </select>
             </div>
+
+            <!-- Compact Search Button (no input box) -->
+            <button class="btn btn-sm btn-outline-secondary" @onclick="SearchRegistrations" title="Search">
+                <i class="bi bi-search"></i>
+            </button>
+
+            <!-- Reset Button -->
+            <button class="btn btn-sm btn-outline-secondary" @onclick="ResetSearch" title="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
         </div>
     </div>
+    @if (_loading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3">Loading registrations...</p>
+        </div>
+    }
+    else if (_paginatedRegistrations.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student</th>
+                        <th>Grade</th>
+                        <th>Semester</th>
+                        <th>Courses</th>
+                        <th>Registered On</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reg in _paginatedRegistrations)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3">
+                                        <i class="bi bi-person"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">@reg.StudentFullName</div>
+                                        <div class="text-muted small">ID: @reg.StudentRegistrationId</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>Grade @MapGradeLevel(reg.GradeLevel)</td>
+                            <td>@reg.SemesterName</td>
+                            <td>
+                                <span class="badge bg-primary">@reg.CourseCount courses</span>
+                            </td>
+                            <td>
+                                @if (reg.CreatedDate > DateTime.MinValue)
+                                {
+                                    <span title="Raw: @reg.CreatedDate.ToString("o")">
+                                        @reg.FormattedDate
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger" title="Invalid date">
+                                        N/A (Debug: @GetRawDateJson(reg))
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary me-2" @onclick="() => ViewDetails(reg.Id)">
+                                    <i class="bi bi-eye"></i> View
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary me-2" @onclick="() => EditRegistration(reg.Id)">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRegistration(reg.Id)">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls at Bottom -->
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="perPageDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    Show @_itemsPerPage entries
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="perPageDropdown">
+                    <li><a class="dropdown-item" @onclick="() => ChangeItemsPerPage(5)">5 entries</a></li>
+                    <li><a class="dropdown-item" @onclick="() => ChangeItemsPerPage(10)">10 entries</a></li>
+                    <li><a class="dropdown-item" @onclick="() => ChangeItemsPerPage(25)">25 entries</a></li>
+                    <li><a class="dropdown-item" @onclick="() => ChangeItemsPerPage(50)">50 entries</a></li>
+                    <li><a class="dropdown-item" @onclick="() => ChangeItemsPerPage(100)">100 entries</a></li>
+                </ul>
+            </div>
+
+            <div class="text-muted">
+                Showing @((_currentPage - 1) * _itemsPerPage + 1) to @Math.Min(_currentPage * _itemsPerPage, _filteredRegistrations.Count) of @_filteredRegistrations.Count entries
+            </div>
+
+            <!-- Replace your existing pagination nav with this -->
+            <div class="d-flex justify-content-center mt-4">
+                <ul class="pagination pagination-sm flex-wrap">
+                    <!-- Added flex-wrap for responsiveness -->
+                    <li class="page-item @(_currentPage == 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(1)" aria-label="First">
+                            <span aria-hidden="true">&laquo;&laquo;</span>
+                        </button>
+                    </li>
+                    <li class="page-item @(_currentPage == 1 ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(_currentPage - 1)" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </button>
+                    </li>
+
+                    @{
+                        // Show limited page numbers with ellipsis
+                        int startPage = Math.Max(1, _currentPage - 2);
+                        int endPage = Math.Min(_totalPages, _currentPage + 2);
+
+                        if (startPage > 1)
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        }
+
+                        @for (int i = startPage; i <= endPage; i++)
+                        {
+                            <li class="page-item @(i == _currentPage ? "active" : "")">
+                                <button class="page-link" @onclick="() => ChangePage(i)">@i</button>
+                            </li>
+                        }
+
+                        if (endPage < _totalPages)
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        }
+                    }
+
+                    <li class="page-item @(_currentPage == _totalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(_currentPage + 1)" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </button>
+                    </li>
+                    <li class="page-item @(_currentPage == _totalPages ? "disabled" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(_totalPages)" aria-label="Last">
+                            <span aria-hidden="true">&raquo;&raquo;</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center py-4">
+            <i class="bi bi-info-circle fs-4 me-2"></i>
+            No registrations found
+        </div>
+    }
 </div>
 
+
+
 <!-- Delete Confirmation Modal -->
-@if (_showDeleteConfirmation && _registrationToDelete != null)
+@if (_showDeleteModal)
 {
     <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
     <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
@@ -117,24 +218,20 @@
             <div class="modal-content">
                 <div class="modal-header bg-danger text-white">
                     <h5 class="modal-title">
-                        <i class="bi bi-exclamation-triangle me-2"></i> Confirm Deletion
+                        <i class="bi bi-exclamation-triangle me-2"></i> Confirm Delete
                     </h5>
-                    <button type="button" class="btn-close btn-close-white"
-                            @onclick="HideDeleteConfirmation"></button>
+                    <button type="button" class="btn-close btn-close-white" @onclick="HideDeleteModal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Are you sure you want to delete the registration for:</p>
-                    <p class="fw-bold">@_registrationToDelete.FullName (ID: @_registrationToDelete.StudentRegistrationId)</p>
-                    <p class="text-muted">Semester @_registrationToDelete.SemesterId - @_registrationToDelete.CourseCount courses</p>
+                    <p>Are you sure you want to delete this registration?</p>
+                    <p class="fw-bold">@_registrationToDelete?.StudentFullName - @_registrationToDelete?.SemesterName</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary"
-                            @onclick="HideDeleteConfirmation">
-                        Cancel
+                    <button type="button" class="btn btn-outline-secondary" @onclick="HideDeleteModal">
+                        <i class="bi bi-x-circle me-2"></i> Cancel
                     </button>
-                    <button type="button" class="btn btn-danger"
-                            @onclick="DeleteRegistration">
-                        Delete Registration
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmDelete">
+                        <i class="bi bi-trash me-2"></i> Delete
                     </button>
                 </div>
             </div>
@@ -143,76 +240,226 @@
 }
 
 @code {
+    private List<RegistrationListItemDto> _registrations = new();
+    private List<RegistrationListItemDto> _filteredRegistrations = new();
+    private List<RegistrationListItemDto> _paginatedRegistrations = new();
+    private bool _loading = true;
+    private string _searchText = "";
+    private bool _showDeleteModal = false;
+    private RegistrationListItemDto? _registrationToDelete;
     private string baseUrl = string.Empty;
-    private List<RegistrationSummaryDto> _registrations = new();
-    private bool _loadingRegistrations;
-    private string _studentIdFilter = "";
-    private string _studentNameFilter = "";
-    private RegistrationSummaryDto? _selectedRegistration;
-    private RegistrationSummaryDto? _registrationToDelete;
-    private bool _showDeleteConfirmation;
 
+    // Pagination variables
+    private int _currentPage = 1;
+    private int _itemsPerPage = 10;
+    private int _totalPages = 1;
+    private string _searchStudentId = "";
+    private string _searchGradeLevel = "";
     protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
         await LoadRegistrations();
     }
-
+    private void ResetSearch()
+    {
+        _searchText = "";
+        _searchStudentId = "";
+        _searchGradeLevel = "";
+        SearchRegistrations();
+    }
     private async Task LoadRegistrations()
     {
-        _loadingRegistrations = true;
+        _loading = true;
+        StateHasChanged();
+
         try
         {
-            var url = $"{baseUrl}student-course-registrations/summary?studentId={_studentIdFilter}&name={_studentNameFilter}";
-            _registrations = await Http.GetFromJsonAsync<List<RegistrationSummaryDto>>(url) ?? new();
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations");
+            if (response.IsSuccessStatusCode)
+            {
+                var options = new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        Converters = { new DateTimeConverter() }
+                    };
+
+                var content = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Response: {content}"); // Debug output
+
+                _registrations = JsonSerializer.Deserialize<List<RegistrationListItemDto>>(content, options)
+                    ?.OrderByDescending(r => r.CreatedDate)
+                    .ToList() ?? new List<RegistrationListItemDto>();
+
+                _filteredRegistrations = _registrations;
+                UpdatePagination();
+            }
         }
         catch (Exception ex)
         {
-            ShowToast($"Failed to load registrations: {ex.Message}", ToastType.Danger);
-            _registrations = new();
+            Console.WriteLine($"Error loading registrations: {ex.Message}");
         }
         finally
         {
-            _loadingRegistrations = false;
+            _loading = false;
+            StateHasChanged();
         }
     }
-
-    private void ShowDetails(RegistrationSummaryDto registration)
+    private string GetRawDateJson(RegistrationListItemDto reg)
     {
-        // Implement navigation to detail view
-        Navigation.NavigateTo($"/registration-details/{registration.StudentRegistrationId}/{registration.SemesterId}");
+        try
+        {
+            return JsonSerializer.Serialize(reg, new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+        }
+        catch
+        {
+            return "Unable to serialize";
+        }
+    }
+    public class DateTimeConverter : JsonConverter<DateTime>
+    {
+        private readonly string[] _formats = new[]
+        {
+        "yyyy-MM-dd HH:mm:ss.fffffff",  // Your exact format
+        "yyyy-MM-ddTHH:mm:ss.fffffff",  // ISO 8601
+        "yyyy-MM-dd HH:mm:ss",          // Without milliseconds
+        "o"                             // ISO 8601 standard
+    };
+
+        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            try
+            {
+                if (reader.TryGetDateTime(out var date))
+                    return date;
+
+                var dateString = reader.GetString();
+                if (DateTime.TryParseExact(dateString, _formats, CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedDate))
+                {
+                    return parsedDate;
+                }
+
+                Console.WriteLine($"Failed to parse date: {dateString}");
+                return DateTime.MinValue;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Date parsing error: {ex.Message}");
+                return DateTime.MinValue;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value.ToString("o")); // Write as ISO 8601
+        }
+    }
+    private void SearchRegistrations()
+    {
+        if (string.IsNullOrWhiteSpace(_searchText) &&
+            string.IsNullOrWhiteSpace(_searchStudentId) &&
+            string.IsNullOrWhiteSpace(_searchGradeLevel))
+        {
+            _filteredRegistrations = _registrations;
+        }
+        else
+        {
+            var searchTerm = _searchText?.ToLower() ?? "";
+            _filteredRegistrations = _registrations.Where(r =>
+                (string.IsNullOrWhiteSpace(searchTerm) ||
+                 r.StudentFullName.ToLower().Contains(searchTerm) ||
+                 r.SemesterName.ToLower().Contains(searchTerm)) &&
+                (string.IsNullOrWhiteSpace(_searchStudentId) ||
+                 r.StudentRegistrationId.ToString().Contains(_searchStudentId)) &&
+                (string.IsNullOrWhiteSpace(_searchGradeLevel) ||
+                 r.GradeLevel.ToString() == _searchGradeLevel)
+            ).ToList();
+        }
+
+        _currentPage = 1;
+        UpdatePagination();
+    }
+    private void UpdatePagination()
+    {
+        if (_filteredRegistrations == null || !_filteredRegistrations.Any())
+        {
+            _totalPages = 1;
+            _paginatedRegistrations = new List<RegistrationListItemDto>();
+            return;
+        }
+
+        _totalPages = (int)Math.Ceiling((double)_filteredRegistrations.Count / _itemsPerPage);
+        _paginatedRegistrations = _filteredRegistrations
+            .Skip((_currentPage - 1) * _itemsPerPage)
+            .Take(_itemsPerPage)
+            .ToList();
     }
 
-    private void EditRegistration(RegistrationSummaryDto registration)
+    private void ChangePage(int page)
     {
-        Navigation.NavigateTo($"/student-registration/{registration.StudentRegistrationId}/{registration.SemesterId}");
+        if (page < 1 || page > _totalPages) return;
+
+        _currentPage = page;
+        UpdatePagination();
+        StateHasChanged(); // Force UI update
     }
 
-    private void ConfirmDelete(RegistrationSummaryDto registration)
+    private void ChangeItemsPerPage(int itemsPerPage)
     {
-        _registrationToDelete = registration;
-        _showDeleteConfirmation = true;
+        _itemsPerPage = itemsPerPage;
+        _currentPage = 1; // Reset to first page when changing items per page
+        UpdatePagination();
     }
 
-    private void HideDeleteConfirmation()
+    private string MapGradeLevel(int gradeLevel)
     {
-        _showDeleteConfirmation = false;
+        return gradeLevel switch
+        {
+            0 => "9",
+            1 => "10",
+            2 => "11",
+            3 => "12",
+            _ => gradeLevel.ToString()
+        };
+    }
+
+    private void ViewDetails(int registrationId)
+    {
+        Navigation.NavigateTo($"/registration-details/{registrationId}");
+    }
+
+    private void EditRegistration(int registrationId)
+    {
+        Navigation.NavigateTo($"/edit-registration/{registrationId}");
+    }
+
+    private void DeleteRegistration(int registrationId)
+    {
+        _registrationToDelete = _registrations.FirstOrDefault(r => r.Id == registrationId);
+        _showDeleteModal = true;
+        StateHasChanged();
+    }
+
+    private void HideDeleteModal()
+    {
+        _showDeleteModal = false;
         _registrationToDelete = null;
+        StateHasChanged();
     }
 
-    private async Task DeleteRegistration()
+    private async Task ConfirmDelete()
     {
         if (_registrationToDelete == null) return;
 
         try
         {
-            var response = await Http.DeleteAsync(
-                $"{baseUrl}student-course-registrations/{_registrationToDelete.StudentRegistrationId}/{_registrationToDelete.SemesterId}"
-            );
-
+            var response = await Http.DeleteAsync($"{baseUrl}student-course-registrations/{_registrationToDelete.Id}");
             if (response.IsSuccessStatusCode)
             {
-                ShowToast($"Registration deleted successfully", ToastType.Success);
+                ShowToast("Registration deleted successfully", ToastType.Success);
                 await LoadRegistrations();
             }
             else
@@ -227,19 +474,13 @@
         }
         finally
         {
-            HideDeleteConfirmation();
+            HideDeleteModal();
         }
     }
 
-    private string GetStatusBadgeClass(string status)
+    private void NavigateToRegistration()
     {
-        return status switch
-        {
-            "Registered" => "bg-success",
-            "Pending" => "bg-warning",
-            "Completed" => "bg-primary",
-            _ => "bg-secondary"
-        };
+        Navigation.NavigateTo("/student-registration");
     }
 
     private void ShowToast(string message, ToastType type, string title = "")
@@ -252,34 +493,114 @@
             });
     }
 
-    public class RegistrationSummaryDto
+    // DTO for the list view
+    public class RegistrationListItemDto
     {
+        public int Id { get; set; }
         public int StudentRegistrationId { get; set; }
-        public string FullName { get; set; } = string.Empty;
+        public string StudentFullName { get; set; } = string.Empty;
         public int GradeLevel { get; set; }
         public int SemesterId { get; set; }
+        public string SemesterName { get; set; } = string.Empty;
         public int CourseCount { get; set; }
-        public string Status { get; set; } = "Pending";
-        public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
-    }
+        public List<int> CourseIds { get; set; } = new();
+        [JsonPropertyName("createdDate")]
+        [JsonConverter(typeof(DateTimeConverter))]
+        public DateTime CreatedDate { get; set; }
+
+        public string FormattedDate => CreatedDate > DateTime.MinValue
+            ? CreatedDate.ToString("MMM dd, yyyy h:mm tt", CultureInfo.InvariantCulture)
+            : "N/A";
+    
+}
 }
 
 
 <style>
-    .management-card {
-        border-radius: 1rem;
-        overflow: hidden;
-        border: none;
-        background: #fff;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    .student-avatar {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
-    
-    .table-hover tbody tr:hover {
-        background-color: rgba(67, 97, 238, 0.05);
-    }
-    
+
     .table th {
         font-weight: 600;
-        background-color: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    /* Add to your existing style section */
+    .input-group {
+        flex-wrap: nowrap;
+    }
+
+    .input-group-text {
+        white-space: nowrap;
+    }
+
+    @@media (max-width: 1200px) {
+        .d-flex.justify-content-between.mb-4 {
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .d-flex.align-items-center.gap-2 {
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            width: 100% !important;
+            margin-bottom: 0.5rem;
+        }
+    }
+    .pagination {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto; /* For horizontal scrolling if needed */
+        gap: 0.25rem; /* Space between buttons */
+    }
+
+    .page-item {
+        display: inline-block; /* Ensures horizontal layout */
+        margin: 0 2px; /* Small spacing between items */
+    }
+
+    .page-link {
+        white-space: nowrap; /* Prevents line breaks */
+        min-width: 2.5rem; /* Consistent button sizes */
+        text-align: center;
+    }
+
+    /* For mobile responsiveness */
+    @@media (max-width: 768px) {
+        .pagination {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+    }
+    .page-item.active .page-link {
+        background-color: #4361ee;
+        border-color: #4361ee;
+    }
+
+    .page-link {
+        color: #4361ee;
+    }
+
+    .dropdown-menu {
+        min-width: 8rem;
     }
 </style>

@@ -167,7 +167,7 @@
         position: fixed;
         top: 20px;
         right: 20px;
-        z-index: 1000;
+        z-index: 1100;
         max-width: 350px;
     }
 
@@ -233,7 +233,7 @@
         font-size: 0.75rem;
         margin-left: 8px;
     }
-    /* FIXED: Table-based layout for better column control */
+
     .table-responsive {
         overflow-x: auto;
     }
@@ -257,12 +257,10 @@
             vertical-align: top;
         }
 
-            /* Subject column */
             .table td:first-child {
                 width: 75%;
             }
 
-            /* Actions column */
             .table td:last-child {
                 width: 25%;
                 text-align: right;
@@ -307,7 +305,7 @@
         gap: 8px;
         justify-content: flex-end;
     }
-    /* Subject container */
+
     .subject-container {
         display: block;
     }
@@ -320,12 +318,12 @@
         word-break: break-word;
     }
 
-    /* Action buttons */
     .action-buttons {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
     }
+
     .grade-selection-header {
         background: linear-gradient(to right, #e9ecef, #dee2e6);
         padding: 15px;
@@ -333,22 +331,129 @@
         margin-bottom: 20px;
     }
 
-    /* FIXED: Ensure action buttons stay in their column */
     .action-column {
         min-width: 150px;
         display: flex;
         justify-content: flex-end;
     }
+
+    /* Bottom notification styles */
+    .bottom-notification-container {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1100;
+        max-width: 350px;
+    }
+
+    .bottom-notification {
+        padding: 15px 20px;
+        border-radius: 8px;
+        color: white;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        display: flex;
+        align-items: center;
+        animation: slideUp 0.5s ease-out;
+    }
+
+    @@keyframes slideUp {
+        from {
+            transform: translateY(100px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    /* Improved Pagination Styles */
+    .pagination-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 20px 0;
+        padding: 10px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .pagination {
+        margin-bottom: 0;
+    }
+
+    .page-item {
+        margin: 0 3px;
+    }
+
+    .page-link {
+        border-radius: 4px !important;
+        min-width: 40px;
+        text-align: center;
+        padding: 6px 12px;
+    }
+
+    .page-item.active .page-link {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+
+    /* Fixed Modal Positioning */
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow-y: auto;
+        z-index: 1050;
+    }
+
+    .modal-dialog {
+        margin: 2rem auto;
+    }
+
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 1040;
+    }
+
+    /* Pagination Info */
+    .pagination-info {
+        margin-right: 15px;
+        display: flex;
+        align-items: center;
+        font-size: 0.9rem;
+        color: #495057;
+    }
 </style>
 
 <div class="container-fluid p-4">
-    <!-- Notification Container -->
+    <!-- Top Notification Container -->
     <div class="notification-container">
         @if (showNotification)
         {
             <div class="notification @notificationType">
                 <i class="bi @notificationIcon"></i>
                 <span>@notificationMessage</span>
+            </div>
+        }
+    </div>
+
+    <!-- Bottom Notification Container -->
+    <div class="bottom-notification-container">
+        @if (showBottomNotification)
+        {
+            <div class="bottom-notification @bottomNotificationType">
+                <i class="bi @bottomNotificationIcon"></i>
+                <span>@bottomNotificationMessage</span>
             </div>
         }
     </div>
@@ -441,9 +546,6 @@
                                 </div>
                             </div>
 
-                   
-                            <!-- ... (existing HTML remains the same until the course display section) ... -->
-
                             <div id="collapse@(gradeGroup.GradeLevel)" class="collapse show" aria-labelledby="heading@(gradeGroup.GradeLevel)">
                                 @if (gradeGroup.Courses == null || !gradeGroup.Courses.Any())
                                 {
@@ -453,7 +555,7 @@
                                 }
                                 else
                                 {
-                                    <!-- FIXED: Table layout for subjects/actions -->
+                                    <!-- Table layout for subjects/actions -->
                                     <table class="subject-table">
                                         <thead>
                                             <tr>
@@ -462,7 +564,7 @@
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            @foreach (var course in gradeGroup.Courses)
+                                            @foreach (var course in GetPaginatedCourses(gradeGroup.Courses, gradeGroup.GradeLevel))
                                             {
                                                 <tr>
                                                     <!-- Subject Column -->
@@ -515,10 +617,39 @@
                                             }
                                         </tbody>
                                     </table>
+
+                                    <!-- Pagination for each grade level -->
+                                    <div class="pagination-container">
+                                        <div class="pagination-info">
+                                            Showing @((GetCurrentPage(gradeGroup.GradeLevel) - 1) * pageSize + 1) to
+                                            @Math.Min(GetCurrentPage(gradeGroup.GradeLevel) * pageSize, gradeGroup.Courses.Count) of
+                                            @gradeGroup.Courses.Count courses
+                                        </div>
+                                        <nav>
+                                            <ul class="pagination">
+                                                <li class="page-item @(GetCurrentPage(gradeGroup.GradeLevel) == 1 ? "disabled" : "")">
+                                                    <button class="page-link" @onclick="() => ChangePage(GetCurrentPage(gradeGroup.GradeLevel) - 1, gradeGroup.GradeLevel)">
+                                                        &laquo;
+                                                    </button>
+                                                </li>
+                                                @for (int i = 1; i <= CalculateTotalPages(gradeGroup.Courses.Count); i++)
+                                                {
+                                                    <li class="page-item @(i == GetCurrentPage(gradeGroup.GradeLevel) ? "active" : "")">
+                                                        <button class="page-link" @onclick="() => ChangePage(i, gradeGroup.GradeLevel)">
+                                                            @i
+                                                        </button>
+                                                    </li>
+                                                }
+                                                <li class="page-item @(GetCurrentPage(gradeGroup.GradeLevel) == CalculateTotalPages(gradeGroup.Courses.Count) ? "disabled" : "")">
+                                                    <button class="page-link" @onclick="() => ChangePage(GetCurrentPage(gradeGroup.GradeLevel) + 1, gradeGroup.GradeLevel)">
+                                                        &raquo;
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </nav>
+                                    </div>
                                 }
                             </div>
-
-                            <!-- ... (remaining code remains unchanged) ... -->
                         </div>
                     }
                 </div>
@@ -531,8 +662,8 @@
     @if (showAddModal)
     {
         <div class="modal-backdrop show" @onclick="CloseAddModal"></div>
-        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
-            <div class="modal-dialog modal-dialog-centered">
+        <div class="modal show d-block" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">Add New Subject</h5>
@@ -552,7 +683,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Periods Per Week *</label>
-                                <InputNumber @bind-Value="newCourse.PeriodAllotmentPerWeek" class="form-control" />
+                                <InputNumber @bind-Value="newCourse.PeriodAllotmentPerWeek" class="form-control" min="1" max="20" />
                                 <ValidationMessage For="@(() => newCourse.PeriodAllotmentPerWeek)" />
                             </div>
 
@@ -581,8 +712,8 @@
     @if (showEditModal)
     {
         <div class="modal-backdrop show" @onclick="CloseEditModal"></div>
-        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
-            <div class="modal-dialog modal-dialog-centered">
+        <div class="modal show d-block" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">Edit Subject</h5>
@@ -606,7 +737,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Periods Per Week *</label>
-                                <InputNumber @bind-Value="editingCourse.PeriodAllotmentPerWeek" class="form-control" />
+                                <InputNumber @bind-Value="editingCourse.PeriodAllotmentPerWeek" class="form-control" min="1" max="20" />
                                 <ValidationMessage For="@(() => editingCourse.PeriodAllotmentPerWeek)" />
                             </div>
                             <div class="modal-footer">
@@ -634,8 +765,8 @@
     @if (showBulkAddModal)
     {
         <div class="modal-backdrop show" @onclick="CloseBulkAddModal"></div>
-        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
-            <div class="modal-dialog modal-lg">
+        <div class="modal show d-block" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">Add Multiple Subjects for Grade @selectedGrade</h5>
@@ -643,25 +774,37 @@
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label">Enter subject names (one per line):</label>
-                            <textarea @bind="subjectNamesInput" class="form-control" rows="8" placeholder="Math&#10;Science&#10;English&#10;..."></textarea>
+                            <label class="form-label">Enter subject names and periods per week (one per line, format: SubjectName|Periods):</label>
+                            <textarea @bind="subjectNamesInput" class="form-control" rows="8" placeholder="Math|5&#10;Science|4&#10;English|6&#10;..."></textarea>
                         </div>
+
                         <div class="alert alert-info">
                             <i class="bi bi-info-circle me-2"></i>
-                            Each line will be added as a separate subject for Grade @selectedGrade
+                            Format each line as: SubjectName|PeriodsPerWeek (e.g., Math|5)
                         </div>
-                        @if (previewSubjects?.Count > 0)
+
+                        @if (previewBulkSubjects?.Count > 0)
                         {
                             <div class="mt-3">
                                 <h6>Preview:</h6>
                                 <div class="border rounded p-2 bg-light">
-                                    @foreach (var subject in previewSubjects)
-                                    {
-                                        <div class="d-flex align-items-center mb-1">
-                                            <i class="bi bi-check-circle-fill text-success me-2"></i>
-                                            <span>@subject</span>
-                                        </div>
-                                    }
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Subject Name</th>
+                                                <th>Periods Per Week</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var subject in previewBulkSubjects)
+                                            {
+                                                <tr>
+                                                    <td>@subject.SubjectName</td>
+                                                    <td>@subject.PeriodAllotmentPerWeek</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
                                 </div>
                             </div>
                         }
@@ -671,7 +814,7 @@
                             <i class="bi bi-eye me-1"></i>Preview
                         </button>
                         <button type="button" class="btn btn-secondary" @onclick="CloseBulkAddModal">Cancel</button>
-                        <button type="button" class="btn btn-primary" @onclick="AddMultipleCourses" disabled="@(isSaving || previewSubjects?.Count == 0)">
+                        <button type="button" class="btn btn-primary" @onclick="AddMultipleCourses" disabled="@(isSaving || previewBulkSubjects?.Count == 0)">
                             @if (isSaving)
                             {
                                 <span class="spinner-border spinner-border-sm" role="status"></span>
@@ -679,7 +822,7 @@
                             }
                             else
                             {
-                                <span><i class="bi bi-plus-circle me-1"></i>Add @(previewSubjects?.Count ?? 0) Subjects</span>
+                                <span><i class="bi bi-plus-circle me-1"></i>Add @(previewBulkSubjects?.Count ?? 0) Subjects</span>
                             }
                         </button>
                     </div>
@@ -692,21 +835,36 @@
     @if (showBulkEditModal)
     {
         <div class="modal-backdrop show" @onclick="CloseBulkEditModal"></div>
-        <div class="modal show d-block" tabindex="-1" style="z-index: 1050;">
-            <div class="modal-dialog modal-lg">
+        <div class="modal show d-block" tabindex="-1">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="modal-title">Edit Multiple Subjects for Grade @bulkEditGrade</h5>
                         <button type="button" class="btn-close" @onclick="CloseBulkEditModal"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Edit subject names (one per line):</label>
-                            <textarea @bind="bulkEditSubjectNames" class="form-control" rows="8">@bulkEditSubjectNames</textarea>
-                        </div>
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle me-2"></i>
-                            Each line corresponds to a subject. Make your changes and save.
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Subject Name</th>
+                                        <th>Periods Per Week</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var course in bulkEditCourses)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <input @bind="course.SubjectName" class="form-control" />
+                                            </td>
+                                            <td>
+                                                <input type="number" @bind="course.PeriodAllotmentPerWeek" class="form-control" min="1" max="20" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -744,7 +902,6 @@
 
     // Bulk edit variables
     private int bulkEditGrade;
-    private string bulkEditSubjectNames = "";
     private List<CurriculumCourseDto> bulkEditCourses = new();
 
     // Notification state
@@ -752,6 +909,13 @@
     private string notificationMessage = "";
     private string notificationType = "";
     private string notificationIcon = "";
+    private List<BulkSubjectItem> previewBulkSubjects = new();
+
+    // Bottom notification state
+    private bool showBottomNotification;
+    private string bottomNotificationMessage = "";
+    private string bottomNotificationType = "";
+    private string bottomNotificationIcon = "";
 
     // Course models
     private CurriculumCourseDto newCourse = new();
@@ -759,6 +923,10 @@
 
     // Expanded course detail
     private int? expandedCourseId = null;
+
+    // Pagination variables
+    private int pageSize = 5;
+    private Dictionary<int, int> gradePageMap = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -769,7 +937,6 @@
         }
         if (!baseUrl.EndsWith("/")) baseUrl += "/";
 
-        // Remove "api/" if already in base URL from configuration
         if (baseUrl.Contains("api/"))
             baseUrl = baseUrl.Replace("api/", "");
 
@@ -796,6 +963,15 @@
                     content,
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
                 );
+
+                // Initialize pagination for each grade
+                foreach (var grade in groupedCourses)
+                {
+                    if (!gradePageMap.ContainsKey(grade.GradeLevel))
+                    {
+                        gradePageMap[grade.GradeLevel] = 1;
+                    }
+                }
             }
             else
             {
@@ -829,21 +1005,43 @@
         }
     }
 
-    private void ShowNotification(string message, string type, string icon)
+    private void ShowNotification(string message, string type, string icon, bool isBottom = false)
     {
-        notificationMessage = message;
-        notificationType = type;
-        notificationIcon = icon;
-        showNotification = true;
-
-        Task.Run(async () =>
+        if (isBottom)
         {
-            await Task.Delay(3000);
-            showNotification = false;
-            InvokeAsync(StateHasChanged);
-        });
+            bottomNotificationMessage = message;
+            bottomNotificationType = type;
+            bottomNotificationIcon = icon;
+            showBottomNotification = true;
+
+            Task.Run(async () =>
+            {
+                await Task.Delay(3000);
+                showBottomNotification = false;
+                await InvokeAsync(StateHasChanged);
+            });
+        }
+        else
+        {
+            notificationMessage = message;
+            notificationType = type;
+            notificationIcon = icon;
+            showNotification = true;
+
+            Task.Run(async () =>
+            {
+                await Task.Delay(3000);
+                showNotification = false;
+                await InvokeAsync(StateHasChanged);
+            });
+        }
 
         StateHasChanged();
+    }
+
+    private void ShowBottomNotification(string message, string type, string icon)
+    {
+        ShowNotification(message, type, icon, true);
     }
 
     private void ToggleCourseDetail(int courseId)
@@ -854,7 +1052,12 @@
     private void ShowAddModal(int gradeLevel)
     {
         selectedGrade = gradeLevel;
-        newCourse = new CurriculumCourseDto { GradeLevel = gradeLevel };
+        newCourse = new CurriculumCourseDto
+            {
+                GradeLevel = gradeLevel,
+                PeriodAllotmentPerWeek = 5,
+                Status = "Active"
+            };
         showAddModal = true;
     }
 
@@ -871,7 +1074,7 @@
                 Id = course.Id,
                 SubjectName = course.SubjectName,
                 GradeLevel = course.GradeLevel,
-                PeriodAllotmentPerWeek =course.PeriodAllotmentPerWeek
+                PeriodAllotmentPerWeek = course.PeriodAllotmentPerWeek
             };
         showEditModal = true;
     }
@@ -886,7 +1089,7 @@
     {
         selectedGrade = gradeLevel;
         subjectNamesInput = "";
-        previewSubjects = new();
+        previewBulkSubjects = new();
         showBulkAddModal = true;
     }
 
@@ -894,31 +1097,47 @@
     {
         showBulkAddModal = false;
         subjectNamesInput = "";
-        previewSubjects = new();
+        previewBulkSubjects = new();
     }
 
     private void ShowBulkEditModal(CurriculumCoursesByGradeDto gradeGroup)
     {
         bulkEditGrade = gradeGroup.GradeLevel;
         bulkEditCourses = gradeGroup.Courses.ToList();
-        bulkEditSubjectNames = string.Join("\n", gradeGroup.Courses.Select(c => c.SubjectName));
         showBulkEditModal = true;
     }
 
     private void CloseBulkEditModal()
     {
         showBulkEditModal = false;
-        bulkEditSubjectNames = "";
         bulkEditCourses = new();
     }
 
     private void GeneratePreview()
     {
-        previewSubjects = subjectNamesInput.Split('\n')
+        previewBulkSubjects = subjectNamesInput.Split('\n')
             .Select(s => s.Trim())
             .Where(s => !string.IsNullOrEmpty(s))
+            .Select(line =>
+            {
+                var parts = line.Split('|');
+                if (parts.Length == 2 && int.TryParse(parts[1], out int periods))
+                {
+                    return new BulkSubjectItem
+                        {
+                            SubjectName = parts[0].Trim(),
+                            PeriodAllotmentPerWeek = periods,
+                            Status = "Active"
+                        };
+                }
+                return new BulkSubjectItem
+                    {
+                        SubjectName = line.Trim(),
+                        PeriodAllotmentPerWeek = 5,
+                        Status = "Active"
+                    };
+            })
             .ToList();
-        StateHasChanged();
     }
 
     private async Task AddSingleCourse()
@@ -932,19 +1151,24 @@
 
             if (response.IsSuccessStatusCode)
             {
-                ShowNotification("Subject added successfully ✅", "success", "bi-check-circle");
+                ShowNotification("Subject added successfully", "success", "bi-check-circle");
+                ShowBottomNotification("Changes saved successfully", "success", "bi-check-circle");
                 CloseAddModal();
-                await LoadGroupedCourses();
+                // Fast return - don't wait for reload
+                _ = Task.Run(async () =>
+                {
+                    await LoadGroupedCourses();
+                });
             }
             else
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                ShowNotification($"❌ Failed to add subject: {errorContent}", "error", "bi-x-circle");
+                ShowNotification($"Failed to add subject: {errorContent}", "error", "bi-exclamation-circle");
             }
         }
         catch (Exception ex)
         {
-            ShowNotification($"❌ Error adding subject: {ex.Message}", "error", "bi-x-circle");
+            ShowNotification($"Error adding subject: {ex.Message}", "error", "bi-exclamation-circle");
         }
         finally
         {
@@ -961,19 +1185,24 @@
 
             if (response.IsSuccessStatusCode)
             {
-                ShowNotification("Subject updated successfully ✅", "success", "bi-check-circle");
+                ShowNotification("Subject updated successfully", "success", "bi-check-circle");
+                ShowBottomNotification("Changes saved successfully", "success", "bi-check-circle");
                 CloseEditModal();
-                await LoadGroupedCourses();
+                // Fast return - don't wait for reload
+                _ = Task.Run(async () =>
+                {
+                    await LoadGroupedCourses();
+                });
             }
             else
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                ShowNotification($"❌ Failed to update subject: {errorContent}", "error", "bi-x-circle");
+                ShowNotification($"Failed to update subject: {errorContent}", "error", "bi-exclamation-circle");
             }
         }
         catch (Exception ex)
         {
-            ShowNotification($"❌ Error updating subject: {ex.Message}", "error", "bi-x-circle");
+            ShowNotification($"Error updating subject: {ex.Message}", "error", "bi-exclamation-circle");
         }
         finally
         {
@@ -985,7 +1214,7 @@
     {
         if (selectedGrade == 0) return;
 
-        if (previewSubjects.Count == 0)
+        if (previewBulkSubjects.Count == 0)
         {
             ShowNotification("Please enter at least one subject name", "error", "bi-exclamation-circle");
             return;
@@ -994,7 +1223,8 @@
         var request = new BulkCreateRequest
             {
                 GradeLevel = selectedGrade,
-                SubjectNames = previewSubjects
+                SubjectNames = previewBulkSubjects.Select(s => s.SubjectName).ToList(),
+                PeriodAllotmentsPerWeek = previewBulkSubjects.Select(s => s.PeriodAllotmentPerWeek).ToList()
             };
 
         isSaving = true;
@@ -1004,19 +1234,20 @@
 
             if (response.IsSuccessStatusCode)
             {
-                ShowNotification($"✅ {previewSubjects.Count} subjects added successfully!", "success", "bi-check-circle");
+                ShowNotification($"{previewBulkSubjects.Count} subjects added successfully!", "success", "bi-check-circle");
+                ShowBottomNotification("Changes saved successfully", "success", "bi-check-circle");
                 await LoadGroupedCourses();
                 CloseBulkAddModal();
             }
             else
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                ShowNotification($"❌ Failed to add subjects: {errorContent}", "error", "bi-x-circle");
+                ShowNotification($"Failed to add subjects: {response.StatusCode} - {errorContent}", "error", "bi-exclamation-circle");
             }
         }
         catch (Exception ex)
         {
-            ShowNotification($"❌ Error adding subjects: {ex.Message}", "error", "bi-x-circle");
+            ShowNotification($"Error adding subjects: {ex.Message}", "error", "bi-exclamation-circle");
         }
         finally
         {
@@ -1028,58 +1259,36 @@
     {
         if (bulkEditCourses == null || !bulkEditCourses.Any()) return;
 
-        var updatedSubjects = bulkEditSubjectNames.Split('\n')
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrEmpty(s))
-            .ToList();
-
-        if (updatedSubjects.Count != bulkEditCourses.Count)
-        {
-            ShowNotification("Number of subjects must match the original count", "error", "bi-exclamation-circle");
-            return;
-        }
-
-        var updateRequests = new List<CurriculumCourseDto>();
-        for (int i = 0; i < bulkEditCourses.Count; i++)
-        {
-            if (bulkEditCourses[i].SubjectName != updatedSubjects[i])
+        var coursesToUpdate = bulkEditCourses.Select(c => new CurriculumCourseDto
             {
-                updateRequests.Add(new CurriculumCourseDto
-                    {
-                        Id = bulkEditCourses[i].Id,
-                        SubjectName = updatedSubjects[i],
-                        GradeLevel = bulkEditCourses[i].GradeLevel
-                    });
-            }
-        }
-
-        if (!updateRequests.Any())
-        {
-            ShowNotification("No changes detected", "info", "bi-info-circle");
-            CloseBulkEditModal();
-            return;
-        }
+                Id = c.Id,
+                SubjectName = c.SubjectName,
+                GradeLevel = c.GradeLevel,
+                PeriodAllotmentPerWeek = c.PeriodAllotmentPerWeek,
+                Status = c.Status ?? "Active"
+            }).ToList();
 
         isSaving = true;
         try
         {
-            var response = await Http.PutAsJsonAsync($"{baseUrl}api/Course/bulk-update", updateRequests);
+            var response = await Http.PutAsJsonAsync($"{baseUrl}api/Course/bulk-update", coursesToUpdate);
 
             if (response.IsSuccessStatusCode)
             {
-                ShowNotification($"Updated {updateRequests.Count} subjects successfully!", "success", "bi-check-circle");
+                ShowNotification($"Updated {coursesToUpdate.Count} subjects successfully!", "success", "bi-check-circle");
+                ShowBottomNotification("Changes saved successfully", "success", "bi-check-circle");
                 await LoadGroupedCourses();
                 CloseBulkEditModal();
             }
             else
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
-                ShowNotification($"Failed to update subjects: {errorContent}", "error", "bi-x-circle");
+                ShowNotification($"Failed to update subjects: {response.StatusCode} - {errorContent}", "error", "bi-exclamation-circle");
             }
         }
         catch (Exception ex)
         {
-            ShowNotification($"Error updating subjects: {ex.Message}", "error", "bi-x-circle");
+            ShowNotification($"Error updating subjects: {ex.Message}", "error", "bi-exclamation-circle");
         }
         finally
         {
@@ -1097,23 +1306,95 @@
 
                 if (response.IsSuccessStatusCode)
                 {
-                    ShowNotification("Subject deleted successfully ✅", "success", "bi-check-circle");
+                    ShowNotification("Subject deleted successfully", "success", "bi-check-circle");
+                    ShowBottomNotification("Changes saved successfully", "success", "bi-check-circle");
                     await LoadGroupedCourses();
                 }
                 else
                 {
                     var errorContent = await response.Content.ReadAsStringAsync();
-                    ShowNotification($"❌ Failed to delete subject: {errorContent}", "error", "bi-x-circle");
+                    ShowNotification($"Failed to delete subject: {errorContent}", "error", "bi-exclamation-circle");
                 }
             }
             catch (Exception ex)
             {
-                ShowNotification($"❌ Error deleting subject: {ex.Message}", "error", "bi-x-circle");
+                ShowNotification($"Error deleting subject: {ex.Message}", "error", "bi-exclamation-circle");
             }
         }
     }
 
-    // Response classes
+    // Pagination methods
+    private int GetCurrentPage(int gradeLevel)
+    {
+        return gradePageMap.ContainsKey(gradeLevel) ? gradePageMap[gradeLevel] : 1;
+    }
+
+    private List<CurriculumCourseDto> GetPaginatedCourses(List<CurriculumCourseDto> courses, int gradeLevel)
+    {
+        var currentPage = GetCurrentPage(gradeLevel);
+        return courses
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToList();
+    }
+
+    private int CalculateTotalPages(int itemCount)
+    {
+        return (int)Math.Ceiling(itemCount / (double)pageSize);
+    }
+
+    private async Task ChangePage(int page, int gradeLevel)
+    {
+        if (page < 1) page = 1;
+        var totalPages = CalculateTotalPages(groupedCourses.FirstOrDefault(g => g.GradeLevel == gradeLevel)?.Courses.Count ?? 0);
+        if (page > totalPages) page = totalPages;
+
+        gradePageMap[gradeLevel] = page;
+        await JSRuntime.InvokeVoidAsync("window.scrollTo",
+            new { top = 0, behavior = "smooth" });
+        StateHasChanged();
+    }
+
+    // DTO classes
+    public class BulkSubjectItem
+    {
+        public string Status { get; set; } = "Active";
+        public string SubjectName { get; set; }
+        public int PeriodAllotmentPerWeek { get; set; }
+    }
+
+    public class BulkCreateRequest
+    {
+        public int GradeLevel { get; set; }
+        public List<string> SubjectNames { get; set; }
+        public List<int> PeriodAllotmentsPerWeek { get; set; }
+    }
+
+    public class CurriculumCourseDto
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "Subject name is required")]
+        [StringLength(100, ErrorMessage = "Subject name cannot exceed 100 characters")]
+        public string SubjectName { get; set; }
+
+        [Required]
+        [Range(1, 20, ErrorMessage = "Period allotment must be between 1 and 20")]
+        public int PeriodAllotmentPerWeek { get; set; }
+
+        [Required]
+        [Range(9, 12, ErrorMessage = "Invalid grade level")]
+        public int GradeLevel { get; set; }
+
+        public string Status { get; set; } = "Active";
+    }
+
+    public class CurriculumCoursesByGradeDto
+    {
+        public int GradeLevel { get; set; }
+        public List<CurriculumCourseDto> Courses { get; set; } = new();
+    }
+
     public class ApiResponse
     {
         public string Message { get; set; }
@@ -1123,34 +1404,5 @@
     {
         public string Message { get; set; }
         public string Error { get; set; }
-    }
-
-    public class BulkCreateRequest
-    {
-        public int GradeLevel { get; set; }
-        public List<string> SubjectNames { get; set; }
-    }
-
-    // DTO classes
-    public class CurriculumCourseDto
-    {
-        public int Id { get; set; }
-
-        [Required(ErrorMessage = "Subject name is required")]
-        [StringLength(100, ErrorMessage = "Subject name cannot exceed 100 characters")]
-        public string SubjectName { get; set; }
-        [Required]
-        [Range(1, 20, ErrorMessage = "Period allotment must be between 1 and 20")]
-        public int PeriodAllotmentPerWeek { get; set; }  // ADDED FIELD
-
-        [Required]
-        [Range(9, 12, ErrorMessage = "Invalid grade level")]
-        public int GradeLevel { get; set; }
-    }
-
-    public class CurriculumCoursesByGradeDto
-    {
-        public int GradeLevel { get; set; }
-        public List<CurriculumCourseDto> Courses { get; set; } = new();
     }
 }

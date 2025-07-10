@@ -1,4 +1,5 @@
 ﻿
+using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
 using DAV.Domain.Common;
 using DAV.Domain.Models;
 using System;
@@ -84,5 +85,38 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
         public DateTime RegistrationDate { get; set; }
         public List<CurriculumCourse> Courses { get; set; } = new();
     }
-
+    // RegistrationListItemDto.cs
+    namespace DAV.Application.Dtos.KSHSMSCourseRelated
+    {
+        public class RegistrationListItemDto
+        {
+            public int Id { get; set; }
+            public int StudentRegistrationId { get; set; }
+            public string StudentFullName { get; set; }
+            public GradeLevel GradeLevel { get; set; }
+            public int SemesterId { get; set; }
+            public string SemesterName { get; set; }
+            public int CourseCount { get; set; }
+            public DateTime CreatedDate { get; set; } 
+            public List<int> CourseIds { get; set; } = new List<int>();
+        }
+    }
+    
+    // RegistrationDetailsDto.cs
+    namespace DAV.Application.Dtos.KSHSMSCourseRelated
+    {
+        public class RegistrationDetailsDto
+        {
+            public int Id { get; set; }
+            public int StudentRegistrationId { get; set; }
+            public string StudentFullName { get; set; }
+            public GradeLevel GradeLevel { get; set; }
+            public int SemesterId { get; set; }
+            public string SemesterName { get; set; }
+            public DateTime SemesterStartDate { get; set; }
+            public DateTime RegistrationDate { get; set; }
+            public DateTime SemesterEndDate { get; set; }
+            public List<CurriculumCourseDto> Courses { get; set; } = new List<CurriculumCourseDto>();
+        }
+    }
 }

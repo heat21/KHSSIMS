@@ -1,127 +1,97 @@
-﻿@page "/registration-details/{StudentId:int}/{SemesterId:int}"
-@using BlazorBootstrap
+﻿@page "/registration-details/{RegistrationId:int}"
+@using System.Text.Json
 @inject HttpClient Http
-@inject IConfiguration Configuration
 @inject NavigationManager Navigation
+@inject IConfiguration Configuration
 
 <div class="app-container">
-    <div class="header-section text-center mb-5">
-        <h1 class="display-5 fw-bold text-gradient">Registration Details</h1>
-        <p class="text-muted">View detailed information about this course registration</p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="text-gradient">Course Enrollment Details</h5>
+        <button class="btn btn-outline-secondary" @onclick="Back">
+            <i class="fa fa-arrow-left me-1"></i> Back
+        </button>
     </div>
 
-    <div class="detail-card card shadow-lg border-0">
-        <div class="card-body p-4">
-            @if (_loading)
-            {
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading details...</span>
-                    </div>
-                </div>
-            }
-            else if (_registration == null)
-            {
-                <div class="alert alert-danger text-center">
-                    <i class="bi bi-exclamation-circle me-2"></i> Registration not found
-                </div>
-            }
-            else
-            {
+    @if (_loading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (_registration != null)
+    {
+        <div class="card shadow border-0">
+            <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="detail-section bg-light p-4 rounded mb-4">
-                            <h5 class="text-primary mb-4">
-                                <i class="bi bi-person-badge me-2"></i> Student Information
-                            </h5>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Student ID:</div>
-                                <div class="col-sm-8">@_registration.StudentRegistrationId</div>
+                        <h5 class="mb-3">Student Information</h5>
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3">
+                                <i class="bi bi-person"></i>
                             </div>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Full Name:</div>
-                                <div class="col-sm-8">@_registration.FullName</div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Grade Level:</div>
-                                <div class="col-sm-8">Grade @_registration.GradeLevel</div>
+                            <div>
+                                <h4 class="mb-0">@_registration.StudentFullName</h4>
+                                <div class="text-muted small">
+                                    <span>ID: @_registration.StudentRegistrationId</span> |
+                                    <span>Grade: @MapGradeLevel(_registration.GradeLevel)</span>
+                                </div>
+                                <div class="text-success small mt-1">
+                                    <i class="bi bi-calendar-check me-1"></i>
+                                    Registered: @_registration.RegistrationDate.ToString("MMM dd, yyyy h:mm tt")
+                                </div>
                             </div>
                         </div>
                     </div>
-
                     <div class="col-md-6">
-                        <div class="detail-section bg-light p-4 rounded mb-4">
-                            <h5 class="text-primary mb-4">
-                                <i class="bi bi-calendar-event me-2"></i> Registration Details
-                            </h5>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Semester:</div>
-                                <div class="col-sm-8">Semester @_registration.SemesterId</div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Status:</div>
-                                <div class="col-sm-8">
-                                    <span class="badge @GetStatusBadgeClass(_registration.Status)">
-                                        @_registration.Status
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-sm-4 fw-medium">Registration Date:</div>
-                                <div class="col-sm-8">@_registration.RegistrationDate.ToString("f")</div>
-                            </div>
+                        <h5 class="mb-3">Semester Information</h5>
+                        <div class="mb-2">
+                            <span class="fw-bold">Semester:</span> @_registration.SemesterName
+                        </div>
+                        <div class="mb-2">
+                            <span class="fw-bold">Registration Period:</span> 
+                            @_registration.SemesterStartDate.ToString("d") to @_registration.SemesterEndDate.ToString("d")
                         </div>
                     </div>
                 </div>
 
-                <div class="courses-section mt-4">
-                    <h5 class="text-primary mb-4">
-                        <i class="bi bi-journal-bookmark me-2"></i> Registered Courses
-                    </h5>
+                <hr class="my-4" />
 
-                    <div class="row row-cols-1 row-cols-md-2 g-4">
-                        @foreach (var course in _courses)
-                        {
-                            <div class="col">
-                                <div class="card h-100">
-                                    <div class="card-body">
-                                        <h6 class="card-title">@course.SubjectName</h6>
-                                        <div class="card-text">
-                                            <p class="mb-1"><strong>Course ID:</strong> @course.Id</p>
-                                            <p class="mb-1"><strong>Grade Level:</strong> @course.GradeLevel</p>
-                                            <p class="mb-1">
-                                                <strong>Status:</strong>
-                                                <span class="badge bg-info">@course.Status</span>
-                                            </p>
-                                        </div>
+                <h5 class="mb-3">Registered Courses</h5>
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var course in _registration.Courses)
+                    {
+                        <div class="col">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title">@course.SubjectName</h6>
+                                    <div class="text-muted small">
+                                        <div>Course ID: @course.Id</div>
+                                        <div>Grade Level: @course.GradeLevel</div>
                                     </div>
                                 </div>
                             </div>
-                        }
-                    </div>
+                        </div>
+                    }
                 </div>
-
-                <div class="d-flex justify-content-end mt-5">
-                    <button class="btn btn-outline-primary" @onclick="NavigateBack">
-                        <i class="bi bi-arrow-left me-2"></i> Back to List
-                    </button>
-                </div>
-            }
+            </div>
         </div>
-    </div>
+    }
+    else
+    {
+        <div class="alert alert-danger">
+            Registration not found
+        </div>
+    }
 </div>
 
 @code {
-    [Parameter]
-    public int StudentId { get; set; }
+    [Parameter] public int RegistrationId { get; set; }
 
-    [Parameter]
-    public int SemesterId { get; set; }
-
-    private string baseUrl = string.Empty;
-    private RegistrationSummaryDto? _registration;
-    private List<CurriculumCourseDto> _courses = new();
+    private RegistrationDetailsDto? _registration;
     private bool _loading = true;
+    private string baseUrl = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -131,72 +101,84 @@
 
     private async Task LoadRegistrationDetails()
     {
+        _loading = true;
+        StateHasChanged();
+
         try
         {
-            // Load registration summary
-            var regUrl = $"{baseUrl}student-course-registrations/summary/{StudentId}/{SemesterId}";
-            _registration = await Http.GetFromJsonAsync<RegistrationSummaryDto>(regUrl);
-
-            // Load courses
-            var coursesUrl = $"{baseUrl}student-course-registrations/{StudentId}/{SemesterId}/courses";
-            _courses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>(coursesUrl) ?? new();
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations/{RegistrationId}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                _registration = JsonSerializer.Deserialize<RegistrationDetailsDto>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error loading details: {ex.Message}");
+            Console.WriteLine($"Error loading registration details: {ex.Message}");
         }
         finally
         {
             _loading = false;
+            StateHasChanged();
         }
     }
 
-    private void NavigateBack()
+    private void Back()
     {
-        Navigation.NavigateTo("/registration-management");
+        Navigation.NavigateTo("/registrations");
     }
-
-    private string GetStatusBadgeClass(string status)
+    
+    public class RegistrationDetailsDto
     {
-        return status switch
-        {
-            "Registered" => "bg-success",
-            "Pending" => "bg-warning",
-            "Completed" => "bg-primary",
-            _ => "bg-secondary"
-        };
-    }
-
-    public class RegistrationSummaryDto
-    {
+        public int Id { get; set; }
         public int StudentRegistrationId { get; set; }
-        public string FullName { get; set; } = string.Empty;
+        public string StudentFullName { get; set; } = string.Empty;
         public int GradeLevel { get; set; }
         public int SemesterId { get; set; }
-        public int CourseCount { get; set; }
-        public string Status { get; set; } = "Pending";
-        public DateTime RegistrationDate { get; set; } = DateTime.UtcNow;
+        public string SemesterName { get; set; } = string.Empty;
+        public DateTime SemesterStartDate { get; set; }
+        public DateTime SemesterEndDate { get; set; }
+        public DateTime RegistrationDate { get; set; }
+        public List<CourseDto> Courses { get; set; } = new();
+
     }
 
-    public class CurriculumCourseDto
+    public class CourseDto
     {
         public int Id { get; set; }
         public string SubjectName { get; set; } = string.Empty;
         public int GradeLevel { get; set; }
-        public string Status { get; set; } = string.Empty;
+    }
+    private string MapGradeLevel(int gradeLevel)
+    {
+        return gradeLevel switch
+        {
+            0 => "9",
+            1 => "10",
+            2 => "11",
+            3 => "12",
+            _ => gradeLevel.ToString()
+        };
     }
 }
 
 <style>
-    .detail-card {
-        border-radius: 1rem;
-        overflow: hidden;
-        border: none;
-        background: #fff;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    .student-avatar {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    .detail-section {
-        border-left: 4px solid #4361ee;
+    .text-gradient {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 </style>

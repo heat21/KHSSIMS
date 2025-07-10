@@ -9,8 +9,10 @@ using System.Threading.Tasks;
 namespace DAV.Domain.Repositories.GlobalSettingKSHSMS
 {
     public interface ISemesterRepository : IGenericRepository<Semester>
-    {
+    {  
         Task<Page<Semester>> GetPageable(Pageable pageable);
+        
+        Task<List<Semester>> GetActiveSemestersAsync();
 
     }
 

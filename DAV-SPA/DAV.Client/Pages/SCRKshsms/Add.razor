@@ -10,7 +10,7 @@
 
 <div class="app-container">
     <div class="header-section text-center mb-5">
-        <h1 class="display-5 fw-bold text-gradient">Student Course Registration</h1>
+        <h8 class="display-5 fw-bold text-gradient">Student Course Enrollment</h8>
         <p class="text-muted">Manage student course selections with our intuitive registration system</p>
     </div>
 
@@ -52,8 +52,12 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="col-md-4 text-end">
+                            <button class="btn btn-outline-primary btn-sm" @onclick="NavigateToRegistration" title="View all records">
+                                <i class="bi bi-list-ul me-1"></i> Show List
+                            </button>
+                        </div>
                     </div>
-
                     @if (_searchedStudent != null)
                     {
                         <div class="student-info-card mt-3">
@@ -72,7 +76,50 @@
                         </div>
                     }
                 </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <InputSelect @bind-Value="_selectedSemesterId"
+                                         @onchange="(e) => {
+                 _selectedSemesterId = Convert.ToInt32(e.Value);
+                 CheckSemesterStatus();
+                 StateHasChanged();
+             }"
+                                         TValue="int"
+                                         id="semester"
+                                         class="form-select">
+                                <option value="0">Select Semester</option>
+                                @foreach (var semester in _availableSemesters)
+                                {
+                                    <option value="@semester.Id">@semester.Name</option>
+                                }
+                            </InputSelect>
+                            <label for="semester" class="required-label">Semester</label>
+                        </div>
+                        @if (!string.IsNullOrEmpty(_semesterStatusMessage))
+                        {
+                            <div class="mt-1 small @(_isSemesterOpen ? "text-success" : "text-danger")">
+                                <i class="bi @(_isSemesterOpen ? "bi-check-circle" : "bi-exclamation-circle")"></i>
+                                @_semesterStatusMessage
+                            </div>
+                        }
+                        @if (_selectedSemesterId > 0)
+                        {
+                            var semester = _availableSemesters.FirstOrDefault(s => s.Id == _selectedSemesterId);
+                            if (semester != null)
+                            {
+                                <div class="mt-2 small text-muted">
+                                    <div>
+                                        <i class="bi bi-calendar-check me-1"></i> Registration Period:
+                                        @semester.RegistrationOpen?.ToString("d") to @semester.RegistrationClose?.ToString("d")
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>                    <br>
 
+                <br />
                 <!-- Course Selection Section -->
                 <div class="course-selection-section mb-4">
                     <div class="d-flex align-items-center mb-3">
@@ -87,38 +134,8 @@
                     </div>
 
                     <!-- Semester Selection -->
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <div class="form-floating">
-                                <InputSelect @bind-Value="_registrationRequest.SemesterId"
-                                             id="semester" class="form-select">
-                                    <option value="1">Semester 1</option>
-                                    <option value="2">Semester 2</option>
-                                </InputSelect>
-                                <label for="semester" class="required-label">Semester</label>
-                            </div>
-                        </div>
-
-                        <!-- Grade Level (Hidden but required) -->
-                        <input type="hidden" @bind="_registrationRequest.GradeLevel" />
-
-                        <div class="col-md-6 d-flex align-items-center">
-                            <button class="btn btn-outline-primary w-100" @onclick="LoadCourses"
-                                    disabled="@(_searchedStudent == null || _loadingCourses)">
-                                @if (_loadingCourses)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                    <span>Reload Courses</span>
-                                }
-                                else
-                                {
-                                    <i class="bi bi-arrow-repeat me-2"></i>
-                                    <span>Reload Courses</span>
-                                }
-                            </button>
-                        </div>
-                    </div>
-
+                    <!-- Semester Selection -->
+                    <!-- Semester Selection -->
                     <div class="courses-container">
                         @if (_loadingCourses)
                         {
@@ -154,7 +171,7 @@
                                                         <input type="checkbox"
                                                                checked="@_selectedCourses.Contains(course.Id)"
                                                                class="form-check-input"
-                                                               @onchange="@((e) => ToggleCourseSelection(course.Id, e.Value))" />
+                                                               @onchange="(e) => HandleCheckboxChange(e, course.Id)" />
                                                         <label class="form-check-label fw-medium">
                                                             @course.SubjectName
                                                         </label>
@@ -336,10 +353,15 @@
     private string baseUrl = string.Empty;
     private string _studentIdSearch = "";
     private StudentSearchResultDto _searchedStudent;
-
+    private List<SemesterDto> _availableSemesters = new();
+    private string _selectedSemesterName = "";
+    private bool _isSemesterOpen = false;
+    private string _semesterStatusMessage = "";
+    private int _selectedSemesterId = 0;
     protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
+        await LoadSemesters();
     }
 
     private bool IsFormValid()
@@ -480,24 +502,30 @@
         }
     }
 
-    private void ToggleCourseSelection(int courseId, object isChecked = null)
-    {
-        var checkedValue = isChecked as bool? ?? !_selectedCourses.Contains(courseId);
+private void HandleCheckboxChange(ChangeEventArgs e, int courseId)
+{
+    var isChecked = (bool)e.Value;
+    ToggleCourseSelection(courseId, isChecked);
+}
 
-        if (checkedValue)
-        {
-            _selectedCourses.Add(courseId);
-            // SYNC: Update the DTO's list
-            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
-        }
-        else
-        {
-            _selectedCourses.Remove(courseId);
-            // SYNC: Update the DTO's list
-            _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
-        }
+private void ToggleCourseSelection(int courseId, object isChecked = null)
+{
+    var checkedValue = isChecked as bool? ?? !_selectedCourses.Contains(courseId);
+
+    if (checkedValue)
+    {
+        _selectedCourses.Add(courseId);
+        // SYNC: Update the DTO's list
+        _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
     }
-    private void RemoveCourse(int courseId)
+    else
+    {
+        _selectedCourses.Remove(courseId);
+        // SYNC: Update the DTO's list
+        _registrationRequest.SelectedCourseIds = _selectedCourses.ToList();
+    }
+    StateHasChanged(); // Ensure UI updates
+}    private void RemoveCourse(int courseId)
     {
         _selectedCourses.Remove(courseId);
         // SYNC: Update the DTO's list
@@ -546,84 +574,46 @@
     {
         try
         {
-            var request = new StudentRegistrationRequestDto
+            var registrationRequest = new StudentRegistrationRequestDto
                 {
                     StudentRegistrationId = _registrationRequest.StudentRegistrationId,
                     GradeLevel = _registrationRequest.GradeLevel,
-                    SemesterId = _registrationRequest.SemesterId,
-                    CurriculumCourseIds = _selectedCourses.ToList(),
-                    SelectedCourseIds = _selectedCourses.ToList()
+                    SemesterId = _selectedSemesterId,
+                    SelectedCourseIds = _selectedCourses.ToList(),
+                    CurriculumCourseIds = _selectedCourses.ToList()
                 };
-                 Console.WriteLine("Registration Request:");
-        Console.WriteLine($"Student ID: {request.StudentRegistrationId}");
-        Console.WriteLine($"Grade Level: {request.GradeLevel}");
-        Console.WriteLine($"Semester ID: {request.SemesterId}");
-        Console.WriteLine($"Course IDs: {string.Join(", ", request.SelectedCourseIds)}");
-        Console.WriteLine($"JSON Payload: {JsonSerializer.Serialize(request, jsonOptions)}");
-
-            // DEBUG: Log the request before sending
-            Console.WriteLine($"Sending registration request: {JsonSerializer.Serialize(request)}");
 
             var response = await Http.PostAsJsonAsync(
                 $"{baseUrl}student-course-registrations",
-                request,
+                registrationRequest,
                 jsonOptions
             );
 
-            // DEBUG: Log response status
-            Console.WriteLine($"Response status: {response.StatusCode}");
-
             if (response.IsSuccessStatusCode)
             {
-                var json = await response.Content.ReadAsStringAsync();
-
-                // DEBUG: Log raw response
-                Console.WriteLine($"Raw response: {json}");
-
-                try
+                var result = await response.Content.ReadFromJsonAsync<RegistrationResult>();
+                if (result.Success)
                 {
-                    var result = JsonSerializer.Deserialize<RegistrationResult>(
-                        json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                    );
-
-                    if (result != null && result.Success)
-                    {
-                        ShowToast(
-                            $"Successfully registered {_searchedStudent.FullName} for {result.RegisteredCount} courses!",
-                            ToastType.Success,
-                            "Registration Complete"
-                        );
-                        _selectedCourses.Clear();
-                    }
-                    else
-                    {
-                        ShowToast($"Unexpected response format: {json}", ToastType.Warning);
-                    }
+                    ShowToast($"Successfully registered for {result.RegisteredCount} courses!", ToastType.Success);
+                    // Redirect to registration list page after successful registration
+                    Navigation.NavigateTo("/registrations");
                 }
-                catch (JsonException ex)
+                else
                 {
-                    ShowToast($"Failed to parse response: {ex.Message}", ToastType.Danger);
+                    ShowToast(result.Message, ToastType.Warning);
                 }
             }
             else
             {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                ShowToast($"Registration failed: {response.StatusCode} - {errorContent}", ToastType.Danger);
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Registration failed: {error}", ToastType.Danger);
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Network error: {ex.Message}", ToastType.Danger);
-        }
-        finally
-        {
-            _isProcessing = false;
+            ShowToast($"Error during registration: {ex.Message}", ToastType.Danger);
         }
     }
-
-    // Update your DTO to match API expectations
-   
     private void ResetForm()
     {     
         _registrationRequest = new();
@@ -643,6 +633,77 @@
                 Message = message,
                 Type = type
             });
+    }
+    private async Task LoadSemesters()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations/semesters");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                _availableSemesters = JsonSerializer.Deserialize<List<SemesterDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+            }
+            else
+            {
+                ShowToast("Failed to load semesters", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading semesters: {ex.Message}", ToastType.Danger);
+        }
+    }
+
+    private void CheckSemesterStatus()
+    {
+        if (string.IsNullOrEmpty(_selectedSemesterName))
+        {
+            _isSemesterOpen = false;
+            _semesterStatusMessage = "Please select a semester";
+            _selectedSemesterId = 0;
+            return;
+        }
+
+        // Find the selected semester by name
+        var semester = _availableSemesters.FirstOrDefault(s => s.Name == _selectedSemesterName);
+        if (semester == null)
+        {
+            _isSemesterOpen = false;
+            _semesterStatusMessage = "Semester not found";
+            _selectedSemesterId = 0;
+            return;
+        }
+
+        // Update both the ID and status
+        _selectedSemesterId = semester.Id;
+        var today = DateTime.Today;
+        _isSemesterOpen = today >= semester.RegistrationOpen && today <= semester.RegistrationClose;
+
+        _semesterStatusMessage = _isSemesterOpen
+            ? $"Registration open until {semester.RegistrationClose?.ToString("d")}"
+            : $"Registration closed (was open {semester.RegistrationOpen?.ToString("d")} to {semester.RegistrationClose?.ToString("d")})";
+    }
+    // Update your registration method to use the semester ID
+   
+    private void NavigateToRegistration()
+    {
+        Navigation.NavigateTo("/registrations");
+    }
+    // Add this to your existing DTO classes
+    public class SemesterDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public DateTime? RegistrationOpen { get; set; }
+        public DateTime? RegistrationClose { get; set; }
+        public DateTime? WithdrawalDeadline { get; set; }
+        public DateTime? ReadmissionDeadline { get; set; }
     }
 
     private JsonSerializerOptions jsonOptions = new JsonSerializerOptions

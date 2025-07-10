@@ -8,7 +8,7 @@ namespace DAV.Domain.Models
     public class StudentCourseRegistration : Auditable
     {
         public int Id { get; set; }
-
+      
         [Required]
         public int StudentBioId { get; set; }
 

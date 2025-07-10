@@ -79,16 +79,31 @@ namespace DAV.Application.Services.GlobalKSHSMSSettingService
                 .OrderBy(g => g.GradeLevel);
         }
 
-        public async Task BulkCreateCoursesAsync(int gradeLevel, List<string> subjectNames)
+        public async Task BulkCreateCoursesAsync(int gradeLevel, List<string> subjectNames, List<int> periodAllotments)
         {
-            var courses = subjectNames.Select(name => new CurriculumCourse
+            if (subjectNames == null || periodAllotments == null)
+                throw new ArgumentNullException("Subject names and period allotments cannot be null");
+
+            if (subjectNames.Count != periodAllotments.Count)
+                throw new ArgumentException("The number of subject names must match the number of period allotments.");
+
+            // Validate each period allotment
+            foreach (var period in periodAllotments)
+            {
+                if (period < 1 || period > 20)
+                    throw new ArgumentException($"Period allotment must be between 1 and 20. Invalid value: {period}");
+            }
+
+            var courses = subjectNames.Select((name, index) => new CurriculumCourse
             {
                 CreatedBy = "admin",
                 SubjectName = name,
-                GradeLevel = gradeLevel
+                GradeLevel = gradeLevel,
+                PeriodAllotmentPerWeek = periodAllotments[index],
+                CreatedDate = DateTime.UtcNow
             }).ToList();
 
             await _repository.AddRangeAsync(courses);
         }
     }
-}
+    }

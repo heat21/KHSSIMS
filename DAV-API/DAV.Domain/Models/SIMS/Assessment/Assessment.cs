@@ -11,8 +11,8 @@ namespace DAV.Domain.Models.SIMS.Assessment
 	{
 		public int AssessmentId { get; set; }
 
-		public int CourseId { get; set; }
-		public Course? Course { get; set; }
+		public int CurriculumCourseId { get; set; }
+		public CurriculumCourse Course { get; set; }
 
 		public int AssessmentTypeId { get; set; }
 		public AssessmentType? AssessmentType { get; set; }

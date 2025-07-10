@@ -21,5 +21,8 @@ namespace DAV.Application.Services.SIMS.StudentBio
         Task<ResultMessageDto> Edit(StudentAssessmentScoreDto dto);
         Task<ResultMessageDto> Delete(int id);
         Task<IReadOnlyList<StudentAssessmentScoreDto>> GetList();
+        Task<List<StudentScoreDto>> GetStudentsForAssessmentAsync(int assessmentId);
+        Task<ResultMessageDto> SaveStudentScoresAsync(List<StudentAssessmentScoreDto> scores);
+
     }
 }

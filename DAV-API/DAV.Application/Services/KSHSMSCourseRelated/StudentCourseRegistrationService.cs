@@ -14,6 +14,7 @@ using DAV.Domain.Models;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
 using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
+using DAV.Domain.Models.SIMS.StudentBio;
 
 // RegistrationService.cs
 namespace DAV.Application.Services
@@ -25,18 +26,23 @@ namespace DAV.Application.Services
             private readonly IStudentCourseRegistrationRepository _registrationRepo;
             private readonly ISemesterRepository _semesterRepo;
             private readonly ICurriculumCourseRepository _courseRepo;
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-            public RegistrationService(
+        public RegistrationService(
                 IStudentCourseRegistrationRepository registrationRepo,
                 ISemesterRepository semesterRepo,
-                ICurriculumCourseRepository courseRepo)
+                ICurriculumCourseRepository courseRepo, IUnitOfWork unitOfWork, IMapper mapper)
             {
                 _registrationRepo = registrationRepo;
                 _semesterRepo = semesterRepo;
                 _courseRepo = courseRepo;
-            }
 
-            public async Task<RegistrationResult> RegisterStudentAsync(StudentRegistrationRequestDto model)
+            _unitOfWork = unitOfWork;
+            _mapper = mapper;
+        }
+
+        public async Task<RegistrationResult> RegisterStudentAsync(StudentRegistrationRequestDto model)
             {
             if (model.SelectedCourseIds == null || model.SelectedCourseIds.Count == 0)
             {
@@ -98,7 +104,12 @@ namespace DAV.Application.Services
                     Status = c.Status ?? "Active"
                 }).ToList();
             }
+        public async Task<List<StudentBioDto>> GetStudentsForAssessmentAsync(int assessmentId)
+        {
+            var students = await _registrationRepo.GetStudentsByAssessmentIdAsync(assessmentId);
+            return _mapper.Map<List<StudentBioDto>>(students);
         }
+    }
     }
 
 

@@ -1,0 +1,105 @@
+﻿@page "/sims/assessment/Assessment"
+@using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.Common
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using DAV.Client.Models.Settings
+@using Microsoft.Extensions.Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+@inject IJSRuntime JsRuntime
+@inject IConfiguration Configuration
+
+<PageTitle>Assessments</PageTitle>
+
+<div class="d-flex justify-content-between">
+    <h5>Assessments</h5>
+    <a href="/sims/assessment/Assessment/add" class="btn btn-primary">
+        <i class="fa fa-plus"></i> Add
+    </a>
+</div>
+
+<br />
+
+@if (assessments == null || !assessments.Any())
+{
+    <p><em>No assessments found.</em></p>
+}
+else
+{
+    <QuickGrid Items="@(assessments.AsQueryable())" Pagination="@pagination" Class="table table-bordered table-striped table-hover">
+        <PropertyColumn Property="@(x => x.CourseName)" Title="Course" />
+        <PropertyColumn Property="@(x => x.AssessmentTypeName)" Title="Assessment Type" />
+        <PropertyColumn Property="@(x => x.DateGiven)" Title="Date Given" Format="d" />
+        <TemplateColumn Title="Actions">
+            <button @onclick="@(() => EnterScore(context))" class="btn btn-sm btn-success me-2">
+                <i class="fa fa-pen"></i> Enter Score
+            </button>
+            <button @onclick="@(() => Edit(context))" class="btn btn-sm btn-warning me-2">
+                <i class="fa fa-edit"></i> Edit
+            </button>
+            <button @onclick="@(() => Delete(context))" class="btn btn-sm btn-danger">
+                <i class="fa fa-trash"></i> Delete
+            </button>
+        </TemplateColumn>
+    </QuickGrid>
+
+    <Paginator State="@pagination" />
+}
+
+@code {
+    private List<Assessment> assessments = new();
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var result = await Http.GetFromJsonAsync<List<Assessment>>(baseUrl + "assessment/list");
+        if (result != null)
+        {
+            assessments = result;
+        }
+    }
+
+    void Edit(Assessment item)
+    {
+        NavManager.NavigateTo($"/sims/assessment/Assessment/Edit/{item.AssessmentId}");
+    }
+
+    void EnterScore(Assessment item)
+    {
+        NavManager.NavigateTo($"/sims/assessment/Assessment/AssessmentScore/{item.AssessmentId}");
+    }
+
+    async Task Delete(Assessment item)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Delete Assessment for {item.CourseName}?");
+
+        if (confirmed)
+        {
+            var response = await Http.DeleteAsync(baseUrl + $"assessments?id={item.AssessmentId}");
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<ResultMessage>();
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Deleted",
+                        Message = result?.Message ?? "Assessment deleted."
+                    });
+
+                assessments.Remove(item);
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Could not delete"
+                    });
+            }
+        }
+    }
+}

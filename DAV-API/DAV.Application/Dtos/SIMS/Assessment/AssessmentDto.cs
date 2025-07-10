@@ -13,10 +13,10 @@ namespace DAV.Application.Dtos.SIMS.Assessment
 		public int AssessmentId { get; set; }
 
 		public int CourseId { get; set; }
-		//public Course? Course { get; set; }
+		
 
 		public int AssessmentTypeId { get; set; }
-		//public AssessmentType? AssessmentType { get; set; }
+		
 
 		public DateTime DateGiven { get; set; }
 

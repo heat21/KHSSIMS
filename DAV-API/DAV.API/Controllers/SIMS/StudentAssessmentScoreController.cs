@@ -9,39 +9,39 @@ using DAV.Application.Dtos.SIMS.Assessment;
 using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 namespace DAV.API.Controllers.SIMS
 {
-    [Tags(" Assessment")]
-    [Route("api/assessment")]
+    [Tags(" Student Assessment Score")]
+    [Route("api/student-assessment-score")]
     [ApiController]
-    public class AssessmentController : BaseController
+    public class StudentAssessmentScoreController : BaseController
     {
 
-        private readonly IAssessmentService _AssessmentService;
-        public AssessmentController(IAssessmentService AssessmentService)
+        private readonly IStudentAssessmentScoreService _StudentAssessmentScoreService;
+        public StudentAssessmentScoreController(IStudentAssessmentScoreService StudentAssessmentScoreService)
         {
             SetUserClaims();
-			_AssessmentService = AssessmentService;
+            _StudentAssessmentScoreService = StudentAssessmentScoreService;
         }
         [HttpGet]
-        [ProducesResponseType(typeof(ApiItemResponse<AssessmentDto>), 200)]
+        [ProducesResponseType(typeof(ApiItemResponse<StudentAssessmentScoreDto>), 200)]
         public async Task<IActionResult> Get([FromQuery] Pageable pageable)
         {
-            var response = await _AssessmentService.GetAll(pageable);
+            var response = await _StudentAssessmentScoreService.GetAll(pageable);
             return Ok(response);
         }
         [HttpGet("list")]
-        [ProducesResponseType(typeof(List<AssessmentDto>), 200)]
+        [ProducesResponseType(typeof(List<StudentAssessmentScoreDto>), 200)]
         public async Task<IActionResult> GetAll()
         {
-            var response = await _AssessmentService.GetList();
+            var response = await _StudentAssessmentScoreService.GetList();
             return Ok(response);
         }
         [HttpGet("{id}")]
-        [ProducesResponseType(typeof(ApiItemResponse<AssessmentDto>), 200)]
+        [ProducesResponseType(typeof(ApiItemResponse<StudentAssessmentScoreDto>), 200)]
         public async Task<IActionResult> GetById(int id)
         {
             try
             {
-                var response = await _AssessmentService.GetById(id);
+                var response = await _StudentAssessmentScoreService.GetById(id);
                 return Ok(response);
             }
             catch (Exception ex)
@@ -51,8 +51,8 @@ namespace DAV.API.Controllers.SIMS
         }
         [HttpPost]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
-        [ProducesResponseType(typeof(AssessmentDto), 200)]
-        public async Task<IActionResult> Post([FromBody] AssessmentDto dto)
+        [ProducesResponseType(typeof(StudentAssessmentScoreDto), 200)]
+        public async Task<IActionResult> Post([FromBody] StudentAssessmentScoreDto dto)
         {
             if (!ModelState.IsValid)
             {
@@ -60,7 +60,7 @@ namespace DAV.API.Controllers.SIMS
             }
             try
             {
-                var response = await _AssessmentService.Create(dto);
+                var response = await _StudentAssessmentScoreService.Create(dto);
                 return CreatedAtRoute("", new { id = response.Id }, response);
             }
             catch (Exception ex)
@@ -70,8 +70,8 @@ namespace DAV.API.Controllers.SIMS
         }
         [HttpPut]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
-        [ProducesResponseType(typeof(AssessmentDto), 200)]
-        public async Task<IActionResult> Put([FromBody] AssessmentDto dto)
+        [ProducesResponseType(typeof(StudentAssessmentScoreDto), 200)]
+        public async Task<IActionResult> Put([FromBody] StudentAssessmentScoreDto dto)
         {
             if (!ModelState.IsValid)
             {
@@ -79,7 +79,7 @@ namespace DAV.API.Controllers.SIMS
             }
             try
             {
-                var response = await _AssessmentService.Edit(dto);
+                var response = await _StudentAssessmentScoreService.Edit(dto);
                 return CreatedAtRoute("", new { id = response.Id }, response);
             }
             catch (Exception ex)
@@ -93,7 +93,7 @@ namespace DAV.API.Controllers.SIMS
         {
             try
             {
-                var response = await _AssessmentService.Delete(id);
+                var response = await _StudentAssessmentScoreService.Delete(id);
                 return Ok(response);
             }
             catch (Exception ex)
@@ -103,6 +103,12 @@ namespace DAV.API.Controllers.SIMS
         }
 
 
+        [HttpGet("students")]
+        public async Task<IActionResult> GetStudentsForAssessment([FromQuery] int assessmentId)
+        {
+            var students = await _StudentAssessmentScoreService.GetStudentsForAssessmentAsync(assessmentId);
+            return Ok(students);
+        }
 
 
     }

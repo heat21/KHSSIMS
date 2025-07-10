@@ -11,6 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using DAV.Domain.Models.SIMS.StudentBioInfo;
 
 
 namespace DAV.Domain.Repositories
@@ -57,6 +58,21 @@ public class StudentCourseRegistrationRepository : GenericRepository<StudentCour
             var today = DateTime.Today;
             return await _context.Semesters
                 .Where(s => s.RegistrationOpen <= today && today <= s.RegistrationClose)
+                .ToListAsync();
+        }
+        public async Task<List<StudentBio>> GetStudentsByAssessmentIdAsync(int assessmentId)
+        {
+            var assessment = await _context.Assessments
+                .Include(a => a.Course) // or CurriculumCourse, based on your design
+                .FirstOrDefaultAsync(a => a.AssessmentId == assessmentId);
+
+            if (assessment == null || assessment.Course == null)
+                return new List<StudentBio>();
+
+            return await _context.StudentCourseRegistrations
+                .Where(r => r.CurriculumCourseId == assessment.Course.Id)
+                .Include(r => r.StudentBio)
+                .Select(r => r.StudentBio)
                 .ToListAsync();
         }
     }

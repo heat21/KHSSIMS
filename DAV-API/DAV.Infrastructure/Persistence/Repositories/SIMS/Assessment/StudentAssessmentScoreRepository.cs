@@ -42,7 +42,7 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
 		public async Task<StudentAssessmentScore?> FindAsync(int studentId, int assessmentId)
 		{
 			return await _context.StudentAssessmentScores
-				.FirstOrDefaultAsync(s => s.StudentRegistrationId == studentId && s.AssessmentId == assessmentId);
+				.FirstOrDefaultAsync(s => s.StudentBioId == studentId && s.AssessmentId == assessmentId);
 		}
 
 	}

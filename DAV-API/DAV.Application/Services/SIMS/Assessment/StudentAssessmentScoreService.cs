@@ -54,14 +54,14 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
 
         public async Task<ResultMessageDto> Edit(StudentAssessmentScoreDto dto)
         {
-            var ac = await _unitOfWork.StudentAssessmentScoreRepository.GetByIdAsync(dto.StudentRegistrationId);
+            var ac = await _unitOfWork.StudentAssessmentScoreRepository.GetByIdAsync(dto.StudentBioId);
 
             if (ac != null)
             {
                 _mapper.Map(dto, ac);
                 await _unitOfWork.StudentAssessmentScoreRepository.UpdateAsync(ac);
             }
-            return new ResultMessageDto() { Message = "Item is updated successfully", Id = ac.StudentRegistrationId };
+            return new ResultMessageDto() { Message = "Item is updated successfully", Id = ac.StudentBioId };
         }
 
         public async Task<ApiItemResponse<StudentAssessmentScoreDto>> GetAll(Pageable pageable)
@@ -99,7 +99,56 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
 
             return apiItemResponse;
         }
+        public async Task<List<StudentScoreDto>> GetStudentsForAssessmentAsync(int assessmentId)
+        {
+            // Get assessment
+            var assessment = await _unitOfWork.AssessmentRepository.GetByIdAsync(assessmentId);
 
+            if (assessment == null)
+                return new List<StudentScoreDto>();
+
+            // Get all registrations (fallback if GetAsync does not support includes)
+            var registrations = await _unitOfWork.StudentCourseRegistrationRepository.GetAsync();
+
+            // Filter by the course (assuming CourseId is actually CurriculumCourseId)
+            var filteredRegistrations = registrations
+                .Where(r => r.CurriculumCourseId == assessment.CurriculumCourseId && r.StudentBio != null)
+                .ToList();
+
+            // Map to StudentScoreDto
+            var result = filteredRegistrations
+                .Select(r => new StudentScoreDto
+                {
+                    StudentId = r.StudentBioId,
+                    FullName = $"{r.StudentBio.FirstName} {r.StudentBio.LastName}"
+                })
+                .ToList();
+
+            return result;
+        }
+
+
+        public async Task<ResultMessageDto> SaveStudentScoresAsync(List<StudentAssessmentScoreDto> scores)
+        {
+            foreach (var dto in scores)
+            {
+                var existing = await _unitOfWork.StudentAssessmentScoreRepository
+                    .FindAsync(dto.StudentBioId, dto.AssessmentId);
+
+                if (existing != null)
+                {
+                    existing.Score = dto.Score;
+                    await _unitOfWork.StudentAssessmentScoreRepository.UpdateAsync(existing);
+                }
+                else
+                {
+                    var newScore = _mapper.Map<StudentAssessmentScore>(dto);
+                    await _unitOfWork.StudentAssessmentScoreRepository.CreateAsync(newScore);
+                }
+            }
+
+            return new ResultMessageDto { Message = "Scores saved successfully" };
+        }
 
     }
 }

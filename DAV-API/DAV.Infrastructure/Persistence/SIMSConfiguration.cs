@@ -95,12 +95,12 @@ namespace DAV.Infrastructure.Persistence
             public void Configure(EntityTypeBuilder<StudentAssessmentScore> builder)
             {
                 // Composite primary key
-                builder.HasKey(s => new { s.StudentRegistrationId, s.AssessmentId });
+                builder.HasKey(s => new { s.StudentBioId, s.AssessmentId });
 
                 // Relationships
                 builder.HasOne(s => s.Student)
                     .WithMany()
-                    .HasForeignKey(s => s.StudentRegistrationId)
+                    .HasForeignKey(s => s.StudentBioId)
                     .OnDelete(DeleteBehavior.Restrict);
 
                 builder.HasOne(s => s.Assessment)
@@ -133,7 +133,7 @@ namespace DAV.Infrastructure.Persistence
 				// Foreign key: Course
 				builder.HasOne(a => a.Course)
 					   .WithMany()
-					   .HasForeignKey(a => a.CourseId)
+					   .HasForeignKey(a => a.CurriculumCourseId)
 					   .OnDelete(DeleteBehavior.Restrict); // Or Cascade, depending on your needs
 
 				// Foreign key: AssessmentType

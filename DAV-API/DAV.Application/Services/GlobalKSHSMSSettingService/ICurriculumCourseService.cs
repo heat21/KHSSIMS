@@ -17,7 +17,7 @@ namespace DAV.Application.Services.GlobalKSHSMSSettingService
         Task UpdateCourseAsync(CurriculumCourseDto courseDto);
         Task DeleteCourseAsync(int id);
         Task<IEnumerable<CurriculumCoursesByGradeDto>> GetCoursesGroupedByGradeAsync();
-        Task BulkCreateCoursesAsync(int gradeLevel, List<string> subjectNames);
+        Task BulkCreateCoursesAsync(int gradeLevel, List<string> subjectNames, List<int> creditHours);
         Task BulkUpdateCoursesAsync(List<CurriculumCourseDto> courseDtos);
     }
 

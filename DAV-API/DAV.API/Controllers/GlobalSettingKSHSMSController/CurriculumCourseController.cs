@@ -68,14 +68,19 @@ namespace YourNamespace.Controllers
             return Ok(await _service.GetCoursesGroupedByGradeAsync());
         }
 
-      
+
 
         [HttpPost("bulk")]
         public async Task<IActionResult> BulkCreate([FromBody] BulkCreateCoursesRequest request)
         {
             try
             {
-                await _service.BulkCreateCoursesAsync(request.GradeLevel, request.SubjectNames);
+                await _service.BulkCreateCoursesAsync(
+                    request.GradeLevel,
+                  
+                    request.SubjectNames,
+                    request.PeriodAllotmentsPerWeek);
+
                 return Ok(new
                 {
                     Message = $"{request.SubjectNames.Count} subjects added successfully"
@@ -116,6 +121,8 @@ namespace YourNamespace.Controllers
         {
             public int GradeLevel { get; set; }
             public List<string> SubjectNames { get; set; }
+            public List<int> PeriodAllotmentsPerWeek { get; set; } // Renamed from creditHours for consistency
+
         }
     }
 }

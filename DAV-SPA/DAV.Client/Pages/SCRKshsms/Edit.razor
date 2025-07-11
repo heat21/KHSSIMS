@@ -1,311 +1,528 @@
-﻿@* @page "/student-registration"
-@page "/student-registration/{StudentId:int}/{SemesterId:int}"
+﻿@page "/edit-registration/{RegistrationId:int}"
 @using BlazorBootstrap
+@using System.Text.Json
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject ToastService ToastService
 @inject IConfiguration Configuration
 @using System.ComponentModel.DataAnnotations
-@using System.Text.Json
-@using System.Text.Json.Serialization
 
 <div class="app-container">
-    <!-- ... existing HTML/Razor code ... -->
-</div>
+    <div class="header-section text-center mb-5">
+        <h8 class="display-5 fw-bold text-gradient">Edit Student Course Enrollment</h8>
+        <p class="text-muted">Update student course registration details</p>
+    </div>
 
-<!-- Confirmation Modal -->
-@if (_showConfirmationModal)
-{
-    <div class="modal-backdrop fade show" style="z-index: 1040;"></div>
-    <div class="modal fade show d-block" tabindex="-1" style="z-index: 1050;">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title">
-                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="HideConfirmationModal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="confirmation-content">
-                        <div class="student-info mb-4">
-                            <h6>Student Information</h6>
-                            <div class="d-flex align-items-center bg-light p-3 rounded">
-                                <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
-                                    <i class="bi bi-person fs-4"></i>
-                                </div>
-                                <div class="ms-3">
-                                    <h5 class="mb-0">@_searchedStudent?.FullName</h5>
-                                    <div class="text-muted small">
-                                        <span>ID: @_searchedStudent?.StudentRegistrationId</span> |
-                                        <span>Grade: @_registrationRequest.GradeLevel</span>
-                                    </div>
-                                </div>
-                            </div>
+    <div class="card shadow-lg border-0">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="_registration" OnValidSubmit="HandleValidSubmit" class="needs-validation" novalidate>
+                <DataAnnotationsValidator />
+                <ValidationSummary class="alert alert-danger mb-4" />
+                @if (_loading)
+                {
+                    <div class="loading-overlay">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
                         </div>
+                    </div>
+                }
+                else
+                {
+                <!-- Student Information -->
+                <div class="student-info-section mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-person me-2 fs-4 text-primary"></i>
+                        <h5 class="m-0">Student Information</h5>
+                    </div>
 
-                        <div class="courses-info">
-                            <h6>Selected Courses (@_selectedCourses.Count)</h6>
-                            <div class="selected-courses-list bg-light p-3 rounded">
-                                @if (_selectedCourses.Any())
-                                {
-                                    <ul class="list-group">
-                                        @foreach (var courseId in _selectedCourses)
-                                        {
-                                            var course = _availableCourses.FirstOrDefault(c => c.Id == courseId);
-                                            if (course != null)
-                                            {
-                                                <li class="list-group-item d-flex justify-content-between align-items-center">
-                                                    <div>
-                                                        <span class="fw-medium">@course.SubjectName</span>
-                                                        <div class="text-muted small">ID: @course.Id | Grade: @course.GradeLevel</div>
-                                                    </div>
-                                                    <span class="badge bg-primary">Selected</span>
-                                                </li>
-                                            }
-                                        }
-                                    </ul>
-                                }
-                                else
-                                {
-                                    <div class="text-center py-3">
-                                        <i class="bi bi-exclamation-triangle text-warning fs-4"></i>
-                                        <p class="mt-2 mb-0">No courses selected</p>
-                                    </div>
-                                }
+                    <div class="student-info-card bg-light p-3 rounded">
+                        <div class="d-flex align-items-center">
+                            <div class="student-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center">
+                                <i class="bi bi-person fs-4"></i>
+                            </div>
+                            <div class="ms-3">
+                                <h5 class="mb-0">@_registration.StudentFullName</h5>
+                                <div class="text-muted small">
+                                    <span>ID: @_registration.StudentRegistrationId</span> |
+                                    <span>Grade: @MapGradeLevel(_registration.GradeLevel)</span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" @onclick="HideConfirmationModal">
+
+                <!-- Semester Selection -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+
+                                <InputSelect @bind-Value="_registration.SemesterId" class="form-select">
+                                    <option value="">Select Semester</option>
+                                    @foreach (var semester in _availableSemesters)
+                                    {
+                                        <option value="@semester.Id" selected="@(semester.Id == _registration.SemesterId)">
+                                            @semester.Name
+                                        </option>
+                                    }
+                                </InputSelect>
+                            <label for="semester" class="required-label">Semester</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Selection -->
+                <div class="course-selection-section mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-journal-bookmark me-2 fs-4 text-primary"></i>
+                        <h5 class="m-0">Course Selection</h5>
+                        @if (_selectedCourses.Count > 0)
+                        {
+                            <span class="badge bg-success ms-2">
+                                @_selectedCourses.Count selected
+                            </span>
+                        }
+                    </div>
+
+                    <div class="courses-container">
+                        @if (_loadingCourses)
+                        {
+                            <div class="text-center py-4">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading courses...</span>
+                                </div>
+                                <p class="mt-3 text-muted">Loading available courses...</p>
+                            </div>
+                        }
+                        else if (_availableCourses.Any())
+                        {
+                            <h6 class="mb-3 text-muted">Available Courses for Grade @MapGradeLevel(_registration.GradeLevel)</h6>
+                            <div class="row row-cols-1 row-cols-md-2 g-3">
+                                @foreach (var course in _availableCourses)
+                                {
+                                    <div class="col">
+                                        <div class="card h-100 course-card @(_selectedCourses.Contains(course.Id) ? "border-primary selected" : "")"
+                                             @onclick="() => ToggleCourseByClick(course.Id)">
+                                            <div class="card-body">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="form-check flex-grow-1">
+                                                        <input type="checkbox"
+                                                               checked="@_selectedCourses.Contains(course.Id)"
+                                                               class="form-check-input"
+                                                               @onchange="@(e => HandleCheckboxChange(e, course.Id))" />
+                                                        <label class="form-check-label fw-medium">
+                                                            @course.SubjectName
+                                                        </label>
+                                                    </div>
+                                                    <div class="badge-container">
+                                                        <span class="badge bg-primary">Grade @MapGradeLevel(course.GradeLevel)</span>
+                                                        @if (!string.IsNullOrEmpty(course.Status))
+                                                        {
+                                                            <span class="badge bg-info ms-1">@course.Status</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                                <div class="mt-2 text-muted small">
+                                                    <i class="bi bi-clock me-1"></i> Course ID: @course.Id
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info d-flex align-items-center">
+                                <i class="bi bi-info-circle me-3 fs-4"></i>
+                                <div>
+                                    <h6 class="mb-1">No courses available</h6>
+                                    <p class="mb-0">No courses found for Grade @MapGradeLevel(_registration.GradeLevel)</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Selected Courses Preview -->
+                @if (_selectedCourses.Any())
+                {
+                    <div class="selected-courses-section mb-4">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="bi bi-check-circle me-2 fs-4 text-success"></i>
+                            <h5 class="m-0">Selected Courses</h5>
+                        </div>
+
+                        <div class="selected-courses-container">
+                            <div class="row g-2">
+                                @foreach (var courseId in _selectedCourses)
+                                {
+                                    var course = _availableCourses.FirstOrDefault(c => c.Id == courseId);
+                                    if (course != null)
+                                    {
+                                        <div class="col-md-6">
+                                            <div class="selected-course-item bg-light p-3 rounded d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <h6 class="mb-0">@course.SubjectName</h6>
+                                                    <small class="text-muted">ID: @course.Id | Grade: @MapGradeLevel(course.GradeLevel)</small>
+                                                </div>
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveCourse(courseId)">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="CancelEdit">
                         <i class="bi bi-x-circle me-2"></i> Cancel
                     </button>
-                    <button type="button" class="btn btn-success" @onclick="ConfirmRegistration">
-                        <i class="bi bi-check-circle me-2"></i> Confirm Registration
+                    <button type="submit" class="btn btn-primary" disabled="@_isProcessing">
+                        @if (_isProcessing)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Saving Changes</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-save me-2"></i>
+                            <span>Save Changes</span>
+                        }
                     </button>
                 </div>
-            </div>
+                }
+            </EditForm>
         </div>
     </div>
-}
-
+</div>
 
 @code {
     [Parameter]
-    public int StudentId { get; set; }
+    public int RegistrationId { get; set; }
 
-    [Parameter]
-    public int SemesterId { get; set; }
-
-    private StudentRegistrationRequestDto _registrationRequest = new();
+    private RegistrationEditDto _registration = new();
     private List<CurriculumCourseDto> _availableCourses = new();
     private HashSet<int> _selectedCourses = new();
-    private bool _isProcessing;
-    private bool _loadingCourses;
-    private bool _searchingStudent;
-    private bool _showConfirmationModal;
+    private List<SemesterDto> _availableSemesters = new();
+    private bool _loading = true;
+    private bool _loadingCourses = true;
+    private bool _isProcessing = false;
     private string baseUrl = string.Empty;
-    private string _studentIdSearch = "";
-    private StudentSearchResultDto _searchedStudent;
-
-    private JsonSerializerOptions jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            Converters = { new JsonStringEnumConverter() }
-        };
 
     protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
-
-        // Check if we're in edit mode
-        if (StudentId > 0 && SemesterId > 0)
-        {
-            await LoadExistingRegistration();
-        }
+        await LoadSemesters();
+        await LoadRegistration();
     }
 
-    private async Task LoadExistingRegistration()
+    private async Task LoadRegistration()
     {
         try
         {
-            // Load student info
-            var studentResponse = await Http.GetAsync($"{baseUrl}student-registration/student/{StudentId}");
-            if (studentResponse.IsSuccessStatusCode)
+            _loading = true;
+
+            // First get the basic registration to find studentBioId and semesterId
+            var regResponse = await Http.GetAsync($"{baseUrl}student-course-registrations/{RegistrationId}");
+            if (!regResponse.IsSuccessStatusCode)
             {
-                var json = await studentResponse.Content.ReadAsStringAsync();
-                var result = JsonSerializer.Deserialize<ApiItemResponse<StudentSearchResultDto>>(json);
-                if (result?.Data != null)
-                {
-                    _searchedStudent = result.Data;
-                    _studentIdSearch = StudentId.ToString();
-                    _registrationRequest.StudentRegistrationId = _searchedStudent.StudentRegistrationId;
-                    _registrationRequest.GradeLevel = _searchedStudent.GradeLevel;
-                }
+                ShowToast("Registration not found", ToastType.Danger);
+                Navigation.NavigateTo("/registrations");
+                return;
             }
 
-            // Load semester info
-            _registrationRequest.SemesterId = SemesterId;
+            var regContent = await regResponse.Content.ReadAsStringAsync();
+            var basicRegistration = JsonSerializer.Deserialize<StudentCourseRegistrationBasicDto>(
+                regContent,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            );
 
-            // Load existing courses
-            await LoadCourses();
+            // Now load the full details with courses
+            var response = await Http.GetAsync(
+                $"{baseUrl}student-course-registrations/student/{basicRegistration.StudentRegistrationId}/semester/{basicRegistration.SemesterId}");
 
-            // Get selected courses
-            var coursesResponse = await Http.GetAsync(
-                $"{baseUrl}student-course-registrations/{StudentId}/{SemesterId}/courses");
-
-            if (coursesResponse.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode)
             {
-                var existingCourses = await coursesResponse.Content.ReadFromJsonAsync<List<int>>();
-                _selectedCourses = new HashSet<int>(existingCourses);
+                var content = await response.Content.ReadAsStringAsync();
+                var registrationDetails = JsonSerializer.Deserialize<StudentCourseRegistrationDto>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                // Initialize the edit model
+                _registration = new RegistrationEditDto
+                    {
+                        Id = RegistrationId,
+                        StudentBioId = basicRegistration.StudentBioId,
+                        StudentRegistrationId = basicRegistration.StudentRegistrationId,
+                        StudentFullName = registrationDetails.StudentFullName,
+                        GradeLevel = registrationDetails.RegisteredCourses.FirstOrDefault()?.GradeLevel ?? 0,
+                        SemesterId = basicRegistration.SemesterId,
+                        CourseIds = registrationDetails.RegisteredCourses.Select(c => c.CurriculumCourseId).ToList()
+                    };
+
+                // Load available courses
+                await LoadCoursesForGrade(_registration.GradeLevel);
+                _selectedCourses = new HashSet<int>(_registration.CourseIds);
             }
         }
         catch (Exception ex)
         {
             ShowToast($"Error loading registration: {ex.Message}", ToastType.Danger);
+            Navigation.NavigateTo("/registrations");
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 
-    // Update ConfirmRegistration to handle editing
-    private async Task ConfirmRegistration()
+    // Add this DTO
+    public class StudentCourseRegistrationBasicDto
     {
-        _isProcessing = true;
+        public int Id { get; set; }
+        public int StudentBioId { get; set; }
+        public int StudentRegistrationId { get; set; }
+        public int SemesterId { get; set; }
+    }
+    private async Task LoadCoursesForGrade(int gradeLevel)
+    {
+        _loadingCourses = true;
         try
         {
-            var request = new StudentRegistrationRequestDto
-                {
-                    StudentRegistrationId = _registrationRequest.StudentRegistrationId,
-                    GradeLevel = _registrationRequest.GradeLevel,
-                    SemesterId = _registrationRequest.SemesterId,
-                    CurriculumCourseIds = _selectedCourses.ToList(),
-                    SelectedCourseIds = _selectedCourses.ToList()
-                };
-
-            HttpResponseMessage response;
-
-            if (StudentId > 0 && SemesterId > 0)
-            {
-                // Update existing registration
-                response = await Http.PutAsJsonAsync(
-                    $"{baseUrl}student-course-registrations/{StudentId}/{SemesterId}",
-                    request,
-                    jsonOptions
-                );
-            }
-            else
-            {
-                // Create new registration
-                response = await Http.PostAsJsonAsync(
-                    $"{baseUrl}student-course-registrations",
-                    request,
-                    jsonOptions
-                );
-            }
-
+            var response = await Http.GetAsync($"{baseUrl}Course/by-grade/{gradeLevel}");
             if (response.IsSuccessStatusCode)
             {
-                var responseContent = await response.Content.ReadFromJsonAsync<RegistrationResult>();
-                if (responseContent != null && responseContent.Success)
-                {
-                    ShowToast($"Registration successful! {responseContent.RegisteredCount} courses registered.", ToastType.Success);
-                    Navigation.NavigateTo("/registration-management");
-                }
-                else
-                {
-                    ShowToast($"Registration failed: {responseContent?.Message}", ToastType.Danger);
-                }
+                var content = await response.Content.ReadAsStringAsync();
+                _availableCourses = JsonSerializer.Deserialize<List<CurriculumCourseDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
             }
             else
             {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                ShowToast($"Error: {response.StatusCode} - {errorContent}", ToastType.Danger);
+                ShowToast("Failed to load available courses", ToastType.Warning);
+                _availableCourses = new List<CurriculumCourseDto>();
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"An error occurred: {ex.Message}", ToastType.Danger);
+            ShowToast($"Error loading courses: {ex.Message}", ToastType.Danger);
+            _availableCourses = new List<CurriculumCourseDto>();
+        }
+        finally
+        {
+            _loadingCourses = false;
+        }
+    }
+
+    private async Task LoadSemesters()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations/semesters");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                _availableSemesters = JsonSerializer.Deserialize<List<SemesterDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+            }
+            else
+            {
+                ShowToast("Failed to load semesters", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading semesters: {ex.Message}", ToastType.Danger);
+        }
+    }
+
+    private string MapGradeLevel(int gradeLevel)
+    {
+        return gradeLevel switch
+        {
+            0 => "9",
+            1 => "10",
+            2 => "11",
+            3 => "12",
+            _ => gradeLevel.ToString()
+        };
+    }
+
+    private void HandleCheckboxChange(ChangeEventArgs e, int courseId)
+    {
+        var isChecked = (bool)e.Value;
+        ToggleCourseSelection(courseId, isChecked);
+    }
+
+    private void ToggleCourseByClick(int courseId)
+    {
+        ToggleCourseSelection(courseId, !_selectedCourses.Contains(courseId));
+    }
+
+    private void ToggleCourseSelection(int courseId, bool isChecked)
+    {
+        if (isChecked)
+        {
+            if (!_selectedCourses.Contains(courseId))
+            {
+                _selectedCourses.Add(courseId);
+                _registration.CourseIds = _selectedCourses.ToList();
+            }
+        }
+        else
+        {
+            _selectedCourses.Remove(courseId);
+            _registration.CourseIds = _selectedCourses.ToList();
+        }
+        StateHasChanged();
+    }
+
+    private void RemoveCourse(int courseId)
+    {
+        _selectedCourses.Remove(courseId);
+        _registration.CourseIds = _selectedCourses.ToList();
+        StateHasChanged();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (_selectedCourses.Count == 0)
+        {
+            ShowToast("Please select at least one course", ToastType.Warning);
+            return;
+        }
+
+        _isProcessing = true;
+
+        try
+        {
+            var updateRequest = new StudentRegistrationRequestDto
+                {
+                    Id = _registration.Id,
+                    StudentRegistrationId = _registration.StudentRegistrationId,
+                    GradeLevel = _registration.GradeLevel,
+                    SemesterId = _registration.SemesterId,
+                    StudentBioId = _registration.StudentRegistrationId,
+                    SelectedCourseIds = _selectedCourses.ToList()
+                };
+
+            var response = await Http.PutAsJsonAsync(
+                $"{baseUrl}student-course-registrations/{RegistrationId}",
+                updateRequest,
+                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }
+            );
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowToast("Registration updated successfully", ToastType.Success);
+                Navigation.NavigateTo($"/registration-details/{RegistrationId}");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Update failed: {error}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error updating registration: {ex.Message}", ToastType.Danger);
         }
         finally
         {
             _isProcessing = false;
-            HideConfirmationModal();
         }
     }
 
-    // ... other methods (SearchStudent, LoadCourses, ToggleCourseSelection, etc.) ...
-
-    // DTOs
-    public class StudentRegistrationRequestDto
+    private void CancelEdit()
     {
-        [JsonPropertyName("studentBioId")]
-        public int StudentRegistrationId { get; set; }
-
-        [JsonPropertyName("gradeLevel")]
-        public int GradeLevel { get; set; }
-
-        [JsonPropertyName("semesterId")]
-        public int SemesterId { get; set; } = 1;
-
-        [JsonPropertyName("curriculumCourseIds")]
-        public List<int> CurriculumCourseIds { get; set; } = new List<int>();
-
-        [JsonPropertyName("selectedCourseIds")]
-        public List<int> SelectedCourseIds { get; set; } = new List<int>();
+        Navigation.NavigateTo($"/registration-details/{RegistrationId}");
     }
 
-    public class StudentSearchResultDto
+    private void ShowToast(string message, ToastType type, string title = "")
     {
-        public int StudentRegistrationId { get; set; }
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
-        public string FullName => $"{FirstName} {LastName}";
+        ToastService.Notify(new ToastMessage
+            {
+                Title = title,
+                Message = message,
+                Type = type
+            });
+    }
+    public class StudentCourseRegistrationDto
+    {
+        public int Id { get; set; }
+        public int StudentBioId { get; set; }
+        public string StudentFullName { get; set; }
+        public int SemesterId { get; set; }
+        public string SemesterName { get; set; }
+        public List<RegisteredCourseDto> RegisteredCourses { get; set; } = new();
+    }
+
+    public class RegisteredCourseDto
+    {
+        public int StudentBioId { get; set; }
+
+        public int CurriculumCourseId { get; set; }
+        public string CourseName { get; set; }
         public int GradeLevel { get; set; }
+        public string Status { get; set; }
+    }
+
+    public class RegistrationEditDto
+    {
+        public int StudentBioId { get; set; }
+
+        public int Id { get; set; }
+        public int StudentRegistrationId { get; set; }
+        public string StudentFullName { get; set; } = string.Empty;
+        public int GradeLevel { get; set; }
+        public int SemesterId { get; set; }
+        public List<int> CourseIds { get; set; } = new List<int>();
+    }
+    public class StudentRegistrationRequestDto
+    {
+        public int StudentBioId { get; set; }
+
+        public int Id { get; set; }
+        public int StudentRegistrationId { get; set; }
+
+     
+        public int GradeLevel { get; set; }
+
+      
+        public int SemesterId { get; set; } = 1;
+
+        // Add both properties as expected by backend
+       
+        public List<int> CurriculumCourseIds { get; set; } = new List<int>();
+
+    
+        public List<int> SelectedCourseIds { get; set; } = new List<int>();
     }
 
     public class CurriculumCourseDto
     {
         public int Id { get; set; }
-        public string SubjectName { get; set; }
+        public string SubjectName { get; set; } = string.Empty;
         public int GradeLevel { get; set; }
-        public string Status { get; set; }
+        public string Status { get; set; } = string.Empty;
     }
 
-    public class RegistrationResult
+    public class SemesterDto
     {
-        public bool Success { get; set; }
-        public string Message { get; set; }
-        public int RegisteredCount { get; set; }
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public DateTime? RegistrationOpen { get; set; }
+        public DateTime? RegistrationClose { get; set; }
     }
-
-    public class ApiItemResponse<T>
-    {
-        public bool Success { get; set; }
-        public string Message { get; set; }
-        public T Data { get; set; }
-    }
-
-    public class ProblemDetails
-    {
-        public string Type { get; set; }
-        public string Title { get; set; }
-        public int Status { get; set; }
-        public string Detail { get; set; }
-        public Dictionary<string, string[]> Errors { get; set; }
-    }
-
-    // JsonStringEnumConverter for enum serialization
-    public class JsonStringEnumConverter : JsonConverter<Enum>
-    {
-        public override Enum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            return (Enum)Enum.Parse(typeToConvert, reader.GetString());
-        }
-
-        public override void Write(Utf8JsonWriter writer, Enum value, JsonSerializerOptions options)
-        {
-            writer.WriteStringValue(value.ToString());
-        }
-    }
-} *@
+}

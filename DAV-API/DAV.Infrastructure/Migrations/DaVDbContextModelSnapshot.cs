@@ -30,8 +30,21 @@ namespace DAV.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssessmentTypeId"));
 
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<double>("MaxScore")
                         .HasColumnType("float");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -60,24 +73,6 @@ namespace DAV.Infrastructure.Migrations
                     b.HasKey("AccidentCauseId");
 
                     b.ToTable("AccidentCauses");
-                });
-
-            modelBuilder.Entity("DAV.Domain.Models.Assessment.Assessment", b =>
-                {
-                    b.Property<int>("AssessmentId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssessmentId"));
-
-                    b.Property<int?>("AssessmentTypeId")
-                        .HasColumnType("int");
-
-                    b.HasKey("AssessmentId");
-
-                    b.HasIndex("AssessmentTypeId");
-
-                    b.ToTable("Assessment");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Auth.Role", b =>
@@ -343,6 +338,81 @@ namespace DAV.Infrastructure.Migrations
                     b.ToTable("PromotionPolicies", (string)null);
                 });
 
+            modelBuilder.Entity("DAV.Domain.Models.SIMS.Assessment.Assessment", b =>
+                {
+                    b.Property<int>("AssessmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AssessmentId"));
+
+                    b.Property<int>("AssessmentTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AssessmentTypeId1")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurriculumCourseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DateGiven")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("AssessmentId");
+
+                    b.HasIndex("AssessmentTypeId");
+
+                    b.HasIndex("AssessmentTypeId1");
+
+                    b.HasIndex("CurriculumCourseId");
+
+                    b.ToTable("Assessments", (string)null);
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.SIMS.Assessment.StudentAssessmentScore", b =>
+                {
+                    b.Property<int>("StudentBioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssessmentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("float");
+
+                    b.HasKey("StudentBioId", "AssessmentId");
+
+                    b.HasIndex("AssessmentId");
+
+                    b.ToTable("StudentAssessmentScores", (string)null);
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.SIMS.StudentBio.StudentBioDocument", b =>
                 {
                     b.Property<int>("StudentBioDocumentId")
@@ -582,6 +652,9 @@ namespace DAV.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("CountryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CourseId")
                         .HasColumnType("int");
 
                     b.Property<string>("CreatedBy")
@@ -1649,13 +1722,6 @@ namespace DAV.Infrastructure.Migrations
                     b.ToTable("GlobalOperationLog");
                 });
 
-            modelBuilder.Entity("DAV.Domain.Models.Assessment.Assessment", b =>
-                {
-                    b.HasOne("AssessmentType", null)
-                        .WithMany("Assessments")
-                        .HasForeignKey("AssessmentTypeId");
-                });
-
             modelBuilder.Entity("DAV.Domain.Models.Auth.UserRole", b =>
                 {
                     b.HasOne("DAV.Domain.Models.Auth.Role", "Role")
@@ -1681,6 +1747,48 @@ namespace DAV.Infrastructure.Migrations
                         .WithMany("Periods")
                         .HasForeignKey("SemesterId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.SIMS.Assessment.Assessment", b =>
+                {
+                    b.HasOne("AssessmentType", "AssessmentType")
+                        .WithMany()
+                        .HasForeignKey("AssessmentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AssessmentType", null)
+                        .WithMany("Assessments")
+                        .HasForeignKey("AssessmentTypeId1");
+
+                    b.HasOne("DAV.Domain.Models.CurriculumCourse", "Course")
+                        .WithMany()
+                        .HasForeignKey("CurriculumCourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssessmentType");
+
+                    b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.SIMS.Assessment.StudentAssessmentScore", b =>
+                {
+                    b.HasOne("DAV.Domain.Models.SIMS.Assessment.Assessment", "Assessment")
+                        .WithMany("Scores")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DAV.Domain.Models.SIMS.StudentBioInfo.StudentBio", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentBioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Semester", b =>
@@ -1842,6 +1950,11 @@ namespace DAV.Infrastructure.Migrations
             modelBuilder.Entity("DAV.Domain.Models.PromotionPolicy", b =>
                 {
                     b.Navigation("SubjectPassMarks");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.SIMS.Assessment.Assessment", b =>
+                {
+                    b.Navigation("Scores");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.SIMS.StudentBioInfo.StudentBio", b =>

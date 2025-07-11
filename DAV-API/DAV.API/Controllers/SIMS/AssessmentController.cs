@@ -10,7 +10,7 @@ using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 namespace DAV.API.Controllers.SIMS
 {
     [Tags(" Assessment")]
-    [Route("api/a")]
+    [Route("api/assessment")]
     [ApiController]
     public class AssessmentController : BaseController
     {

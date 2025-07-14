@@ -1,0 +1,200 @@
+﻿@page "/class/create"
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<EditForm Model="@newClass" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="create-container">
+        <div class="header-section text-center mb-5">
+            <h3 class="display-5 fw-bold text-gradient">Create New Class</h3>
+            <button class="btn btn-back" @onclick="NavigateBack">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </button>
+        </div>
+
+        <div class="create-card card shadow-lg border-0">
+            <div class="card-body p-4 p-md-5">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="name">Class Name *</label>
+                            <InputText id="name" @bind-Value="newClass.Name" class="form-control" />
+                            <ValidationMessage For="@(() => newClass.Name)" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="gradeLevel">Grade Level *</label>
+                            <InputSelect id="gradeLevel" @bind-Value="newClass.GradeLevel" class="form-control">
+                                <option value="">Select Grade Level</option>
+                                <option value="@GradeLevel.Grade9">Grade 9</option>
+                                <option value="@GradeLevel.Grade10">Grade 10</option>
+                                <option value="@GradeLevel.Grade11">Grade 11</option>
+                                <option value="@GradeLevel.Grade12">Grade 12</option>
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newClass.GradeLevel)" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="code">Class Code</label>
+                            <InputText id="code" @bind-Value="newClass.Code" class="form-control" />
+                            <small class="text-muted">Optional identifier for the class</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons mt-4">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Creating...</span>
+                        }
+                        else
+                        {
+                            <span>Create Class</span>
+                        }
+                    </button>
+                    <button type="button" class="btn btn-secondary" @onclick="NavigateBack" disabled="@isSubmitting">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    private ClassDto newClass = new();
+    private bool isSubmitting = false;
+    private string baseUrl = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"{baseUrl}classes", newClass);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var createdClass = await response.Content.ReadFromJsonAsync<ClassDto>();
+                ShowToast("Class created successfully", "success");
+               // Navigation.NavigateTo($"/classes/details/{createdClass.Id}");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Error creating class: {error}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/classes");
+    }
+
+    private void ShowToast(string message, string type)
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Message = message,
+                //Type = type
+            });
+    }
+
+    public class ClassDto
+    {
+        // [Required(ErrorMessage = "Class name is required")]
+        // [StringLength(50, ErrorMessage = "Class name cannot exceed 50 characters")]
+        public string Name { get; set; } = string.Empty;
+
+        // [Required(ErrorMessage = "Grade level is required")]
+        public GradeLevel GradeLevel { get; set; }
+
+        // [StringLength(10, ErrorMessage = "Class code cannot exceed 10 characters")]
+        public string Code { get; set; } = string.Empty;
+    }
+
+    public enum GradeLevel
+    {
+        Grade9 = 9,
+        Grade10 = 10,
+        Grade11 = 11,
+        Grade12 = 12
+    }
+}
+
+<style>
+    .create-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .header-section {
+        position: relative;
+        margin-bottom: 2rem;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .btn-back {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+    }
+
+    .create-card {
+        border-radius: 1rem;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .validation-message {
+        color: #dc3545;
+        font-size: 0.875rem;
+    }
+</style>

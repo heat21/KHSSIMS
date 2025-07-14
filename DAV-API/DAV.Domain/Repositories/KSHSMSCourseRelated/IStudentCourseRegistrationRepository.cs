@@ -9,7 +9,7 @@ namespace DAV.Domain.Repositories
     {
         Task RegisterStudentAsync(StudentCourseRegistration registration);
         Task RegisterBulkAsync(IEnumerable<StudentCourseRegistration> registrations);
-        Task<bool> IsRegisteredAsync(int studentId, int courseId, int semesterId);
+        Task<bool> IsRegisteredAsync(int studentSectionId,int studentId, int courseId, int semesterId);
         Task<IEnumerable<CurriculumCourse>> GetCoursesByGradeLevelAsync(int gradeLevel);
         Task<IEnumerable<Semester>> GetActiveSemestersAsync();
         //Task RegisterBulkAsync(List<StudentCourseRegistration> registrations);

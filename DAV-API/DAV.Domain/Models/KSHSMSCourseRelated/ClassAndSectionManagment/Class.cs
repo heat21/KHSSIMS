@@ -29,6 +29,6 @@ namespace DAV.Domain.Models
 
         // Navigation properties
         public List<Section> Sections { get; set; } = new();
-        public List<CurriculumCourse> CurriculumCourses { get; set; } = new();
+       // public List<CurriculumCourse> CurriculumCourses { get; set; } = new();
     }
 }

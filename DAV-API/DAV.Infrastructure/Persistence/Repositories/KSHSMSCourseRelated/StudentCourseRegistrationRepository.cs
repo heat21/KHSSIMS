@@ -33,12 +33,13 @@ namespace DAV.Domain.Repositories
         }
 
 
-        public async Task<bool> IsRegisteredAsync(int studentId, int courseId, int semesterId)
+        public async Task<bool> IsRegisteredAsync(int studentSectionId, int studentId, int courseId, int semesterId)
         {
             return await _context.StudentCourseRegistrations
                 .AnyAsync(r => r.StudentBioId == studentId &&
                               r.CurriculumCourseId == courseId &&
-                              r.SemesterId == semesterId);
+                              r.SemesterId == semesterId &&
+                              r.StudentSectionId == studentSectionId);
         }
 
         public async Task<List<StudentCourseRegistration>> GetAllAsync()

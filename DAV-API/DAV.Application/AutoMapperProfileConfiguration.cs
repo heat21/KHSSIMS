@@ -38,6 +38,28 @@ namespace DAV.Application
                 d.PageSize = s.PageSize;
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
+            });  
+            CreateMap<ClassDto, Class>().ReverseMap();
+            CreateMap<Page<Class>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });   CreateMap<SectionDto, Section>().ReverseMap();
+            CreateMap<Page<Section>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
+            });   CreateMap<StudentSectionDto, StudentSection>().ReverseMap();
+            CreateMap<Page<StudentSection>, Pagination>().BeforeMap((s, d) =>
+            {
+                d.PageNumber = s.PageNumber;
+                d.PageSize = s.PageSize;
+                d.TotalPages = s.TotalPages;
+                d.TotalItems = s.TotalItems;
             }); 
             CreateMap<StudentRegistrationRequestDto, StudentCourseRegistration>().ReverseMap();
             CreateMap<Page<StudentCourseRegistration>, Pagination>().BeforeMap((s, d) =>

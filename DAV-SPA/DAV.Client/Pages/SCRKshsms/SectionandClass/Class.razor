@@ -1,0 +1,535 @@
+﻿@page "/classes"
+@using BlazorBootstrap
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@inject IJSRuntime JSRuntime
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using System.Text.Json.Serialization
+
+<div class="app-container">
+    <div class="header-section text-center mb-5">
+        <h3 class="display-5 fw-bold text-gradient">Class Management</h3>
+        <p class="text-muted">Manage school classes and grade levels</p>
+    </div>
+
+    <div class="management-card card shadow-lg border-0">
+        <div class="card-body p-4 p-md-5">
+            <div class="management-header">
+                <div class="search-box">
+                    <input type="text" class="form-control" placeholder="Search classes..."
+                           @bind="searchText" @bind:event="oninput" />
+                    <i class="bi bi-search search-icon"></i>
+                </div>
+                <button class="btn btn-primary" @onclick="NavigateToCreate">
+                    <i class="bi bi-plus-circle"></i> New Class
+                </button>
+            </div>
+
+            @if (isLoading)
+            {
+                <div class="loading-overlay">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            }
+            else if (filteredClasses.Count == 0)
+            {
+                <div class="no-results">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <p>No classes found @(!string.IsNullOrEmpty(searchText) ? "matching your search" : "")</p>
+                    @if (!string.IsNullOrEmpty(searchText))
+                    {
+                        <button class="btn btn-link" @onclick="ClearSearch">Clear search</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-header">
+                            <tr>
+                                <th @onclick="@(() => SortBy("Name"))">
+                                    Name @GetSortIcon("Name")
+                                </th>
+                                <th @onclick="@(() => SortBy("GradeLevel"))">
+                                    Grade Level @GetSortIcon("GradeLevel")
+                                </th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cls in pagedClasses)
+                            {
+                                <tr>
+                                    <td>@cls.Name</td>
+                                    <td>Grade @cls.GradeLevel</td>
+                                    <td class="action-buttons">
+                                        <button class="btn btn-sm btn-edit" @onclick="() => EditClass(cls.Id)" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-delete" @onclick="() => DeleteClass(cls.Id)" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-view" @onclick="() => ViewDetails(cls.Id)" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination-footer">
+                    <div class="pagination-info">
+                        Showing @((currentPage - 1) * pageSize + 1) to @Math.Min(currentPage * pageSize, filteredClasses.Count) of @filteredClasses.Count classes
+                    </div>
+
+                    <div class="pagination-controls">
+                        <select class="form-select page-size-select" @bind="pageSize">
+                            <option value="5">5 per page</option>
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination">
+                                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                    <button class="page-link" @onclick="() => ChangePage(-1)" aria-label="Previous">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </button>
+                                </li>
+
+                                @for (int i = 1; i <= totalPages; i++)
+                                {
+                                    <li class="page-item @(i == currentPage ? "active" : "")">
+                                        <button class="page-link" @onclick="() => GoToPage(i)">@i</button>
+                                    </li>
+                                }
+
+                                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                    <button class="page-link" @onclick="() => ChangePage(1)" aria-label="Next">
+                                        <span aria-hidden="true">&raquo;</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    public class ApiResponse
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; }
+    }
+
+    public class ApiItemResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
+    }
+
+    private List<ClassDto> classes = new();
+    private List<ClassDto> filteredClasses = new();
+    private IEnumerable<ClassDto> pagedClasses => filteredClasses
+        .Skip((currentPage - 1) * pageSize)
+        .Take(pageSize);
+
+    private bool isLoading = true;
+    private string searchText = "";
+    private string sortColumn = "Name";
+    private bool sortAscending = true;
+
+    // Pagination
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalPages => (int)Math.Ceiling((double)filteredClasses.Count / pageSize);
+    private string baseUrl = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await LoadClasses();
+    }
+
+    private async Task LoadClasses()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var response = await Http.GetAsync($"{baseUrl}classes");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                var result = JsonSerializer.Deserialize<ApiItemResponse<List<ClassDto>>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (result != null && result.Success)
+                {
+                    classes = result.Data;
+                    ApplyFilters();
+                }
+                else
+                {
+                    ShowToast("Failed to load classes", ToastType.Danger);
+                }
+            }
+            else
+            {
+                ShowToast($"Error loading classes: {response.StatusCode}", ToastType.Danger);
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", ToastType.Danger);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ApplyFilters()
+    {
+        filteredClasses = classes
+            .Where(c => string.IsNullOrEmpty(searchText) ||
+                  c.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                  c.GradeLevel.ToString().Contains(searchText))
+            .ToList();
+
+        SortData();
+        currentPage = 1;
+    }
+
+    private void SortData()
+    {
+        filteredClasses = sortColumn switch
+        {
+            "Name" => sortAscending
+                ? filteredClasses.OrderBy(c => c.Name).ToList()
+                : filteredClasses.OrderByDescending(c => c.Name).ToList(),
+            "GradeLevel" => sortAscending
+                ? filteredClasses.OrderBy(c => c.GradeLevel).ToList()
+                : filteredClasses.OrderByDescending(c => c.GradeLevel).ToList(),
+            _ => filteredClasses
+        };
+    }
+
+    private void SortBy(string column)
+    {
+        if (sortColumn == column)
+        {
+            sortAscending = !sortAscending;
+        }
+        else
+        {
+            sortColumn = column;
+            sortAscending = true;
+        }
+        SortData();
+    }
+
+    private string GetSortIcon(string column)
+    {
+        if (sortColumn != column) return "";
+        return sortAscending ? "↑" : "↓";
+    }
+
+    private void ChangePage(int delta)
+    {
+        var newPage = currentPage + delta;
+        if (newPage > 0 && newPage <= totalPages)
+        {
+            currentPage = newPage;
+        }
+    }
+
+    private void GoToPage(int page)
+    {
+        if (page > 0 && page <= totalPages)
+        {
+            currentPage = page;
+        }
+    }
+
+    private void ClearSearch()
+    {
+        searchText = "";
+        ApplyFilters();
+    }
+
+    private void NavigateToCreate()
+    {
+        Navigation.NavigateTo("/classes/create");
+    }
+
+    private void EditClass(int id)
+    {
+        Navigation.NavigateTo($"/classes/edit/{id}");
+    }
+
+    private void ViewDetails(int id)
+    {
+        Navigation.NavigateTo($"/classes/details/{id}");
+    }
+
+    private async Task DeleteClass(int id)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
+            "Are you sure you want to delete this class? This action cannot be undone.");
+
+        if (confirmed)
+        {
+            try
+            {
+                var response = await Http.DeleteAsync($"{baseUrl}classes/{id}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<ApiResponse>();
+                    if (result?.Succeeded == true)
+                    {
+                        ShowToast("Class deleted successfully", ToastType.Success);
+                        await LoadClasses();
+                    }
+                    else
+                    {
+                        ShowToast(result?.Message ?? "Delete operation failed", ToastType.Warning);
+                    }
+                }
+                else
+                {
+                    var error = await response.Content.ReadAsStringAsync();
+                    ShowToast($"Delete failed: {error}", ToastType.Danger);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowToast($"Error deleting class: {ex.Message}", ToastType.Danger);
+            }
+        }
+    }
+
+    public class ClassDto
+    {
+        public int Id { get; set; }
+
+        [Required]
+        public GradeLevel GradeLevel { get; set; }
+
+        [Required]
+        [StringLength(50)]
+        public string Name { get; set; } = string.Empty;
+
+        [StringLength(10)]
+        public string Code { get; set; } = string.Empty;
+
+        public List<SectionDto> Sections { get; set; } = new();
+    }
+
+    public enum GradeLevel
+    {
+        [Display(Name = "Grade 9")] Grade9 = 9,
+        [Display(Name = "Grade 10")] Grade10 = 10,
+        [Display(Name = "Grade 11")] Grade11 = 11,
+        [Display(Name = "Grade 12")] Grade12 = 12
+    }
+
+    public class SectionDto
+    {
+        public int Id { get; set; }
+
+        [Required]
+        [StringLength(10)]
+        public string Name { get; set; } = string.Empty;
+
+        public int ClassId { get; set; }
+        public ClassDto? Class { get; set; }
+
+        public int SemesterId { get; set; }
+        public int Capacity { get; set; } = 30;
+    }
+
+    public enum ToastType
+    {
+        Success,
+        Warning,
+        Danger,
+        Info
+    }
+
+    private void ShowToast(string message, ToastType type, string title = "")
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Title = title,
+                Message = message,
+                //Type = type
+            });
+    }
+}
+
+<style>
+    .app-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .header-section {
+        margin-bottom: 2rem;
+    }
+
+    .text-gradient {
+        background: linear-gradient(135deg, #4361ee, #3a0ca3);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .management-card {
+        border-radius: 1rem;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .management-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        position: relative;
+        flex-grow: 1;
+        max-width: 400px;
+    }
+
+        .search-box input {
+            padding-left: 2.5rem;
+            border-radius: 0.5rem;
+            border: 1px solid #dee2e6;
+        }
+
+    .search-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+
+    .table-header th {
+        cursor: pointer;
+        user-select: none;
+        background-color: #f8f9fa;
+        position: relative;
+    }
+
+        .table-header th:hover {
+            background-color: #e9ecef;
+        }
+
+    .action-buttons {
+        white-space: nowrap;
+    }
+
+    .btn-edit {
+        color: #fff;
+        background-color: #17a2b8;
+        border-color: #17a2b8;
+    }
+
+    .btn-delete {
+        color: #fff;
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+
+    .btn-view {
+        color: #fff;
+        background-color: #28a745;
+        border-color: #28a745;
+    }
+
+    .pagination-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .page-size-select {
+        width: auto;
+    }
+
+    .loading-overlay {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 200px;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 2rem;
+        color: #6c757d;
+    }
+
+        .no-results i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+    @@media (max-width: 768px) {
+        .management-header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .search-box {
+            max-width: 100%;
+        }
+
+        .pagination-footer {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .pagination-controls {
+            flex-direction: column;
+            align-items: center;
+        }
+    }
+</style>

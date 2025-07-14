@@ -1,0 +1,168 @@
+﻿using AutoMapper;
+using DAV.Application.Common.ApiResponse;
+using DAV.Application.Dtos.KSHSMSCourseRelated;
+using DAV.Application.Services;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace DAV.WebAPI.Controllers
+{
+    [Route("api/sections")]
+    [ApiController]
+    public class SectionController : ControllerBase
+    {
+        private readonly ISectionService _service;
+        private readonly IMapper _mapper;
+
+        public SectionController(ISectionService service, IMapper mapper)
+        {
+            _service = service;
+            _mapper = mapper;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<SectionDto>>> GetAll()
+        {
+            try
+            {
+                var sections = await _service.GetAllAsync();
+                return Ok(sections);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<SectionDto>> GetById(int id)
+        {
+            try
+            {
+                var section = await _service.GetByIdAsync(id);
+                if (section == null)
+                    return NotFound(new ApiResponse { Succeeded = false, Message = "Section not found" });
+
+                return Ok(section);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpGet("class/{classId}")]
+        public async Task<ActionResult<List<SectionDto>>> GetByClass(int classId)
+        {
+            try
+            {
+                var sections = await _service.GetByClassAsync(classId);
+                return Ok(sections);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpGet("semester/{semesterId}")]
+        public async Task<ActionResult<List<SectionDto>>> GetBySemester(int semesterId)
+        {
+            try
+            {
+                var sections = await _service.GetBySemesterAsync(semesterId);
+                return Ok(sections);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<SectionDto>> Create([FromBody] SectionDto dto)
+        {
+            try
+            {
+                var createdSection = await _service.CreateAsync(dto);
+                return CreatedAtAction(nameof(GetById), new { id = createdSection.Id }, createdSection);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new ApiResponse { Succeeded = false, Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<SectionDto>> Update(int id, [FromBody] SectionDto dto)
+        {
+            try
+            {
+                if (id != dto.Id)
+                    return BadRequest(new ApiResponse { Succeeded = false, Message = "ID mismatch" });
+
+                var updatedSection = await _service.UpdateAsync(id, dto);
+                return Ok(updatedSection);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new ApiResponse { Succeeded = false, Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<ApiResponse>> Delete(int id)
+        {
+            try
+            {
+                var result = await _service.DeleteAsync(id);
+                if (!result.Succeeded)
+                    return BadRequest(result);
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
+    }
+}

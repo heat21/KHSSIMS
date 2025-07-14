@@ -19,8 +19,13 @@ namespace DAV.Infrastructure.Utility
 {
 	public class UnitOfWork : IUnitOfWork
 	{
-		// Database contexts
-		private readonly DaVDbContext _context;
+       
+     
+        private readonly DaVDbContext _context;
+        public IClassRepository ClassRepository { get; }
+        public ISectionRepository SectionRepository { get; }
+        public IStudentSectionRepository StudentSectionRepository { get; }
+        // Database contexts
         public IStudentCourseRegistrationRepository StudentCourseRegistrationRepository { get; }
         public ICurriculumCourseRepository CurriculumCourseRepository { get; }
         public IPromotionPolicyRepository PromotionPolicyRepository { get; }
@@ -63,8 +68,11 @@ namespace DAV.Infrastructure.Utility
 		{
 			_context = context;
 
-
-            StudentCourseRegistrationRepository = new StudentCourseRegistrationRepository(_context);
+            
+        ClassRepository = new ClassRepository(_context);
+        SectionRepository = new SectionRepository(_context);
+        StudentSectionRepository = new StudentSectionRepository(_context);
+        StudentCourseRegistrationRepository = new StudentCourseRegistrationRepository(_context);
         CurriculumCourseRepository = new CurriculumCourseRepository(_context);
         PromotionPolicyRepository = new PromotionPolicyRepository(_context);
         SubjectPassMarkRepository = new SubjectPassMarkRepository(_context);

@@ -23,23 +23,35 @@ namespace DAV.Application.Services
         private readonly ICurriculumCourseRepository _courseRepo;
         private readonly IStudentBioRepository _studentRepo;
         private readonly IMapper _mapper;
+        private readonly ISectionRepository _sectionRepo;
 
         public RegistrationService(
             IStudentCourseRegistrationRepository registrationRepo,
             ISemesterRepository semesterRepo,
             ICurriculumCourseRepository courseRepo,
             IStudentBioRepository studentRepo,
-            IMapper mapper)
+            IMapper mapper,
+            ISectionRepository sectionRepo)
         {
             _registrationRepo = registrationRepo;
             _semesterRepo = semesterRepo;
             _courseRepo = courseRepo;
             _studentRepo = studentRepo;
             _mapper = mapper;
+            _sectionRepo = sectionRepo;
         }
 
         public async Task<RegistrationResult> RegisterStudentAsync(StudentRegistrationRequestDto model)
         {
+            var section = await _sectionRepo.GetByIdAsync(model.StudentSectionId);
+            if (section == null)
+                return new RegistrationResult(false, "Invalid section selection");
+
+            // Verify student is enrolled in this section
+            var isEnrolled = await _sectionRepo.IsStudentEnrolledAsync(model.StudentBioId, model.StudentSectionId);
+            if (!isEnrolled)
+                return new RegistrationResult(false, "Student is not enrolled in this section");
+
             if (model.SelectedCourseIds == null || model.SelectedCourseIds.Count == 0)
             {
                 return new RegistrationResult(false, "No courses selected");
@@ -56,7 +68,7 @@ namespace DAV.Application.Services
             var registrations = new List<StudentCourseRegistration>();
             foreach (var courseId in model.SelectedCourseIds)
             {
-                if (await _registrationRepo.IsRegisteredAsync(model.StudentBioId, courseId, model.SemesterId))
+                if (await _registrationRepo.IsRegisteredAsync(model.StudentBioId,model.StudentBioId, courseId, model.SemesterId))
                     continue;
 
                 registrations.Add(new StudentCourseRegistration
@@ -65,6 +77,7 @@ namespace DAV.Application.Services
                     StudentBioId = model.StudentBioId,
                     CurriculumCourseId = courseId,
                     SemesterId = model.SemesterId,
+                    StudentSectionId = model.StudentSectionId,
                     Status = "Registered"
                 });
             }
@@ -80,11 +93,11 @@ namespace DAV.Application.Services
             var registrations = await _registrationRepo.GetAllAsync();
             var result = new List<RegistrationListItemDto>();
 
-            foreach (var group in registrations.GroupBy(r => new { r.StudentBioId, r.SemesterId }))
+            foreach (var group in registrations.GroupBy(r => new { r.StudentSectionId, r.StudentBioId, r.SemesterId }))
             {
                 var student = await _studentRepo.GetByIdAsync(group.Key.StudentBioId);
                 var semester = await _semesterRepo.GetByIdAsync(group.Key.SemesterId);
-
+                var section = await _sectionRepo.GetByIdAsync(group.Key.StudentSectionId);
                 // Get the most recent registration date from the group
                 var mostRecentRegistration = group.OrderByDescending(r => r.CreatedDate).First();
 
@@ -97,6 +110,7 @@ namespace DAV.Application.Services
                     SemesterId = group.Key.SemesterId,
                     SemesterName = semester?.Name ?? "Unknown",
                     CourseCount = group.Count(),
+                    StudentSectionId =group.Key.StudentSectionId,
                     CreatedDate = mostRecentRegistration.CreatedDate, // This is the key line
                     CourseIds = group.Select(r => r.CurriculumCourseId).ToList()
                 });

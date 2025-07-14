@@ -55,7 +55,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("AssessmentTypeId");
 
-                    b.ToTable("AssessmentType");
+                    b.ToTable("AssessmentType", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.AccidentCause", b =>
@@ -72,7 +72,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("AccidentCauseId");
 
-                    b.ToTable("AccidentCauses");
+                    b.ToTable("AccidentCauses", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Auth.Role", b =>
@@ -205,7 +205,7 @@ namespace DAV.Infrastructure.Migrations
                     b.HasIndex("GradeLevel", "SubjectName")
                         .IsUnique();
 
-                    b.ToTable("CurriculumCourses");
+                    b.ToTable("CurriculumCourses", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.FiscalYear", b =>
@@ -246,7 +246,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("FiscalYears");
+                    b.ToTable("FiscalYears", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Period", b =>
@@ -296,7 +296,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasIndex("SemesterId");
 
-                    b.ToTable("Periods");
+                    b.ToTable("Periods", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.PromotionPolicy", b =>
@@ -630,7 +630,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("StudentReAdmissionId");
 
-                    b.ToTable("StudentReAdmission");
+                    b.ToTable("StudentReAdmission", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.SIMS.StudentRegistration.StudentRegistration", b =>
@@ -736,7 +736,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("StudentRegistrationId");
 
-                    b.ToTable("StudentRegistration");
+                    b.ToTable("StudentRegistration", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.SIMS.StudentRegistration.StudentWithDrawal", b =>
@@ -749,7 +749,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("StudentWithDrawalId");
 
-                    b.ToTable("StudentWithdrawal");
+                    b.ToTable("StudentWithdrawal", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Semester", b =>
@@ -803,7 +803,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasIndex("FiscalYearId");
 
-                    b.ToTable("Semesters");
+                    b.ToTable("Semesters", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Settings.Country", b =>
@@ -874,7 +874,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("EducationLevelId");
 
-                    b.ToTable("EducationLevel");
+                    b.ToTable("EducationLevel", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Settings.Kebele", b =>
@@ -1439,7 +1439,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("PaymentOrderTypeId");
 
-                    b.ToTable("PaymentOrderType");
+                    b.ToTable("PaymentOrderType", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Settings.Region", b =>
@@ -1618,7 +1618,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasIndex("StudentBioId");
 
-                    b.ToTable("StudentCourseRegistrations");
+                    b.ToTable("StudentCourseRegistrations", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.SubjectPassMark", b =>
@@ -1661,7 +1661,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasIndex("PromotionPolicyId");
 
-                    b.ToTable("SubjectPassMarks");
+                    b.ToTable("SubjectPassMarks", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.VMS.GlobalOperationLog", b =>
@@ -1719,7 +1719,7 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasKey("GlobalOperationLogId");
 
-                    b.ToTable("GlobalOperationLog");
+                    b.ToTable("GlobalOperationLog", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Auth.UserRole", b =>

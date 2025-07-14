@@ -25,11 +25,14 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
 
         [Required(ErrorMessage = "Semester is required")]
         public int SemesterId { get; set; }
+        public int? SectionId { get; set; }
 
+        //public int StudentSectionId { get; set; }
         // KEEP ONLY THE PROPERTY YOU ACTUALLY USE
         [Required(ErrorMessage = "At least one course must be selected")]
         [MinLength(1, ErrorMessage = "At least one course must be selected")]
         public List<int> SelectedCourseIds { get; set; } = new();
+        public int StudentSectionId { get; internal set; }
     }
     // In your ASP.NET Core controller
     public class RegistrationRequest
@@ -43,7 +46,9 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
 
         [Required(ErrorMessage = "Semester is required")]
         public int SemesterId { get; set; }
+        public int? SectionId { get; set; }
 
+        public int StudentSectionId { get; set; }
         [Required(ErrorMessage = "At least one course must be selected")]
         [MinLength(1, ErrorMessage = "At least one course must be selected")]
         public List<int> SelectedCourseIds { get; set; } = new List<int>();
@@ -91,6 +96,7 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
         public class RegistrationListItemDto
         {
             public int Id { get; set; }
+            public int StudentSectionId { get; set; }
             public int StudentRegistrationId { get; set; }
             public string StudentFullName { get; set; }
             public GradeLevel GradeLevel { get; set; }
@@ -117,6 +123,7 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
             public DateTime RegistrationDate { get; set; }
             public DateTime SemesterEndDate { get; set; }
             public List<CurriculumCourseDto> Courses { get; set; } = new List<CurriculumCourseDto>();
+            public int StudentSectionId { get; set; }
         }
     }
 }

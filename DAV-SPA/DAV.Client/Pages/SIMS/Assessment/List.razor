@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using DAV.Client.Models.Settings
 @using Microsoft.Extensions.Configuration
+@using static DAV.Client.Pages.CurriculumCourse.Add
 @inject HttpClient Http
 @inject NavigationManager NavManager
 @inject ToastService ToastService
@@ -28,8 +29,10 @@
 else
 {
     <QuickGrid Items="@(assessments.AsQueryable())" Pagination="@pagination" Class="table table-bordered table-striped table-hover">
-        <PropertyColumn Property="@(x => x.CourseName)" Title="Course" />
-        <PropertyColumn Property="@(x => x.AssessmentTypeName)" Title="Assessment Type" />
+        <PropertyColumn Property="@(x => x.CurriculumCourseId)" Title="Course" />
+        <PropertyColumn Property="@(x => x.AssessmentTypeId)" Title="Assessment Type" />
+      @*   <PropertyColumn Property="@(c => GetCourseName(c.CurriculumCourseId))" Title="Course Type" Class="main-info-col" /> *@
+        <PropertyColumn Property="@(c => GetAssessmentTypeName(c.AssessmentTypeId))" Title="Assessment Type" Class="main-info-col" />
         <PropertyColumn Property="@(x => x.DateGiven)" Title="Date Given" Format="d" />
         <TemplateColumn Title="Actions">
             <button @onclick="@(() => EnterScore(context))" class="btn btn-sm btn-success me-2">
@@ -49,6 +52,8 @@ else
 
 @code {
     private List<Assessment> assessments = new();
+    private List<AssessmentType>? assessmentTypes = new();
+    private List<CurriculumCourseDto>? courses = new();
     private PaginationState pagination = new() { ItemsPerPage = 20 };
 
     protected override async Task OnInitializedAsync()
@@ -59,6 +64,9 @@ else
         {
             assessments = result;
         }
+        // assessments = await Http.GetFromJsonAsync<List<Assessment>>(baseUrl + "assessment/list");
+         assessmentTypes = await Http.GetFromJsonAsync<List<AssessmentType>>(baseUrl + "assessment-type/list");
+        // courses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>(baseUrl + "Course/by-grade/list");
     }
 
     void Edit(Assessment item)
@@ -74,7 +82,7 @@ else
     async Task Delete(Assessment item)
     {
         var baseUrl = Configuration["BaseApiUrl"];
-        var confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Delete Assessment for {item.CourseName}?");
+        var confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Delete Assessment for {item.CurriculumCourseId}?");
 
         if (confirmed)
         {
@@ -101,5 +109,16 @@ else
                     });
             }
         }
+
+    }
+    private string GetAssessmentTypeName(int asessmentTypeId)
+    {
+        var assessmenttypes = assessmentTypes?.FirstOrDefault(i => i.AssessmentTypeId == asessmentTypeId);
+        return assessmenttypes?.Name ?? "Unknown";
+    }
+    private string GetCourseName(int courseid)
+    {
+        var assessmenttypes = courses?.FirstOrDefault(i => i.Id == courseid);
+        return assessmenttypes?.SubjectName ?? "Unknown";
     }
 }

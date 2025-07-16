@@ -1,0 +1,148 @@
+﻿@page "/sims/assessment/teacher/add"
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+@inject ILogger<Add> Logger
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using DAV.Client.Models.SIMS.Assessment // Adjust this to your actual namespace
+@using DAV.Client.Models.Settings
+@using Models.Common
+
+<EditForm Model="@teacher" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <h5>Teacher Registration</h5>
+    <hr />
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">First Name</label>
+            <InputText @bind-Value="teacher.FirstName" class="form-control" />
+            <ValidationMessage For="@(() => teacher.FirstName)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Middle Name</label>
+            <InputText @bind-Value="teacher.MiddleName" class="form-control" />
+            <ValidationMessage For="@(() => teacher.MiddleName)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Last Name</label>
+            <InputText @bind-Value="teacher.LastName" class="form-control" />
+            <ValidationMessage For="@(() => teacher.LastName)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Gender</label>
+            <InputSelect @bind-Value="teacher.Gender" class="form-select">
+                <option value="">-- Select Gender --</option>
+                @foreach (var gender in Enum.GetValues(typeof(Gender)))
+                {
+                    <option value="@gender">@gender</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => teacher.Gender)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Date of Birth</label>
+            <InputDate @bind-Value="teacher.DateOfBirth" class="form-control" />
+            <ValidationMessage For="@(() => teacher.DateOfBirth)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Email</label>
+            <InputText @bind-Value="teacher.Email" class="form-control" />
+            <ValidationMessage For="@(() => teacher.Email)" />
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Phone Number</label>
+            <InputText @bind-Value="teacher.PhoneNumber" class="form-control" />
+            <ValidationMessage For="@(() => teacher.PhoneNumber)" />
+        </div>
+
+        <div class="col-md-8">
+            <label class="form-label">Address</label>
+            <InputText @bind-Value="teacher.Address" class="form-control" />
+            <ValidationMessage For="@(() => teacher.Address)" />
+        </div>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <a href="/sims/assessment/teacher" class="btn btn-secondary">
+            <i class="fa fa-times"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-check"></i> Save
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    
+    public Teacher ?teacher { get; set; }
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private ResultMessage? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        teacher ??= new Teacher
+            {
+                FirstName = string.Empty,
+                MiddleName = string.Empty,
+                LastName = string.Empty,
+                PhoneNumber = string.Empty,
+                DateOfBirth = DateTime.Today
+            };
+       // await LoadData();
+    }
+
+    private async Task Submit()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsJsonAsync($"{baseUrl}teacher", teacher);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Logger.LogError($"Error submitting teacher: {errorContent}");
+
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase ?? "An error occurred while saving the teacher"
+                    });
+                return;
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = result?.Message ?? "Teacher added successfully"
+                });
+
+            NavManager.NavigateTo("/sims/assessment/teacher");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error submitting teacher");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "An error occurred while saving the teacher"
+                });
+        }
+    }
+}

@@ -54,6 +54,8 @@ namespace DAV.API.Extensions
             builder.RegisterType<AssessmentTypeRepository>().As<IAssessmentTypeRepository>();
             builder.RegisterType<AssessmentRepository>().As<IAssessmentRepository>();
             builder.RegisterType<StudentAssessmentScoreRepository>().As<IStudentAssessmentScoreRepository>();
+            builder.RegisterType<TeacherRepository>().As<ITeacherRepository>();
+            builder.RegisterType<TeacherCourseAssignRepository>().As<ITeacherCourseAssignRepository>();
 
             builder.RegisterType<LetterTypeRepository>().As<ILetterTypeRepository>();
             builder.RegisterType<LetterHeaderRepository>().As<ILetterHeaderRepository>();
@@ -83,6 +85,8 @@ namespace DAV.API.Extensions
             builder.RegisterType<AssessmentTypeService>().As<IAssessmentTypeService>();
             builder.RegisterType<AssessmentService>().As<IAssessmentService>();
             builder.RegisterType<StudentAssessmentScoreService>().As<IStudentAssessmentScoreService>();
+            builder.RegisterType<TeacherService>().As<ITeacherService>();
+            builder.RegisterType<TeacherCourseAssignService>().As<ITeacherCourseAssignService>();
 
 
             //Services

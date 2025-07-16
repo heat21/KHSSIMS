@@ -7,6 +7,9 @@
 @using DAV.Client.Models.SIMS.Assessment
 @using DAV.Client.Models.Common
 @using DAV.Client.Models.Settings
+@using System.Text.Json
+@using global::Models.Common
+@using static DAV.Client.Pages.CurriculumCourse.Add
 
 <EditForm Model="@assessment" OnValidSubmit="Submit">
     <AntiforgeryToken />
@@ -17,31 +20,48 @@
     <hr />
 
     <div class="row">
-@*         <div class="col-md-4">
-            <label class="form-label">Course:</label>
-            <InputSelect @bind-Value="assessment.CourseId" class="form-control">
-                <option value="">-- Select Course --</option>
-                @foreach (var course in courses)
+        <div class="col-md-3">
+            <label class="form-label">Grade Level</label>
+            <InputSelect @bind-Value="assessment.GradeLevel" class="form-select" @onchange="async () => await LoadCourses()">
+                <option value="">-- Select Grade Level --</option>
+                @foreach (var grade in Enumerable.Range(9, 4))
                 {
-                    <option value="@course.Id">@course.Name</option>
+                    <option value="@grade">Grade @grade</option>
                 }
             </InputSelect>
-            <ValidationMessage For="@(() => assessment.CourseId)" />
-        </div> *@
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Course:</label>
+            <InputSelect @bind-Value="assessment.CurriculumCourseId" class="form-control">
+                <option value="">-- Select Course --</option>
+                @if (courses != null)
+                {
+                    @foreach (var course in courses)
+                    {
+                        <option value="@course.Id">@course.SubjectName</option>
+                    }
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.CurriculumCourseId)" />
+        </div>
 
         <div class="col-md-4">
             <label class="form-label">Assessment Type:</label>
             <InputSelect @bind-Value="assessment.AssessmentTypeId" class="form-control">
                 <option value="">-- Select Type --</option>
-                @foreach (var type in assessmentTypes)
+                @if (assessmentTypes != null)
                 {
-                    <option value="@type.AssessmentTypeId">@type.Name</option>
+                    @foreach (var type in assessmentTypes)
+                    {
+                        <option value="@type.AssessmentTypeId">@type.Name</option>
+                    }
                 }
             </InputSelect>
             <ValidationMessage For="@(() => assessment.AssessmentTypeId)" />
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-4 mt-3">
             <label class="form-label">Date Given:</label>
             <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
             <ValidationMessage For="@(() => assessment.DateGiven)" />
@@ -50,8 +70,8 @@
 
     <br />
     <div class="form-group">
-        <a href="/Settings/Assessment" class="btn btn-secondary">
-            <i class="fa fa-cancel"></i> Cancel
+        <a href="/sims/assessment/Assessment" class="btn btn-secondary">
+            <i class="fa fa-times"></i> Cancel
         </a>
         <button type="submit" class="btn btn-primary">
             <i class="fa fa-check"></i> Save
@@ -61,44 +81,149 @@
 
 @code {
     private Assessment assessment = new();
-   // private List<Course> courses = new();
+    private List<CurriculumCourseDto> courses = new();
     private List<AssessmentType> assessmentTypes = new();
+    private bool _loadingCourses = false;
 
     [Inject] protected ToastService ToastService { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        var baseUrl = Configuration["BaseApiUrl"];
-       // courses = await Http.GetFromJsonAsync<List<Course>>($"{baseUrl}courses/lookup");
-        assessmentTypes = await Http.GetFromJsonAsync<List<AssessmentType>>($"{baseUrl}assessment-type");
-
-        assessment.DateGiven = DateTime.Today;
-    }
-
-    private async Task Submit()
-    {
-        var baseUrl = Configuration["BaseApiUrl"];
-        var response = await Http.PostAsJsonAsync($"{baseUrl}assessments", assessment);
-
-        if (!response.IsSuccessStatusCode)
+        try
         {
+            var baseUrl = Configuration["BaseApiUrl"];
+
+            // Load assessment types when the page initializes
+            var assessmentTypesResponse = await Http.GetAsync($"{baseUrl}assessment-type/list");
+
+            if (assessmentTypesResponse.IsSuccessStatusCode)
+            {
+                assessmentTypes = await assessmentTypesResponse.Content.ReadFromJsonAsync<List<AssessmentType>>();
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to load assessment types"
+                    });
+            }
+
+            assessment.DateGiven = DateTime.Today;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error initializing component");
             ToastService.Notify(new ToastMessage
                 {
                     Type = ToastType.Danger,
                     Title = "Error",
-                    Message = response.ReasonPhrase ?? "An error occurred"
+                    Message = "An error occurred while initializing the form"
+                });
+        }
+    }
+
+    private async Task LoadCourses()
+    {
+        if (assessment.GradeLevel == 0)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Grade Required",
+                    Message = "Please select a grade level first."
                 });
             return;
         }
 
-        var result = await response.Content.ReadFromJsonAsync<ResultMessage>();
-        ToastService.Notify(new ToastMessage
-            {
-                Type = ToastType.Success,
-                Title = "Success",
-                Message = result?.Message ?? "Assessment added successfully"
-            });
+        _loadingCourses = true;
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            // Using the correct endpoint for courses
+            var response = await Http.GetAsync($"{baseUrl}courses/{assessment.GradeLevel}");
 
-        NavManager.NavigateTo("/sims/assessment/Assessment");
+            if (response.IsSuccessStatusCode)
+            {
+                courses = await response.Content.ReadFromJsonAsync<List<CurriculumCourseDto>>();
+
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Courses Loaded",
+                        Message = $"Loaded {courses.Count} courses"
+                    });
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to load courses."
+                    });
+                courses.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading courses");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Network Error",
+                    Message = ex.Message
+                });
+            courses.Clear();
+        }
+        finally
+        {
+            _loadingCourses = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task Submit()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PostAsJsonAsync($"{baseUrl}assessment", assessment);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Logger.LogError($"Error submitting assessment: {errorContent}");
+
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = response.ReasonPhrase ?? "An error occurred while saving the assessment"
+                    });
+                return;
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<ResultMessage>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = result?.Message ?? "Assessment added successfully"
+                });
+
+            NavManager.NavigateTo("/sims/assessment/Assessment");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error submitting assessment");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "An error occurred while saving the assessment"
+                });
+        }
     }
 }

@@ -43,6 +43,8 @@ namespace DAV.Infrastructure.Utility
         public IAssessmentTypeRepository AssessmentTypeRepository { get; }
         public IStudentAssessmentScoreRepository StudentAssessmentScoreRepository { get; }
         public IAssessmentRepository AssessmentRepository { get; }
+        public ITeacherRepository TeacherRepository { get; }
+        public ITeacherCourseAssignRepository TeacherCourseAssignRepository { get; }
 
 
 
@@ -87,6 +89,8 @@ namespace DAV.Infrastructure.Utility
             AssessmentTypeRepository = new AssessmentTypeRepository(_context);
             StudentAssessmentScoreRepository = new StudentAssessmentScoreRepository(_context);
             AssessmentRepository = new AssessmentRepository(_context);
+            TeacherRepository = new TeacherRepository(_context);
+            TeacherCourseAssignRepository = new TeacherCourseAssignRepository(_context);
 
 
 

@@ -36,6 +36,9 @@ public interface IUnitOfWork : IDisposable
     public IAssessmentTypeRepository AssessmentTypeRepository { get; }
 	public IStudentAssessmentScoreRepository StudentAssessmentScoreRepository { get; }
 	public IAssessmentRepository AssessmentRepository { get; }
+	public ITeacherRepository TeacherRepository { get; }
+	public ITeacherCourseAssignRepository TeacherCourseAssignRepository { get; }
+
 	public IEducationLevelRepository EducationLevelRepository { get; }
     public ILetterRequestingRegistrationRepository LetterRequestingRegistrationRepository { get; }
     public ILetterTemplatesRepository LetterTemplatesRepository { get; }

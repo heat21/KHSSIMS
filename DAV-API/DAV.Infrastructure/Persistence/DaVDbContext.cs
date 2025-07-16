@@ -13,6 +13,8 @@ using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration;
 using DAV.Domain.Models.SIMS.Assessment;
+using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration.TeacherConfiguration;
+using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration.TeacherConfiguration.TeacherCourseAssignConfiguration;
 
 
 namespace DAV.Infrastructure.Persistence
@@ -43,6 +45,8 @@ namespace DAV.Infrastructure.Persistence
         public virtual DbSet<StudentReAdmission> StudentReAdmission { get; set; }
         public virtual DbSet<AssessmentType> AssessmentType { get; set; }
         public virtual DbSet<Assessment> Assessments { get; set; }
+        public virtual DbSet<Teacher> Teachers { get; set; }
+        public virtual DbSet<TeacherCourseAssign> TeacherCourseAssigns { get; set; }
         public virtual DbSet<StudentAssessmentScore> StudentAssessmentScores { get; set; }
         public virtual DbSet<AccidentCause> AccidentCauses { get; set; } = null!;
         
@@ -104,6 +108,8 @@ namespace DAV.Infrastructure.Persistence
             modelBuilder.ApplyConfiguration(new StudentBioDocumentConfiguration());
             modelBuilder.ApplyConfiguration(new StudentAssessmentScoreConfiguration());
             modelBuilder.ApplyConfiguration(new AssessmentConfiguration());
+            modelBuilder.ApplyConfiguration(new TeacherConfiguration());
+            modelBuilder.ApplyConfiguration(new TeacherCourseAssignConfiguration());
 
             modelBuilder.ApplyConfiguration(new LetterHeaderConfiguration());
             modelBuilder.ApplyConfiguration(new LetterTypeConfiguration());//LetterHeaderConfiguration

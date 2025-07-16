@@ -1,0 +1,105 @@
+﻿@page "/sims/assessment/teacher/{TeacherId:int}"
+@using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.SIMS.StudentRegistration
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject IConfiguration Configuration
+@inject NavigationManager NavManager
+@inject ToastService ToastService
+
+<PageTitle>Enter Assessment Scores</PageTitle>
+
+<h4>Enter Scores</h4>
+<hr />
+
+@if (students == null)
+{
+    <p><em>Loading students...</em></p>
+}
+else
+{
+    <EditForm Model="students" OnValidSubmit="SaveScores">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var student in students)
+                {
+                    <tr>
+                        <td>@student.FullName</td>
+                        <td>
+                            <InputNumber @bind-Value="student.Score" class="form-control" min="0" max="@MaxScore" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Save Scores
+        </button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int AssessmentId { get; set; }
+
+    private List<StudentScoreEntry> students;
+    private int MaxScore = 100;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+
+        // 1. Load students for the given assessment
+        students = await Http.GetFromJsonAsync<List<StudentScoreEntry>>($"{baseUrl}sims/assessment-score/students?assessmentId={AssessmentId}");
+
+        // 2. Get max score of assessment
+        var response = await Http.GetFromJsonAsync<Assessment>($"{baseUrl}sims/assessment/{AssessmentId}");
+        if (response != null)
+            MaxScore = (int)(response.AssessmentType?.MaxScore ?? 100.0);
+
+    }
+
+    private async Task SaveScores()
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        var response = await Http.PostAsJsonAsync($"{baseUrl}sims/assessment-score/save", students);
+
+        if (response.IsSuccessStatusCode)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = "Scores saved successfully"
+                });
+
+            NavManager.NavigateTo("/sims/assessment/Assessment");
+        }
+        else
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "Failed to save scores"
+                });
+        }
+    }
+
+    public class StudentScoreEntry
+    {
+        public int StudentId { get; set; }
+        public string FullName { get; set; }
+        public double Score { get; set; } = 0;
+    }
+}

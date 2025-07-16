@@ -1,4 +1,5 @@
-﻿using DAV.Client.Models.Settings;
+﻿using DAV.Client.Models.Common;
+using DAV.Client.Models.Settings;
 
 namespace DAV.Client.Models.SIMS.Assessment
 {
@@ -6,8 +7,9 @@ namespace DAV.Client.Models.SIMS.Assessment
 	{
 
         public int AssessmentId { get; set; }
+        public int GradeLevel { get; set; }
         public int AssessmentTypeId { get; set; }
-        public string CourseName { get; set; } = string.Empty;
+        public int CurriculumCourseId { get; set; }
         public string AssessmentTypeName { get; set; } = string.Empty;
         public DateTime DateGiven { get; set; }
         public AssessmentType? AssessmentType { get; set; }

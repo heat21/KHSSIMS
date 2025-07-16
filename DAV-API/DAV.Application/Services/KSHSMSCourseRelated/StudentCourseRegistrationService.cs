@@ -4,6 +4,8 @@ using DAV.Application.Dtos;
 using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
 using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.KSHSMSCourseRelated.DAV.Application.Dtos.KSHSMSCourseRelated;
+using DAV.Application.Dtos.SIMS.Assessment;
+using DAV.Domain.Common.UnitOfWork;
 using DAV.Domain.Models;
 using DAV.Domain.Repositories;
 using DAV.Domain.Repositories.GlobalSettingKSHSMS;
@@ -235,5 +237,11 @@ namespace DAV.Application.Services
             var courses = await _courseRepo.GetByGradeLevelAsync(gradeLevel);
             return _mapper.Map<List<CurriculumCourseDto>>(courses);
         }
+        //public async Task<IReadOnlyList<CurriculumCourseDto>> GetList()
+        //{
+        //    var countries = await _CounrseRepository.GetAsync();
+        //    var list = _mapper.Map<List<CurriculumCourseDto>>(countries);
+        //    return list;
+        //}
     }
 }

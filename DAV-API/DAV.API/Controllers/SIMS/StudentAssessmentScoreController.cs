@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 using DAV.Domain.Common.Pagination;
 using DAV.Application.Dtos.SIMS.Assessment;
 using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
+using DAV.Domain.Common;
+using DAV.Application.Services;
 namespace DAV.API.Controllers.SIMS
 {
     [Tags(" Student Assessment Score")]
@@ -16,10 +18,12 @@ namespace DAV.API.Controllers.SIMS
     {
 
         private readonly IStudentAssessmentScoreService _StudentAssessmentScoreService;
-        public StudentAssessmentScoreController(IStudentAssessmentScoreService StudentAssessmentScoreService)
+        private readonly IRegistrationService _registrationService;
+        public StudentAssessmentScoreController(IStudentAssessmentScoreService StudentAssessmentScoreService, IRegistrationService RegistrationService)
         {
             SetUserClaims();
             _StudentAssessmentScoreService = StudentAssessmentScoreService;
+            _registrationService = RegistrationService;
         }
         [HttpGet]
         [ProducesResponseType(typeof(ApiItemResponse<StudentAssessmentScoreDto>), 200)]
@@ -49,6 +53,14 @@ namespace DAV.API.Controllers.SIMS
                 throw new Exception(ex.Message);
             }
         }
+        //[HttpGet("students")]
+        //[ProducesResponseType(typeof(List<StudentScoreDto>), 200)]
+        //public async Task<IActionResult> GetStudentsByAssessment([FromQuery] int assessmentId, [FromQuery] GradeLevel gradeLevel)
+        //{
+        //    var students = await _registrationService.GetStudentsByAssessmentAsync(assessmentId, gradeLevel);
+        //    return Ok(students);
+        //}
+
         [HttpPost]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
         [ProducesResponseType(typeof(StudentAssessmentScoreDto), 200)]

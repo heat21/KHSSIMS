@@ -3,6 +3,7 @@ using DAV.Application.Dtos;
 using DAV.Application.Dtos.GlobalSettingOfKSHSMS;
 using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.KSHSMSCourseRelated.DAV.Application.Dtos.KSHSMSCourseRelated;
+using DAV.Application.Dtos.SIMS.Assessment;
 using DAV.Application.Services;
 using DAV.Domain.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -73,6 +74,13 @@ namespace DAV.Application.Controllers
         {
             var semesters = await _service.GetAvailableSemestersAsync();
             return Ok(semesters);
+        }
+        [HttpGet("list")]
+        [ProducesResponseType(typeof(List<RegistrationDetailsDto>), 200)]
+        public async Task<IActionResult> GetAll()
+        {
+            var response = await _service.GetAllRegistrationsAsync();
+            return Ok(response);
         }
         [HttpPut("{id}")]
         public async Task<ActionResult<ApiItemResponse<RegistrationDetailsDto>>> UpdateRegistration(

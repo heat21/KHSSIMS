@@ -6,6 +6,7 @@ using DAV.Application.Dtos.KSHSMSCourseRelated;
 using DAV.Application.Dtos.SIMS.StudentBio;
 using DAV.Application.Dtos.SIMS.StudentRegistration;
 using DAV.Application.Services.SIMS.StudentBio;
+using DAV.Domain.Common;
 using DAV.Domain.Common.Pagination;
 using DAV.Domain.Common.UnitOfWork;
 using DAV.Domain.Models;
@@ -67,7 +68,8 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
                     KebeleName = dto.KebeleName,
                     GradeLevel = dto.GradeLevel,
                     CreatedDate = DateTime.UtcNow,
-                    CreatedBy = dto.CreatedBy
+                    CreatedBy = dto.CreatedBy,
+                    
                 };
 
                 await _unitOfWork.StudentRegistrationRepository.CreateAsync(registration);

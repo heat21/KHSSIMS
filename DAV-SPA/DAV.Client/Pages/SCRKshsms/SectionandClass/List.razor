@@ -59,6 +59,9 @@
                                 <th @onclick="@(() => SortBy("GradeLevel"))">
                                     Grade Level @GetSortIcon("GradeLevel")
                                 </th>
+                                <th>
+                                     Class Code 
+                                 </th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -67,7 +70,8 @@
                             {
                                 <tr>
                                     <td>@cls.Name</td>
-                                    <td>Grade @cls.GradeLevel</td>
+                                    <td>Grade @cls.GradeLevel</td> 
+                                    <td>Grade @cls.Code</td>
                                     <td class="action-buttons">
                                         <button class="btn btn-sm btn-edit" @onclick="() => EditClass(cls.Id)" title="Edit">
                                             <i class="bi bi-pencil"></i>
@@ -176,29 +180,89 @@
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var result = JsonSerializer.Deserialize<ApiItemResponse<List<ClassDto>>>(
-                    content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                );
 
-                if (result != null && result.Success)
+                // First try to deserialize as the expected ApiItemResponse
+                try
                 {
-                    classes = result.Data;
-                    ApplyFilters();
+                    var result = JsonSerializer.Deserialize<ApiItemResponse<List<ClassDto>>>(
+                        content,
+                        new JsonSerializerOptions
+                            {
+                                PropertyNameCaseInsensitive = true,
+                                NumberHandling = JsonNumberHandling.AllowReadingFromString
+                            }
+                    );
+
+                    if (result != null && result.Success)
+                    {
+                        classes = result.Data ?? new List<ClassDto>();
+                        ApplyFilters();
+                        return;
+                    }
+
+                    // If we got here, the response parsed but wasn't successful
+                    ShowToast(result?.Message ?? "Failed to load classes", ToastType.Danger);
                 }
-                else
+                catch (JsonException)
                 {
-                    ShowToast("Failed to load classes", ToastType.Danger);
+                    // If ApiItemResponse fails, try to deserialize as direct List<ClassDto>
+                    try
+                    {
+                        var directResult = JsonSerializer.Deserialize<List<ClassDto>>(
+                            content,
+                            new JsonSerializerOptions
+                                {
+                                    PropertyNameCaseInsensitive = true,
+                                    NumberHandling = JsonNumberHandling.AllowReadingFromString
+                                }
+                        );
+
+                        if (directResult != null)
+                        {
+                            classes = directResult;
+                            ApplyFilters();
+                            return;
+                        }
+                    }
+                    catch (JsonException ex)
+                    {
+                        Console.WriteLine($"Failed to deserialize API response: {ex.Message}");
+                        Console.WriteLine($"Response content: {content}");
+                        ShowToast("Unexpected data format received from server", ToastType.Danger);
+                    }
                 }
             }
             else
             {
-                ShowToast($"Error loading classes: {response.StatusCode}", ToastType.Danger);
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Error: {response.StatusCode}, Content: {errorContent}");
+
+                try
+                {
+                    // Try to parse error response if it's in your standard format
+                    var errorResult = JsonSerializer.Deserialize<ApiResponse>(
+                        errorContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                    );
+
+                    ShowToast(errorResult?.Message ?? $"Error loading classes: {response.StatusCode}",
+                             ToastType.Danger);
+                }
+                catch
+                {
+                    ShowToast($"Error loading classes: {response.StatusCode}", ToastType.Danger);
+                }
             }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Console.WriteLine($"Network error: {httpEx.Message}");
+            ShowToast("Network error: Could not connect to server", ToastType.Danger);
         }
         catch (Exception ex)
         {
-            ShowToast($"Error: {ex.Message}", ToastType.Danger);
+            Console.WriteLine($"Unexpected error: {ex}");
+            ShowToast($"An unexpected error occurred: {ex.Message}", ToastType.Danger);
         }
         finally
         {
@@ -206,7 +270,6 @@
             StateHasChanged();
         }
     }
-
     private void ApplyFilters()
     {
         filteredClasses = classes
@@ -278,7 +341,7 @@
 
     private void NavigateToCreate()
     {
-        Navigation.NavigateTo("/classes/create");
+        Navigation.NavigateTo("/class/create");
     }
 
     private void EditClass(int id)
@@ -342,7 +405,7 @@
         [StringLength(10)]
         public string Code { get; set; } = string.Empty;
 
-        public List<SectionDto> Sections { get; set; } = new();
+        //public List<SectionDto> Sections { get; set; } = new();
     }
 
     public enum GradeLevel
@@ -387,149 +450,3 @@
     }
 }
 
-<style>
-    .app-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 2rem 1rem;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .header-section {
-        margin-bottom: 2rem;
-    }
-
-    .text-gradient {
-        background: linear-gradient(135deg, #4361ee, #3a0ca3);
-        -webkit-background-clip: text;
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .management-card {
-        border-radius: 1rem;
-        overflow: hidden;
-        border: none;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-    }
-
-    .management-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .search-box {
-        position: relative;
-        flex-grow: 1;
-        max-width: 400px;
-    }
-
-        .search-box input {
-            padding-left: 2.5rem;
-            border-radius: 0.5rem;
-            border: 1px solid #dee2e6;
-        }
-
-    .search-icon {
-        position: absolute;
-        left: 1rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #6c757d;
-    }
-
-    .table-header th {
-        cursor: pointer;
-        user-select: none;
-        background-color: #f8f9fa;
-        position: relative;
-    }
-
-        .table-header th:hover {
-            background-color: #e9ecef;
-        }
-
-    .action-buttons {
-        white-space: nowrap;
-    }
-
-    .btn-edit {
-        color: #fff;
-        background-color: #17a2b8;
-        border-color: #17a2b8;
-    }
-
-    .btn-delete {
-        color: #fff;
-        background-color: #dc3545;
-        border-color: #dc3545;
-    }
-
-    .btn-view {
-        color: #fff;
-        background-color: #28a745;
-        border-color: #28a745;
-    }
-
-    .pagination-footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 1.5rem;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    .pagination-controls {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .page-size-select {
-        width: auto;
-    }
-
-    .loading-overlay {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 200px;
-    }
-
-    .no-results {
-        text-align: center;
-        padding: 2rem;
-        color: #6c757d;
-    }
-
-        .no-results i {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-        }
-
-    @@media (max-width: 768px) {
-        .management-header {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .search-box {
-            max-width: 100%;
-        }
-
-        .pagination-footer {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .pagination-controls {
-            flex-direction: column;
-            align-items: center;
-        }
-    }
-</style>

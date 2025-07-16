@@ -20,13 +20,22 @@ namespace DAV.Domain.Repositories
         }
         public async Task<List<Class>> GetAllAsync()
         {
-            return await _context.Classs
-                .Include(r => r.Id)
-                .Include(r => r.GradeLevel)
-                .Include(r => r.Sections)
-                .AsNoTracking()
-                .ToListAsync();
+            try
+            {
+                return await _context.Classs
+                    //.Include(r => r.GradeLevel) // REMOVE for now
+                    .AsNoTracking()
+                    .ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("ERROR in GetAllAsync: " + ex.Message);
+                throw;
+            }
         }
+
+
+
         public async Task<bool> DeleteAsync(int id)
         {
             var registration = await _context.Classs.FindAsync(id);

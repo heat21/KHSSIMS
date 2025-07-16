@@ -26,7 +26,7 @@ namespace DAV.Application.Dtos.KSHSMSCourseRelated
         public string Code { get; set; } // e.g., "SCI-9", "COM-11"
 
         // Navigation properties
-        public List<Section> Sections { get; set; } = new();
+        //public List<Section> Sections { get; set; } = new();
         //public List<CurriculumCourse> CurriculumCourses { get; set; } = new();
     }
 }

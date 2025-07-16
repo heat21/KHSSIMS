@@ -1,118 +1,311 @@
-﻿@page "/class/create"
+﻿@page "/classes/edit/{id:int}"
+@using System.Text.Json
+@using System.Text.Json.Serialization
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject ToastService ToastService
 @inject IConfiguration Configuration
 
-<EditForm Model="@newClass" OnValidSubmit="@HandleValidSubmit">
+<EditForm Model="@classToEdit" OnValidSubmit="@HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
 
-    <div class="create-container">
+    <div class="edit-container">
         <div class="header-section text-center mb-5">
-            <h3 class="display-5 fw-bold text-gradient">Create New Class</h3>
+            <h3 class="display-5 fw-bold text-gradient">Edit Class</h3>
             <button class="btn btn-back" @onclick="NavigateBack">
-                <i class="bi bi-arrow-left"></i> Back to List
+                <i class="bi bi-arrow-left"></i> Back to Details
             </button>
         </div>
 
-        <div class="create-card card shadow-lg border-0">
-            <div class="card-body p-4 p-md-5">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="name">Class Name *</label>
-                            <InputText id="name" @bind-Value="newClass.Name" class="form-control" />
-                            <ValidationMessage For="@(() => newClass.Name)" />
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="gradeLevel">Grade Level *</label>
-                            <InputSelect id="gradeLevel" @bind-Value="newClass.GradeLevel" class="form-control">
-                                <option value="">Select Grade Level</option>
-                                <option value="@GradeLevel.Grade9">Grade 9</option>
-                                <option value="@GradeLevel.Grade10">Grade 10</option>
-                                <option value="@GradeLevel.Grade11">Grade 11</option>
-                                <option value="@GradeLevel.Grade12">Grade 12</option>
-                            </InputSelect>
-                            <ValidationMessage For="@(() => newClass.GradeLevel)" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row mt-3">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label for="code">Class Code</label>
-                            <InputText id="code" @bind-Value="newClass.Code" class="form-control" />
-                            <small class="text-muted">Optional identifier for the class</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="action-buttons mt-4">
-                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
-                        @if (isSubmitting)
-                        {
-                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                            <span> Creating...</span>
-                        }
-                        else
-                        {
-                            <span>Create Class</span>
-                        }
-                    </button>
-                    <button type="button" class="btn btn-secondary" @onclick="NavigateBack" disabled="@isSubmitting">
-                        Cancel
-                    </button>
+        @if (isLoading)
+        {
+            <div class="loading-overlay">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
                 </div>
             </div>
-        </div>
+        }
+        else if (classToEdit == null)
+        {
+            <div class="no-results">
+                <i class="bi bi-exclamation-circle"></i>
+                <p>Class not found</p>
+                <button class="btn btn-primary" @onclick="NavigateToList">Back to List</button>
+            </div>
+        }
+        else
+        {
+            <div class="edit-card card shadow-lg border-0">
+                <div class="card-body p-4 p-md-5">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="name">Class Name *</label>
+                                <InputText id="name" @bind-Value="classToEdit.Name" class="form-control" />
+                                <ValidationMessage For="@(() => classToEdit.Name)" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="gradeLevel">Grade Level *</label>
+                                <InputSelect id="gradeLevel" @bind-Value="classToEdit.GradeLevel" class="form-control">
+                                    <option value="">Select Grade Level</option>
+                                    <option value="@GradeLevel.Grade9">Grade 9</option>
+                                    <option value="@GradeLevel.Grade10">Grade 10</option>
+                                    <option value="@GradeLevel.Grade11">Grade 11</option>
+                                    <option value="@GradeLevel.Grade12">Grade 12</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => classToEdit.GradeLevel)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="code">Class Code</label>
+                                <InputText id="code" @bind-Value="classToEdit.Code" class="form-control" />
+                                <small class="text-muted">Optional identifier for the class</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons mt-4">
+                        <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span> Saving...</span>
+                            }
+                            else
+                            {
+                                <span>Save Changes</span>
+                            }
+                        </button>
+                        <button type="button" class="btn btn-secondary" @onclick="NavigateBack" disabled="@isSubmitting">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </EditForm>
 
 @code {
-    private ClassDto newClass = new();
+    [Parameter] public int Id { get; set; }
+
+    private ClassDto classToEdit = new();
+    private bool isLoading = true;
     private bool isSubmitting = false;
     private string baseUrl = string.Empty;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
+        await LoadClassToEdit();
     }
 
-    private async Task HandleValidSubmit()
+    private async Task LoadClassToEdit()
     {
-        isSubmitting = true;
-
         try
         {
-            var response = await Http.PostAsJsonAsync($"{baseUrl}classes", newClass);
+            isLoading = true;
+            StateHasChanged();
+
+            Console.WriteLine($"Loading class with ID: {Id} from {baseUrl}classes/{Id}");
+
+            var response = await Http.GetAsync($"{baseUrl}classes/{Id}");
 
             if (response.IsSuccessStatusCode)
             {
-                var createdClass = await response.Content.ReadFromJsonAsync<ClassDto>();
-                ShowToast("Class created successfully", "success");
-               // Navigation.NavigateTo($"/classes/details/{createdClass.Id}");
+                var content = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Response: {content}");
+
+                // First try to parse as direct ClassDto (matches your original API)
+                try
+                {
+                    classToEdit = JsonSerializer.Deserialize<ClassDto>(
+                        content,
+                        new JsonSerializerOptions
+                            {
+                                PropertyNameCaseInsensitive = true,
+                                NumberHandling = JsonNumberHandling.AllowReadingFromString
+                            });
+
+                    if (classToEdit != null)
+                    {
+                        Console.WriteLine($"Successfully loaded class: {JsonSerializer.Serialize(classToEdit)}");
+                        return;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Fallback to ApiItemResponse parsing
+                    try
+                    {
+                        var apiResponse = JsonSerializer.Deserialize<ApiItemResponse<ClassDto>>(
+                            content,
+                            new JsonSerializerOptions
+                                {
+                                    PropertyNameCaseInsensitive = true,
+                                    NumberHandling = JsonNumberHandling.AllowReadingFromString
+                                });
+
+                        if (apiResponse != null && apiResponse.Success)
+                        {
+                            classToEdit = apiResponse.Data;
+                            Console.WriteLine($"Successfully loaded class via ApiItemResponse: {JsonSerializer.Serialize(classToEdit)}");
+                            return;
+                        }
+                        else
+                        {
+                            Console.WriteLine($"API returned unsuccessful response: {apiResponse?.Message}");
+                            ShowToast(apiResponse?.Message ?? "Failed to load class data", "danger");
+                        }
+                    }
+                    catch (JsonException ex)
+                    {
+                        Console.WriteLine($"Failed to deserialize class data: {ex.Message}");
+                        ShowToast("Invalid class data format", "danger");
+                    }
+                }
             }
             else
             {
-                var error = await response.Content.ReadAsStringAsync();
-                ShowToast($"Error creating class: {error}", "danger");
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"API Error: {response.StatusCode}, Content: {errorContent}");
+
+                try
+                {
+                    var errorResponse = JsonSerializer.Deserialize<ApiResponse>(
+                        errorContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                    ShowToast(errorResponse?.Message ?? $"Error loading class: {response.StatusCode}", "danger");
+                }
+                catch
+                {
+                    ShowToast($"Error loading class: {errorContent}", "danger");
+                }
+            }
+        }
+        catch (HttpRequestException httpEx)
+        {
+            Console.WriteLine($"Network error: {httpEx.Message}");
+            ShowToast("Network error: Could not connect to server", "danger");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Unexpected error: {ex}");
+            ShowToast($"An unexpected error occurred: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        StateHasChanged();
+
+        try
+        {
+            Console.WriteLine($"Submitting class update: {JsonSerializer.Serialize(classToEdit)}");
+
+            var response = await Http.PutAsJsonAsync($"{baseUrl}classes/{Id}", classToEdit);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Update response: {content}");
+
+                // First try to parse as direct ClassDto (matches your original API)
+                try
+                {
+                    var updatedClass = JsonSerializer.Deserialize<ClassDto>(
+                        content,
+                        new JsonSerializerOptions
+                            {
+                                PropertyNameCaseInsensitive = true,
+                                NumberHandling = JsonNumberHandling.AllowReadingFromString
+                            });
+
+                    if (updatedClass != null)
+                    {
+                        ShowToast("Class updated successfully", "success");
+                        Navigation.NavigateTo("/classes"); // Changed to navigate to list
+                        return;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Fallback to ApiItemResponse parsing
+                    try
+                    {
+                        var apiResponse = JsonSerializer.Deserialize<ApiItemResponse<ClassDto>>(
+                            content,
+                            new JsonSerializerOptions
+                                {
+                                    PropertyNameCaseInsensitive = true,
+                                    NumberHandling = JsonNumberHandling.AllowReadingFromString
+                                });
+
+                        if (apiResponse != null && apiResponse.Success)
+                        {
+                            ShowToast(apiResponse.Message ?? "Class updated successfully", "success");
+                            Navigation.NavigateTo("/classes"); // Changed to navigate to list
+                            return;
+                        }
+                    }
+                    catch (JsonException ex)
+                    {
+                        Console.WriteLine($"Failed to parse update response: {ex.Message}");
+                    }
+                }
+
+                // If we get here, parsing succeeded but data was null/unsuccessful
+                ShowToast("Update completed but no data returned", "warning");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Update error: {errorContent}");
+
+                try
+                {
+                    var errorResponse = JsonSerializer.Deserialize<ApiResponse>(
+                        errorContent,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                    ShowToast(errorResponse?.Message ?? $"Update failed: {response.StatusCode}", "danger");
+                }
+                catch
+                {
+                    ShowToast($"Update failed: {errorContent}", "danger");
+                }
             }
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"Update exception: {ex}");
             ShowToast($"Error: {ex.Message}", "danger");
         }
         finally
         {
             isSubmitting = false;
+            StateHasChanged();
         }
     }
-
     private void NavigateBack()
+    {
+        Navigation.NavigateTo($"/classes/details/{Id}");
+    }
+
+    private void NavigateToList()
     {
         Navigation.NavigateTo("/classes");
     }
@@ -120,22 +313,31 @@
     private void ShowToast(string message, string type)
     {
         ToastService.Notify(new ToastMessage
-            {
-                Message = message,
-                //Type = type
-            });
+        {
+            Message = message,
+            //Type = type
+        });
+    }
+
+    // Add these classes to match your list page
+    public class ApiResponse
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; }
+    }
+
+    public class ApiItemResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
     }
 
     public class ClassDto
     {
-        // [Required(ErrorMessage = "Class name is required")]
-        // [StringLength(50, ErrorMessage = "Class name cannot exceed 50 characters")]
-        public string Name { get; set; } = string.Empty;
-
-        // [Required(ErrorMessage = "Grade level is required")]
+        public int Id { get; set; }
         public GradeLevel GradeLevel { get; set; }
-
-        // [StringLength(10, ErrorMessage = "Class code cannot exceed 10 characters")]
+        public string Name { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;
     }
 
@@ -159,13 +361,13 @@
         position: relative;
         margin-bottom: 2rem;
     }
-
+    /*
     .text-gradient {
         background: linear-gradient(135deg, #4361ee, #3a0ca3);
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
-    }
+    }*/
 
     .btn-back {
         position: absolute;
@@ -197,4 +399,5 @@
         color: #dc3545;
         font-size: 0.875rem;
     }
+
 </style>

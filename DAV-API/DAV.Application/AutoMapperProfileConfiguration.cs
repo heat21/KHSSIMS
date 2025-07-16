@@ -46,7 +46,8 @@ namespace DAV.Application
                 d.PageSize = s.PageSize;
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
-            });   CreateMap<SectionDto, Section>().ReverseMap();
+            });   
+            CreateMap<SectionDto, Section>().ReverseMap();
             CreateMap<Page<Section>, Pagination>().BeforeMap((s, d) =>
             {
                 d.PageNumber = s.PageNumber;

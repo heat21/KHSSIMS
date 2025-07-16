@@ -107,7 +107,7 @@ namespace DAV.Infrastructure.Persistence
 
                     //
                     //	builder.HasOne(p => p.Applicant).WithMany().HasForeignKey(p => p.ApplicantId).IsRequired().OnDelete(DeleteBehavior.Restrict);
-                    builder.ToTable("Teacher");
+                    builder.ToTable("TeacherCourseAssign");
                 }
 
                 public class StudentAssessmentScoreConfiguration : IEntityTypeConfiguration<StudentAssessmentScore>

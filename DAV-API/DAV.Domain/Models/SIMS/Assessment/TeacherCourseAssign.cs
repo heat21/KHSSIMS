@@ -10,6 +10,7 @@ namespace DAV.Domain.Models.SIMS.Assessment
 {
     public class TeacherCourseAssign:Auditable
     {
+        public int TeacherCourseAssignId { get; set; }
         public int TeacherId { get; set; }
          
         public int CurriculumCourseId { get; set; }

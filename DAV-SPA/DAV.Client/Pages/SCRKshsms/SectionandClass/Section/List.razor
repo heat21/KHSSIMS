@@ -74,28 +74,29 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var section in pagedSections)
+                                @foreach (var sec in pagedSections)
                                 {
                                     <tr>
-                                        <td>@section.Name</td>
-                                        <td>@section.Code</td>
-                                        <td>@(section.Class?.Name ?? "N/A")</td>
-                                        <td>@(section.Semester?.Name ?? "N/A")</td>
-                                        <td>@(section.StudentSections?.Count ?? 0)/@section.Capacity</td>
+                                        <td>@sec.Name</td>
+                                        <td>@sec.Code</td>
+                                        <td>@(sec.Class?.Name ?? "N/A")</td>
+                                        <td>@(sec.Semester?.Name ?? "N/A")</td>
+                                        <td>@(sec.StudentSections?.Count ?? 0)/@sec.Capacity</td>
                                         <td class="action-buttons">
-                                            <button class="btn btn-sm btn-edit" @onclick="() => EditSection(section.Id)">
+                                            <button class="btn btn-sm btn-edit" @onclick="() => EditSection(sec.Id)">
                                                 <i class="bi bi-pencil"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-delete" @onclick="() => DeleteSection(section.Id)">
+                                            <button class="btn btn-sm btn-delete" @onclick="() => DeleteSection(sec.Id)">
                                                 <i class="bi bi-trash"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-view" @onclick="() => ViewDetails(section.Id)">
+                                            <button class="btn btn-sm btn-view" @onclick="() => ViewDetails(sec.Id)">
                                                 <i class="bi bi-eye"></i>
                                             </button>
                                         </td>
                                     </tr>
                                 }
                             </tbody>
+
                         </table>
                     </div>
 

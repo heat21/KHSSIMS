@@ -1,0 +1,31 @@
+﻿<div class="clickable-card" @onclick="HandleClick" style="cursor: pointer;">
+    <div class="clickable-card-icon">
+        <i class="@IconClass"></i>
+    </div>
+    <div class="clickable-card-content">
+        <div class="clickable-card-title">@Title</div>
+        <div class="clickable-card-helper">
+            @HelperText
+            <ul>
+                @foreach (var text in HelperTextDetail)
+                {
+                    <li>@text</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string IconClass { get; set; } = "fas fa-info-circle";
+    [Parameter] public string Title { get; set; } = "Card Title";
+    [Parameter] public string HelperText { get; set; } = "Some helper text here.";
+    [Parameter] public List<string> HelperTextDetail { get; set; } = [];
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private async Task HandleClick()
+    {
+        if (OnClick.HasDelegate)
+            await OnClick.InvokeAsync(null);
+    }
+}

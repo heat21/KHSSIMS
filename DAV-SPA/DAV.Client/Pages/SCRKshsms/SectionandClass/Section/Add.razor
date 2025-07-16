@@ -1,0 +1,259 @@
+﻿@* @page "/sections/create"
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using BlazorBootstrap
+
+<EditForm Model="@newSection" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="create-container">
+        <div class="header-section text-center mb-5">
+            <h3 class="display-5 fw-bold text-gradient">Create New Section</h3>
+            <button class="btn btn-back" @onclick="NavigateBack">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </button>
+        </div>
+
+        <div class="create-card card shadow-lg border-0">
+            <div class="card-body p-4 p-md-5">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="name">Section Name *</label>
+                            <InputText id="name" @bind-Value="newSection.Name" class="form-control" />
+                            <ValidationMessage For="@(() => newSection.Name)" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="classId">Class *</label>
+                            <InputSelect id="classId" @bind-Value="newSection.ClassId" class="form-control">
+                                <option value="">Select Class</option>
+                                @if (classes != null)
+                                {
+                                    @foreach (var cls in classes)
+                                    {
+                                        <option value="@cls.Id">@cls.Name</option>
+                                    }
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newSection.ClassId)" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="semesterId">Semester *</label>
+                            <InputSelect id="semesterId" @bind-Value="newSection.SemesterId" class="form-control">
+                                <option value="">Select Semester</option>
+                                @if (semesters != null)
+                                {
+                                    @foreach (var semester in semesters)
+                                    {
+                                        <option value="@semester.Id">@semester.Name</option>
+                                    }
+                                }
+                            </InputSelect>
+                            <ValidationMessage For="@(() => newSection.SemesterId)" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="capacity">Capacity</label>
+                            <InputNumber id="capacity" @bind-Value="newSection.Capacity" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons mt-4">
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Creating...</span>
+                        }
+                        else
+                        {
+                            <span>Create Section</span>
+                        }
+                    </button>
+                    <button type="button" class="btn btn-secondary" @onclick="NavigateBack" disabled="@isSubmitting">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    private SectionDto newSection = new() { Capacity = 30 };
+    private List<ClassDto> classes = new();
+    private List<SemesterDto> semesters = new();
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string baseUrl = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await Task.WhenAll(LoadClasses(), LoadSemesters());
+        isLoading = false;
+    }
+    public class SectionDto
+    {
+        public int Id { get; set; }
+
+        public string Name { get; set; } // e.g., "A", "B", "C"
+
+        public string Code { get; set; } // 🔹 This is missing
+
+        public ClassDto Class { get; set; }
+
+        public int ClassId { get; set; }
+
+        public SemesterDto Semester { get; set; } // 🔹 This is missing
+
+        public int SemesterId { get; set; }
+
+        public int Capacity { get; set; } = 30;
+
+    }
+    private async Task LoadClasses()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}classes");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                classes = JsonSerializer.Deserialize<List<ClassDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading classes: {ex.Message}");
+        }
+    }
+
+    private async Task LoadSemesters()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}semesters");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                semesters = JsonSerializer.Deserialize<List<SemesterDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading semesters: {ex.Message}");
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync($"{baseUrl}sections", newSection);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                var createdSection = JsonSerializer.Deserialize<SectionDto>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                ShowToast("Section created successfully", "success");
+                Navigation.NavigateTo($"/sections/details/{createdSection.Id}");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Creation failed: {errorContent}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/sections");
+    }
+
+    private void ShowToast(string message, string type)
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Message = message,
+            //Type = type
+            });
+    }
+
+    public class ClassDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SemesterDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+}
+
+<style>
+    .create-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .btn-back {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+    }
+
+    .create-card {
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+</style> *@

@@ -27,6 +27,7 @@ a, .btn-link {
 .content {
     padding-top: 1.1rem;
     padding-bottom: 1.1rem;
+    background-color: rgb(231 235 238);
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -106,21 +107,60 @@ a, .btn-link {
 code {
     color: #c02d76;
 }
-.svg-inline--fa {
+/*.svg-inline--fa {
     margin-right: 0.5em;
-}
+}*/
 
-.spinner {
+/*.spinner {
     border: 10px solid silver;
     border-top: 10px solid #337AB7;
     border-radius: 50%;
     width: 40px;
     height: 40px;
-    animation: spin 700ms linear infinite;
+    animation: spin 700ms linear infinite;*/
     /*top: 50%;*/
-    left: 50%;
+    /*left: 50%;
     position: relative;
+}*/
+
+.spinner {
+    border: 12px solid transparent;
+    border-top: 12px solid #337AB7;
+    border-right: 12px solid #337AB7;
+    border-bottom: 12px solid #337AB7;
+    border-radius: 50%;
+    /* width: 10vw;
+    height: 10vw;
+    top: calc(50% - 5vw);
+    left: calc(50% - 5vw);*/
+    width: 150px;
+    height: 150px;
+    top: calc(50% - 75px);
+    left: calc(50% - 75px);
+    position: absolute;
+    animation: spin 700ms linear infinite, fadeIn 300ms ease-in;
 }
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg)
+    }
+
+    100% {
+        transform: rotate(360deg)
+    }
+}
+
 .suggestion-item {
     cursor: pointer; /* Change the cursor to a pointer */
     padding: 8px; /* Add some padding for better UX */
@@ -177,3 +217,56 @@ code {
     height: 100%;
     overflow-x: scroll;
 }
+.btn-link, .btn-link:hover {
+    color: rgb(108 117 125);
+    opacity: 0.75;
+}
+
+
+.clickable-card-container {
+    margin-block: 10px;
+}
+.clickable-card {
+    display: flex;
+    align-items: center;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    background-color: #fff;
+    transition: box-shadow 0.2s ease-in-out, background-color 0.2s ease-in-out;
+    cursor: pointer;
+    height: 100%;
+    width: 100%;
+}
+
+    .clickable-card:hover {
+        background-color: #f5faff;
+        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        border-color: rgba(0, 123, 255, 0.5);
+    }
+
+.clickable-card-icon {
+    font-size: 36px;
+    margin-right: 16px;
+    color: #0d6efd;
+    /*color: rgb(108 117 125);*/
+    opacity: 0.5;
+}
+
+.clickable-card-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.clickable-card-title {
+    font-weight: 600;
+    font-size: 18px;
+    margin-bottom: 4px;
+}
+
+.clickable-card-helper {
+    font-size: 14px;
+    color: #6c757d;
+}
+

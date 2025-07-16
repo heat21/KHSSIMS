@@ -16,6 +16,119 @@ namespace DAV.Infrastructure.Persistence
     public class VMSConfiguration
 	{
         // StudentCourseRegistrationConfiguration.cs
+
+        public class ClassConfig : IEntityTypeConfiguration<Class>
+        {
+            public void Configure(EntityTypeBuilder<Class> builder)
+            {
+                builder.ToTable("Classes");
+
+                builder.HasKey(c => c.Id);
+                builder.Property(c => c.Id).ValueGeneratedOnAdd();
+
+                builder.Property(c => c.GradeLevel)
+                    .IsRequired()
+                    .HasConversion<string>();
+
+                builder.Property(c => c.Name)
+                    .IsRequired()
+                    .HasMaxLength(50);
+
+                builder.Property(c => c.Code)
+                    .HasMaxLength(10);
+
+                // Navigation properties
+                builder.HasMany(c => c.Sections)
+                    .WithOne(s => s.Class)
+                    .HasForeignKey(s => s.ClassId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                //builder.HasMany(c => c.CurriculumCourses)
+                //    .WithOne(cc => cc.Class)
+                //    .HasForeignKey(cc => cc.ClassId)
+                //    .OnDelete(DeleteBehavior.Cascade);
+            }
+        }
+
+        public class SectionConfig : IEntityTypeConfiguration<Section>
+        {
+            public void Configure(EntityTypeBuilder<Section> builder)
+            {
+                builder.ToTable("Sections");
+
+                builder.HasKey(s => s.Id);
+                builder.Property(s => s.Id).ValueGeneratedOnAdd();
+
+                builder.Property(s => s.Name)
+                    .IsRequired()
+                    .HasMaxLength(10);
+
+                builder.Property(s => s.Capacity)
+                    .HasDefaultValue(30);
+
+                // Relationships
+                builder.HasOne(s => s.Class)
+                    .WithMany(c => c.Sections)
+                    .HasForeignKey(s => s.ClassId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasOne(s => s.Semester)
+                    .WithMany()
+                    .HasForeignKey(s => s.SemesterId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Navigation properties
+                builder.HasMany(s => s.StudentSections)
+                    .WithOne(ss => ss.Section)
+                    .HasForeignKey(ss => ss.SectionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                //builder.HasMany(s => s.Schedules)
+                //    .WithOne(cs => cs.Section)
+                //    .HasForeignKey(cs => cs.SectionId)
+                //    .OnDelete(DeleteBehavior.Cascade);
+            }
+        }
+
+        public class StudentSectionConfig : IEntityTypeConfiguration<StudentSection>
+        {
+            public void Configure(EntityTypeBuilder<StudentSection> builder)
+            {
+                builder.ToTable("StudentSections");
+
+                builder.HasKey(ss => ss.Id);
+                builder.Property(ss => ss.Id).ValueGeneratedOnAdd();
+
+                builder.Property(ss => ss.EnrollmentDate)
+                    .HasDefaultValueSql("GETUTCDATE()");
+
+                builder.Property(ss => ss.Status)
+                    .HasMaxLength(20)
+                    .HasDefaultValue("Active");
+
+                // Relationships
+                builder.HasOne(ss => ss.StudentBio)
+                    .WithMany()
+                    .HasForeignKey(ss => ss.StudentBioId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                builder.HasOne(ss => ss.Section)
+                    .WithMany(s => s.StudentSections)
+                    .HasForeignKey(ss => ss.SectionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Navigation properties
+                builder.HasMany(ss => ss.CourseRegistrations)
+                    .WithOne(scr => scr.StudentSection)
+                    .HasForeignKey(scr => scr.StudentSectionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Index for performance
+                builder.HasIndex(ss => new { ss.StudentBioId, ss.SectionId })
+                    .IsUnique()
+                    .HasFilter("[Status] = 'Active'");
+            }
+        }
         public class StudentCourseRegistrationConfig: IEntityTypeConfiguration<StudentCourseRegistration>
         {
             public void Configure(EntityTypeBuilder<StudentCourseRegistration> builder)

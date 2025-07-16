@@ -19,6 +19,7 @@ namespace DAV.Domain.Models
         [Required]
         [StringLength(10)]
         public string Name { get; set; } // e.g., "A", "B", "C"
+        public string Code { get; set; } // e.g., "A", "B", "C"
 
         [Required]
         public int ClassId { get; set; }

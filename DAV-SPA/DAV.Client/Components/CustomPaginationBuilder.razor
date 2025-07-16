@@ -1,0 +1,54 @@
+﻿<div style="display: flex; flex-direction:row; justify-content: space-between;">
+	<div style="display: flex; flex-direction:row;">
+		<BlazorPager CurrentPage="@CurrentPage"
+					 PageCount="@TotalPages"
+					 OnPageChanged="(async e => { CurrentPage = e; await OnCurrentPageChanged.InvokeAsync(e);})"
+					 ShowFirstLast="true"
+					 ShowPageNumbers="true"
+					 VisiblePages="10"
+					 FirstText="&#171;"
+					 PreviousText="&#8249;"
+					 NextText="&#8250;"
+					 LastText="&#187;" />
+		&nbsp;
+		&nbsp;
+		<select class="form-select" style="height:38px;"
+				@onchange="(async e =>
+				{
+					int.TryParse(e.Value!.ToString(), out int pg);
+					await OnPageSizeChanged.InvokeAsync(pg);
+				})">
+			<option value="5">5</option>
+			<option value="10">10</option>
+			<option value="20" selected>20</option>
+			<option value="50">50</option>
+			<option value="100">100</option>
+			<option value="1000">1000</option>
+		</select>
+	</div>
+
+	<div>
+		@{
+			var itemsBeingDisplayed = CurrentPage * PageSize;
+
+			var lowerEndOfItemsBeingDisplayed = (itemsBeingDisplayed - PageSize) + 1;
+			if (itemsBeingDisplayed > TotalItems)
+			{
+				itemsBeingDisplayed = TotalItems;
+			}
+		}
+		<label>@lowerEndOfItemsBeingDisplayed-@itemsBeingDisplayed of <strong>@TotalItems</strong> items</label>
+
+	</div>
+</div>
+
+@code {
+
+	[Parameter] public int TotalItems { get; set; }
+	[Parameter] public int PageSize { get; set; }
+	[Parameter] public int CurrentPage { get; set; }
+	[Parameter] public int TotalPages { get; set; }
+
+	[Parameter]public EventCallback<int> OnCurrentPageChanged { get; set; }
+	[Parameter]public EventCallback<int> OnPageSizeChanged { get; set; }
+}

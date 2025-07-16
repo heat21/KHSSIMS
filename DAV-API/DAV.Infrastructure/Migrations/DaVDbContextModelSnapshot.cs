@@ -165,6 +165,46 @@ namespace DAV.Infrastructure.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("DAV.Domain.Models.Class", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GradeLevel")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Classes", (string)null);
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.CurriculumCourse", b =>
                 {
                     b.Property<int>("Id")
@@ -750,6 +790,56 @@ namespace DAV.Infrastructure.Migrations
                     b.HasKey("StudentWithDrawalId");
 
                     b.ToTable("StudentWithdrawal");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.Section", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Capacity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(30);
+
+                    b.Property<int>("ClassId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassId");
+
+                    b.HasIndex("SemesterId");
+
+                    b.ToTable("Sections", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Semester", b =>
@@ -1610,6 +1700,9 @@ namespace DAV.Infrastructure.Migrations
                     b.Property<int>("StudentBioId")
                         .HasColumnType("int");
 
+                    b.Property<int>("StudentSectionId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CurriculumCourseId");
@@ -1618,7 +1711,62 @@ namespace DAV.Infrastructure.Migrations
 
                     b.HasIndex("StudentBioId");
 
+                    b.HasIndex("StudentSectionId");
+
                     b.ToTable("StudentCourseRegistrations");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.StudentSection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EnrollmentDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<DateTime?>("ExitDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SectionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<int>("StudentBioId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionId");
+
+                    b.HasIndex("StudentBioId", "SectionId")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'Active'");
+
+                    b.ToTable("StudentSections", (string)null);
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.SubjectPassMark", b =>
@@ -1791,6 +1939,25 @@ namespace DAV.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("DAV.Domain.Models.Section", b =>
+                {
+                    b.HasOne("DAV.Domain.Models.Class", "Class")
+                        .WithMany("Sections")
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DAV.Domain.Models.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Class");
+
+                    b.Navigation("Semester");
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.Semester", b =>
                 {
                     b.HasOne("DAV.Domain.Models.FiscalYear", "FiscalYear")
@@ -1896,9 +2063,36 @@ namespace DAV.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DAV.Domain.Models.StudentSection", "StudentSection")
+                        .WithMany("CourseRegistrations")
+                        .HasForeignKey("StudentSectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("CurriculumCourse");
 
                     b.Navigation("Semester");
+
+                    b.Navigation("StudentBio");
+
+                    b.Navigation("StudentSection");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.StudentSection", b =>
+                {
+                    b.HasOne("DAV.Domain.Models.Section", "Section")
+                        .WithMany("StudentSections")
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DAV.Domain.Models.SIMS.StudentBioInfo.StudentBio", "StudentBio")
+                        .WithMany()
+                        .HasForeignKey("StudentBioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Section");
 
                     b.Navigation("StudentBio");
                 });
@@ -1937,6 +2131,11 @@ namespace DAV.Infrastructure.Migrations
                     b.Navigation("Roles");
                 });
 
+            modelBuilder.Entity("DAV.Domain.Models.Class", b =>
+                {
+                    b.Navigation("Sections");
+                });
+
             modelBuilder.Entity("DAV.Domain.Models.CurriculumCourse", b =>
                 {
                     b.Navigation("SubjectPassMarks");
@@ -1960,6 +2159,11 @@ namespace DAV.Infrastructure.Migrations
             modelBuilder.Entity("DAV.Domain.Models.SIMS.StudentBioInfo.StudentBio", b =>
                 {
                     b.Navigation("Registrations");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.Section", b =>
+                {
+                    b.Navigation("StudentSections");
                 });
 
             modelBuilder.Entity("DAV.Domain.Models.Semester", b =>
@@ -2005,6 +2209,11 @@ namespace DAV.Infrastructure.Migrations
             modelBuilder.Entity("DAV.Domain.Models.Settings.Zone", b =>
                 {
                     b.Navigation("Owners");
+                });
+
+            modelBuilder.Entity("DAV.Domain.Models.StudentSection", b =>
+                {
+                    b.Navigation("CourseRegistrations");
                 });
 #pragma warning restore 612, 618
         }

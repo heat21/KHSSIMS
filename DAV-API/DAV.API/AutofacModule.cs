@@ -27,6 +27,7 @@ using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
 using DAV.Application.Services.SIMS.StudentBio;
 using DAV.Application.Services;
 using DAV.Domain.Repositories.SIMS.Assessment;
+using DAV.Application.Services.DAV.Application.Services;
 namespace DAV.API.Extensions
 {
     public class AutofacModule : Module
@@ -41,6 +42,9 @@ namespace DAV.API.Extensions
 			builder.RegisterType<GlobalOperationLogRepository>().As<IGlobalOperationLogRepository>();
 
 		
+            builder.RegisterType<ClassRepository>().As<IClassRepository>();
+            builder.RegisterType<SectionRepository>().As<ISectionRepository>();
+            builder.RegisterType<StudentSectionRepository>().As<IStudentSectionRepository>();
             builder.RegisterType<AcademicYearRepository>().As<IAcademicYearRepository>();
             builder.RegisterType<SemesterRepository>().As<ISemesterRepository>();
             builder.RegisterType<StudentCourseRegistrationRepository>().As<IStudentCourseRegistrationRepository>();
@@ -77,6 +81,7 @@ namespace DAV.API.Extensions
             builder.RegisterType<RoleRepository>().As<IRoleRepository>();
             builder.RegisterType<UserRoleRepository>().As<IUserRoleRepository>();
             builder.RegisterType<EducationLevelRepository>().As<IEducationLevelRepository>();
+
             builder.RegisterType<StudentBioService>().As<IStudentBioService>();
             builder.RegisterType<StudentBioDocumentService>().As<IStudentBioDocumentService>();
             builder.RegisterType<StudentRegistrationService>().As<IStudentRegistrationService>();
@@ -95,6 +100,9 @@ namespace DAV.API.Extensions
 			
           
            
+            builder.RegisterType<ClassService>().As<IClassService>();
+            builder.RegisterType<SectionService>().As<ISectionService>();
+            builder.RegisterType<StudentSectionService>().As<IStudentSectionService>();
             builder.RegisterType<RegistrationService>().As<IRegistrationService>();
             builder.RegisterType<AcademicYearKSHSMSService>().As<IAcademicYearKSHSMSService>();
             builder.RegisterType<CurriculumCourseService>().As<ICurriculumCourseService>();

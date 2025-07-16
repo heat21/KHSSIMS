@@ -28,6 +28,11 @@ namespace DAV.Domain.Models
         public StudentBio StudentBio { get; set; }
         public CurriculumCourse CurriculumCourse { get; set; }
         public Semester Semester { get; set; }
+        public int StudentSectionId { get; set; }
+        public StudentSection StudentSection { get; set; }
+
+        // New property to track section context
+      
     }
 
     // RegistrationViewModel.cs

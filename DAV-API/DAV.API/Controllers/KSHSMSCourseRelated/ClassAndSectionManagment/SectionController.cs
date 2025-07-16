@@ -21,20 +21,25 @@ namespace DAV.WebAPI.Controllers
             _service = service;
             _mapper = mapper;
         }
-
         [HttpGet]
-        public async Task<ActionResult<List<SectionDto>>> GetAll()
+        public async Task<ActionResult<ApiDetailResponse<List<SectionDto>>>> GetAll()
         {
             try
             {
                 var sections = await _service.GetAllAsync();
-                return Ok(sections);
+                return Ok(new ApiDetailResponse<List<SectionDto>>
+                {
+                    Data = sections,
+                    Success = true,
+                    Message = "Sections retrieved successfully"
+                });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new ApiResponse
+                return StatusCode(500, new ApiDetailResponse<List<SectionDto>>
                 {
-                    Succeeded = false,
+                    Data = null,
+                    Success = false,
                     Message = ex.Message
                 });
             }
@@ -143,7 +148,24 @@ namespace DAV.WebAPI.Controllers
                 });
             }
         }
-
+        [HttpGet("minimal")]
+        public async Task<ActionResult<List<SectionMinimalDto>>> GetMinimal()
+        {
+            try
+            {
+                // Use the repository instead of direct context access
+                var sections = await _service.GetAllMinimalAsync();
+                return Ok(sections);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
         [HttpDelete("{id}")]
         public async Task<ActionResult<ApiResponse>> Delete(int id)
         {

@@ -21,9 +21,9 @@ namespace DAV.Domain.Repositories
         public async Task<List<Section>> GetAllAsync()
         {
             return await _context.Sections
-                .Include(r => r.Id)
-                .Include(r => r.Code)
-                .Include(r => r.Class)
+                .Include(s => s.Class)      // Include Class navigation property
+                .Include(s => s.Semester)   // Include Semester navigation property
+                //.Include(s => s.StudentSections) // Include StudentSections
                 .AsNoTracking()
                 .ToListAsync();
         }
@@ -41,6 +41,24 @@ namespace DAV.Domain.Repositories
         {
             await _context.Sections.AddAsync(registration);
             await _context.SaveChangesAsync();
+        }
+        public async Task<List<Section>> GetAllMinimalAsync()
+        {
+            return await _context.Sections
+                .Select(s => new Section
+                {
+                    CreatedBy = "Admin",
+                    Id = s.Id,
+                    Name = s.Name,
+                    Code = s.Code,
+                    ClassId = s.ClassId,
+                    Class = s.Class != null ? new Class {CreatedBy ="Admin", Id = s.Class.Id, Name = s.Class.Name } : null,
+                    SemesterId = s.SemesterId,
+                    Semester = s.Semester != null ? new Semester {CreatedBy = "Admin", Id = s.Semester.Id, Name = s.Semester.Name } : null,
+                    Capacity = s.Capacity
+                })
+                .AsNoTracking()
+                .ToListAsync();
         }
         public async Task<List<Section>> GetByClassIdAsync(int classId)
             => await _context.Sections

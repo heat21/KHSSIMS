@@ -15,7 +15,8 @@ namespace DAV.Domain.Repositories
         Task<List<Section>> GetAllAsync();
         Task AddAsync(Section registration);
         Task<bool> DeleteAsync(int id);
-        
+        Task<List<Section>> GetAllMinimalAsync();
+
     }
 
 }

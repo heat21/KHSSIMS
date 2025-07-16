@@ -20,7 +20,11 @@ namespace DAV.Application.Services
                 _classRepo = classRepo;
                 _mapper = mapper;
             }
-
+            public async Task<List<SectionMinimalDto>> GetAllMinimalAsync()
+            {
+                var sections = await _repo.GetAllMinimalAsync();
+                return _mapper.Map<List<SectionMinimalDto>>(sections);
+            }
             public async Task<List<SectionDto>> GetAllAsync()
             {
                 var sections = await _repo.GetAllAsync();

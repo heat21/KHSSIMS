@@ -3,6 +3,7 @@ using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using System;
 using System.Collections.Generic;
+using GradeLevel = DAV.Domain.Models.Settings.GradeLevel;
 
 namespace DAV.Domain.Models.SIMS.StudentBioInfo
 {

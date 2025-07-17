@@ -112,7 +112,7 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
 
             // Filter by the course (assuming CourseId is actually CurriculumCourseId)
             var filteredRegistrations = registrations
-                .Where(r => r.CurriculumCourseId == assessment.CurriculumCourseId && r.StudentBio != null)
+                .Where(r => r.CurriculumCourseId == assessment.TeacherCourseAssignId && r.StudentBio != null)
                 .ToList();
 
             // Map to StudentScoreDto

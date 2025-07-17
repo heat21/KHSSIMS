@@ -1,0 +1,161 @@
+﻿@page "/sims/assessment/teacherassign"
+@using DAV.Client.Models.SIMS.Assessment
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Models.Common
+@inject IConfiguration Configuration
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IJSRuntime JsRuntime
+@inject ToastService ToastService
+
+<PageTitle>Teacher Course Assignments</PageTitle>
+
+<div class="d-flex justify-content-between mb-3">
+    <h5>Teacher Course Assignment List</h5>
+    <a href="/sims/assessment/teacherassign/add" class="btn btn-primary">
+        <i class="fa fa-add"></i> Assign Teacher
+    </a>
+</div>
+
+<div class="search-box d-flex align-items-center" style="width: 800px;">
+    <select class="form-select me-2" style="width: 200px;" @bind="selectedSearchAttribute">
+        <option value="TeacherName">Teacher Name</option>
+        <option value="CourseName">Course Name</option>
+    </select>
+    <div class="d-flex align-items-center flex-grow-1">
+        <i class="fa fa-search me-2"></i>
+        <input type="search" class="form-control"
+               style="width: 300px;"
+               autofocus
+               @bind="searchTerm"
+               @bind:event="oninput"
+               placeholder="Search..." />
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (loadFailed)
+{
+    <div class="alert alert-danger">
+        <strong>Connection Error!</strong> Could not connect to API server.
+        <button @onclick="ReloadData" class="btn btn-sm btn-warning">Retry</button>
+    </div>
+}
+else if (assignments?.Any() != true)
+{
+    <p><em>No assignments found</em></p>
+}
+else
+{
+    <div class="card mt-3">
+        <QuickGrid Items="FilteredItems" TGridItem="TeacherCourseAssign" Pagination="@pagination" Class="table table-bordered table-striped table-hover">
+            <PropertyColumn Property="@(a => a.TeacherId)" Title="Teacher Name" />
+            <PropertyColumn Property="@(a => a.CurriculumCourseId)" Title="Course" />
+            <PropertyColumn Property="@(a => a.GradeLevelName)" Title="Grade Level" />
+            <PropertyColumn Property="@(a => a.SectionName)" Title="Section" />
+            <PropertyColumn Property="@(a => a.SemesterName)" Title="Semester" />
+            <TemplateColumn Title="Actions">
+                <div class="btn-group">
+                    <button @onclick="@(() => Edit(context))" class="btn btn-sm btn-outline-primary">
+                        <i class="fa fa-edit"></i>
+                    </button>
+                    <button @onclick="@(() => Delete(context))" class="btn btn-sm btn-outline-danger ms-1">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+            </TemplateColumn>
+        </QuickGrid>
+        <Paginator State="@pagination" />
+    </div>
+}
+
+@code {
+    private List<TeacherCourseAssign>? assignments;
+    private PaginationState pagination = new() { ItemsPerPage = 20 };
+    private string searchTerm = string.Empty;
+    private string selectedSearchAttribute = "TeacherName";
+    private bool isLoading = true;
+    private bool loadFailed;
+
+    private IQueryable<TeacherCourseAssign>? FilteredItems =>
+        assignments?.AsQueryable().Where(a =>
+            (selectedSearchAttribute == "TeacherName" && a.TeacherName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
+            (selectedSearchAttribute == "CourseName" && a.CourseName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+        );
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        loadFailed = false;
+        StateHasChanged();
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
+            assignments = await Http.GetFromJsonAsync<List<TeacherCourseAssign>>(baseUrl + "teacherassign/list");
+        }
+        catch (Exception ex)
+        {
+            loadFailed = true;
+            Console.WriteLine($"API Error: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ReloadData() => await LoadData();
+
+    private void Edit(TeacherCourseAssign item) =>
+        NavManager.NavigateTo($"/sims/assessment/teacherassign/edit/{item.TeacherCourseAssignId}");
+
+    private async Task Delete(TeacherCourseAssign item)
+    {
+        bool confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"Are you sure you want to delete this assignment?");
+        if (!confirmed) return;
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
+            var response = await Http.DeleteAsync($"{baseUrl}teacherassign/{item.TeacherCourseAssignId}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Success,
+                        Title = "Success",
+                        Message = "Assignment deleted successfully"
+                    });
+                await LoadData();
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Delete Failed",
+                        Message = $"Server returned: {response.StatusCode}"
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Could not delete assignment: {ex.Message}"
+                });
+        }
+    }
+}

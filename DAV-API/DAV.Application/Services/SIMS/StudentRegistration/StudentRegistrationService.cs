@@ -66,7 +66,7 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
                     ZoneId = dto.ZoneId,
                     WeredaId = dto.WeredaId,
                     KebeleName = dto.KebeleName,
-                    GradeLevel = dto.GradeLevel,
+                    GradeLevel = (GradeLevel)dto.GradeLevel,
                     CreatedDate = DateTime.UtcNow,
                     CreatedBy = dto.CreatedBy,
                     

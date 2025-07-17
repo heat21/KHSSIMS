@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using GradeLevel = DAV.Domain.Models.Settings.GradeLevel;
 
 namespace DAV.Domain.Models.SIMS.Assessment
 {
@@ -12,8 +13,9 @@ namespace DAV.Domain.Models.SIMS.Assessment
         public int AssessmentId { get; set; }
 
         // Course information
-        public int CurriculumCourseId { get; set; }
-        public CurriculumCourse Course { get; set; }
+       public int TeacherCourseAssignId { get; set; }
+        //public CurriculumCourse Course { get; set; }
+        public TeacherCourseAssign TeacherCourse { get; set; }
 
         // Grade level information
         public GradeLevel GradeLevel { get; set; }

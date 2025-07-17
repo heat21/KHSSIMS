@@ -151,9 +151,9 @@ namespace DAV.Infrastructure.Persistence
                         builder.HasKey(a => a.AssessmentId);
 
                         // Foreign key: Course
-                        builder.HasOne(a => a.Course)
+                        builder.HasOne(a => a.TeacherCourse)
                                .WithMany()
-                               .HasForeignKey(a => a.CurriculumCourseId)
+                               .HasForeignKey(a => a.TeacherCourseAssignId)
                                .OnDelete(DeleteBehavior.Restrict); // Or Cascade, depending on your needs
 
                         // Foreign key: AssessmentType

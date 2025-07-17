@@ -1,0 +1,156 @@
+﻿@page "/sims/assessment/teacherassign/edit/{Id:int}"
+@inject HttpClient Http
+@inject NavigationManager NavManager
+@inject IConfiguration Configuration
+@inject ILogger<Edit> Logger
+
+@using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.Settings
+@using Models.Common
+@using System.Net.Http.Json
+
+<EditForm Model="@assignment" OnValidSubmit="Submit">
+    <AntiforgeryToken />
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <h5>Edit Teacher Assignment</h5>
+    <hr />
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Teacher</label>
+            <InputSelect @bind-Value="assignment.TeacherId" class="form-select">
+                <option value="">-- Select Teacher --</option>
+                @foreach (var t in teachers)
+                {
+                    <option value="@t.TeacherId">@($"{t.FirstName} {t.MiddleName} {t.LastName}")</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Course</label>
+            <InputSelect @bind-Value="assignment.CurriculumCourseId" class="form-select">
+                <option value="">-- Select Course --</option>
+                @foreach (var c in curriculumCourses)
+                {
+                    <option value="@c.Id">@c.SubjectName</option>
+                }
+            </InputSelect>
+        </div>
+    </div>
+
+    <br />
+    <div class="form-group">
+        <a href="/sims/assessment/teacherassign" class="btn btn-secondary">
+            <i class="fa fa-times"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Update
+        </button>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private TeacherCourseAssign assignment = new();
+    private List<Teacher> teachers = new();
+    private List<CurriculumCourse> curriculumCourses = new();
+
+    [Inject] protected ToastService ToastService { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTeachersAsync();
+        await LoadCurriculumCoursesAsync();
+        await LoadAssignmentAsync(Id);
+    }
+
+    private async Task LoadAssignmentAsync(int id)
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var result = await Http.GetFromJsonAsync<TeacherCourseAssign>($"{baseUrl}teacherassign/{id}");
+            if (result != null)
+                assignment = result;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading assignment");
+        }
+    }
+
+    private async Task LoadTeachersAsync()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            teachers = await Http.GetFromJsonAsync<List<Teacher>>($"{baseUrl}teacher") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading teachers");
+        }
+    }
+
+    private async Task LoadCurriculumCoursesAsync()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourse>>($"{baseUrl}curriculumcourse") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading courses");
+        }
+    }
+
+    private async Task Submit()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.PutAsJsonAsync($"{baseUrl}teacherassign/{Id}", assignment);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Error",
+                        Message = "Failed to update assignment."
+                    });
+                return;
+            }
+
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Success,
+                    Title = "Success",
+                    Message = "Teacher assignment updated successfully."
+                });
+
+            NavManager.NavigateTo("/sims/assessment/teacherassign");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error updating assignment");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Error",
+                    Message = "An error occurred while updating the assignment."
+                });
+        }
+    }
+
+    public class CurriculumCourse
+    {
+        public int Id { get; set; }
+        public string SubjectName { get; set; } = string.Empty;
+    }
+}

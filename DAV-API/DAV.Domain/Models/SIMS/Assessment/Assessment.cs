@@ -36,7 +36,7 @@ namespace DAV.Domain.Models.SIMS.Assessment
 
         // Fields specific to inactive assessments
         public bool IsFixedAssessment { get; set; } // Flag for fixed assessments
-        public string FixedAssessmentDescription { get; set; } // Description for fixed assessments
+        public string ?FixedAssessmentDescription { get; set; } // Description for fixed assessments
 
         // Scores collection
         public ICollection<StudentAssessmentScore> Scores { get; set; } = new List<StudentAssessmentScore>();

@@ -87,10 +87,10 @@
                                         <option value="">Select Section</option>
                                         @if (availableSections != null)
                                         {
-                                            @foreach (var section in availableSections)
+                                            foreach (var sec in availableSections)
                                             {
-                                                <option value="@section.Id">
-                                                    @section.Name - @section.ClassName (Capacity: @section.CurrentStudents/@section.Capacity)
+                                                <option value="@sec.Id">
+                                                    @sec.Name - @sec.ClassName (Capacity: @sec.CurrentStudents/@sec.Capacity)
                                                 </option>
                                             }
                                         }

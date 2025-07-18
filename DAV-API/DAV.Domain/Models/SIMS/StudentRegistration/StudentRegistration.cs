@@ -30,7 +30,7 @@ namespace DAV.Domain.Models.SIMS.StudentRegistration
         public DateTime RegistrationDate { get; set; }
         public RegistrationStatus RegistrationStatus { get; set; }
         public StuRegistrationType RegistrationType { get; set; }
-        public GradeLevel GradeLevel { get; set; }
+        public Common.GradeLevel GradeLevel { get; set; }
         public int CountryId { get; set; }
         public int RegionId { get; set; }
         public int ZoneId { get; set; }

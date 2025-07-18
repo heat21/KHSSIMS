@@ -52,8 +52,10 @@ namespace DAV.Application.Services
             if (section == null)
                 throw new KeyNotFoundException("Section not found");
 
-            if (student.GradeLevel != section.Class.GradeLevel)
-                throw new InvalidOperationException("Grade level mismatch");
+            //if (student.GradeLevel != section.Class.GradeLevel)
+            //{
+            //    throw new InvalidOperationException("Grade level mismatch");
+            //}
 
             var entity = _mapper.Map<StudentSection>(dto);
             entity.EnrollmentDate = DateTime.UtcNow;

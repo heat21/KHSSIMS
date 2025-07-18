@@ -13,8 +13,8 @@ using DAV.Domain.Models.SIMS.StudentBioInfo;
 using DAV.Domain.Models.SIMS.StudentRegistration;
 using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration;
 using DAV.Domain.Models.SIMS.Assessment;
-using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration.TeacherConfiguration;
-using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration.TeacherConfiguration.TeacherCourseAssignConfiguration;
+using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration;
+using static DAV.Infrastructure.Persistence.StudentBioDocumentConfiguration;
 
 
 namespace DAV.Infrastructure.Persistence

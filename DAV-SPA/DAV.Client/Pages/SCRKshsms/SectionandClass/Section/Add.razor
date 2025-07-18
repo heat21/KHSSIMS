@@ -1,4 +1,4 @@
-﻿ @page "/sections/create"
+﻿@page "/sections/create"
 @using System.Text.Json
 @using System.Text.Json.Serialization
 @inject HttpClient Http
@@ -6,8 +6,9 @@
 @inject ToastService ToastService
 @inject IConfiguration Configuration
 @using BlazorBootstrap
+@using System.ComponentModel.DataAnnotations
 
-<EditForm Model="@newSection" OnValidSubmit="@HandleValidSubmit">
+<EditForm Model="@sectionModel" OnValidSubmit="@HandleValidSubmit">
     <DataAnnotationsValidator />
     <ValidationSummary />
 
@@ -25,8 +26,8 @@
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="name">Section Name *</label>
-                            <InputText id="name" @bind-Value="newSection.Name" class="form-control" />
-                            <ValidationMessage For="@(() => newSection.Name)" />
+                            <InputText id="name" @bind-Value="sectionModel.Name" class="form-control" maxlength="10" />
+                            <ValidationMessage For="@(() => sectionModel.Name)" />
                         </div>
                     </div>
                 </div>
@@ -34,8 +35,8 @@
                 <div class="row mt-3">
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="classId">Class *</label>
-                            <InputSelect id="classId" @bind-Value="newSection.ClassId" class="form-control">
+                            <label for="class">Class *</label>
+                            <InputSelect id="class" @bind-Value="sectionModel.ClassId" class="form-control">
                                 <option value="">Select Class</option>
                                 @if (classes != null)
                                 {
@@ -45,13 +46,13 @@
                                     }
                                 }
                             </InputSelect>
-                            <ValidationMessage For="@(() => newSection.ClassId)" />
+                            <ValidationMessage For="@(() => sectionModel.ClassId)" />
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="semesterId">Semester *</label>
-                            <InputSelect id="semesterId" @bind-Value="newSection.SemesterId" class="form-control">
+                            <label for="semester">Semester *</label>
+                            <InputSelect id="semester" @bind-Value="sectionModel.SemesterId" class="form-control">
                                 <option value="">Select Semester</option>
                                 @if (semesters != null)
                                 {
@@ -61,7 +62,7 @@
                                     }
                                 }
                             </InputSelect>
-                            <ValidationMessage For="@(() => newSection.SemesterId)" />
+                            <ValidationMessage For="@(() => sectionModel.SemesterId)" />
                         </div>
                     </div>
                 </div>
@@ -70,7 +71,7 @@
                     <div class="col-md-6">
                         <div class="form-group">
                             <label for="capacity">Capacity</label>
-                            <InputNumber id="capacity" @bind-Value="newSection.Capacity" class="form-control" />
+                            <InputNumber id="capacity" @bind-Value="sectionModel.Capacity" class="form-control" />
                         </div>
                     </div>
                 </div>
@@ -97,7 +98,56 @@
 </EditForm>
 
 @code {
-    private SectionDto newSection = new() { Capacity = 30 };
+    // In your @code section
+    // // public class CreateSectionDto
+    // // {
+    // //     public int Id { get; set; }
+
+    // //     [Required]
+    // //     [StringLength(10)]
+    // //     public string Name { get; set; } = string.Empty;
+
+    // //     [Required]
+    // //     public int ClassId { get; set; }
+
+    // //     [Required]
+    // //     public int SemesterId { get; set; }
+
+    // //     public int Capacity { get; set; } = 30;
+
+    // //     // Navigation properties (for display only, not for submission)
+    // //     public ClassDto? Class { get; set; }
+    // //     public SemesterDto? Semester { get; set; }
+    // // }
+
+    public class CreateSectionDto
+    {
+        public int Id { get; set; }
+        [Required]
+        [StringLength(10)]
+        public string Name { get; set; } = string.Empty;
+
+        [Required]
+        public int ClassId { get; set; }
+
+        [Required]
+        public int SemesterId { get; set; }
+
+        public int Capacity { get; set; } = 30;
+    }
+    public class ClassDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SemesterDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    private CreateSectionDto sectionModel = new() { Capacity = 30 };
     private List<ClassDto> classes = new();
     private List<SemesterDto> semesters = new();
     private bool isLoading = true;
@@ -110,25 +160,7 @@
         await Task.WhenAll(LoadClasses(), LoadSemesters());
         isLoading = false;
     }
-    public class SectionDto
-    {
-        public int Id { get; set; }
 
-        public string Name { get; set; } // e.g., "A", "B", "C"
-
-        public string Code { get; set; } // 🔹 This is missing
-
-        public ClassDto Class { get; set; }
-
-        public int ClassId { get; set; }
-
-        public SemesterDto Semester { get; set; } // 🔹 This is missing
-
-        public int SemesterId { get; set; }
-
-        public int Capacity { get; set; } = 30;
-
-    }
     private async Task LoadClasses()
     {
         try
@@ -145,6 +177,7 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading classes: {ex.Message}");
+            ShowToast($"Error loading classes: {ex.Message}", "danger");
         }
     }
 
@@ -152,7 +185,7 @@
     {
         try
         {
-            var response = await Http.GetAsync($"{baseUrl}semesters");
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations/semesters");
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
@@ -164,6 +197,7 @@
         catch (Exception ex)
         {
             Console.WriteLine($"Error loading semesters: {ex.Message}");
+            ShowToast($"Error loading semesters: {ex.Message}", "danger");
         }
     }
 
@@ -174,15 +208,28 @@
 
         try
         {
-            var response = await Http.PostAsJsonAsync($"{baseUrl}sections", newSection);
+            // Validate selections
+            if (sectionModel.ClassId == 0 || sectionModel.SemesterId == 0)
+            {
+                ShowToast("Please select both Class and Semester", "danger");
+                return;
+            }
+
+            // Create payload without navigation properties
+            var payload = new
+            {
+                Name = sectionModel.Name,
+                ClassId = sectionModel.ClassId,
+                SemesterId = sectionModel.SemesterId,
+                Capacity = sectionModel.Capacity
+            };
+
+            var response = await Http.PostAsJsonAsync($"{baseUrl}sections", payload);
 
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var createdSection = JsonSerializer.Deserialize<SectionDto>(
-                    content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
+                var createdSection = JsonSerializer.Deserialize<CreateSectionDto>(content);
                 ShowToast("Section created successfully", "success");
                 Navigation.NavigateTo($"/sections/details/{createdSection.Id}");
             }
@@ -202,7 +249,6 @@
             StateHasChanged();
         }
     }
-
     private void NavigateBack()
     {
         Navigation.NavigateTo("/sections");
@@ -215,18 +261,6 @@
                 Message = message,
             //Type = type
             });
-    }
-
-    public class ClassDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-    }
-
-    public class SemesterDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
     }
 }
 
@@ -256,4 +290,4 @@
         gap: 1rem;
         margin-top: 2rem;
     }
-</style> 
+</style>

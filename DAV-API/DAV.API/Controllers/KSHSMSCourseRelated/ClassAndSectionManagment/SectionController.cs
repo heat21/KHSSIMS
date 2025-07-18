@@ -103,7 +103,7 @@ namespace DAV.WebAPI.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<SectionDto>> Create([FromBody] SectionDto dto)
+        public async Task<ActionResult<CreateSectionDto>> Create([FromBody] CreateSectionDto dto)
         {
             try
             {

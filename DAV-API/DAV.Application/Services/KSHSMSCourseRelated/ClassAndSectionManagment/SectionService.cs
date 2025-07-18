@@ -49,7 +49,7 @@ namespace DAV.Application.Services
                 return _mapper.Map<List<SectionDto>>(sections);
             }
 
-            public async Task<SectionDto> CreateAsync(SectionDto dto)
+            public async Task<CreateSectionDto> CreateAsync(CreateSectionDto dto)
             {
                 var @class = await _classRepo.GetByIdAsync(dto.ClassId);
                 if (@class == null)
@@ -58,7 +58,7 @@ namespace DAV.Application.Services
                 var entity = _mapper.Map<Section>(dto);
                 entity.Code = $"{@class.Name.Substring(0, 3)}-{dto.Name}";
                 await _repo.AddAsync(entity);
-                return _mapper.Map<SectionDto>(entity);
+                return _mapper.Map<CreateSectionDto>(entity);
             }
 
             public async Task<SectionDto> UpdateAsync(int id, SectionDto dto)

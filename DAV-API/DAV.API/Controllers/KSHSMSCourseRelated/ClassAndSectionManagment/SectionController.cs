@@ -123,7 +123,27 @@ namespace DAV.WebAPI.Controllers
                 });
             }
         }
-
+        [HttpGet("api/sections/available")]
+        //public async Task<ActionResult<List<SectionDto>>> GetAvailableSections([FromQuery] int gradeLevel)
+        //{
+        //    try
+        //    {
+        //        var sections = await _service.GetAvailableByGradeLevelAsync(gradeLevel);
+        //        return Ok(sections.Select(s => new SectionDto
+        //        {
+        //            Id = s.Id,
+        //            Name = s.Name,
+        //            Class = s.Class.Name,
+        //            ClassId = s.ClassId,
+        //            Capacity = s.Capacity,
+        //            //CurrentStudents = s.StudentSections.Count
+        //        }).ToList());
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(500, new { error = ex.Message });
+        //    }
+        //}
         [HttpPut("{id}")]
         public async Task<ActionResult<SectionDto>> Update(int id, [FromBody] SectionDto dto)
         {

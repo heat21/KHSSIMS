@@ -15,5 +15,25 @@ namespace DAV.Domain.Repositories
         Task AddAsync(StudentSection registration);
         Task<StudentSection> GetByIdAsync(int id);
         Task<bool> UpdateAsync(StudentSection entity);
+        Task<List<StudentSection>> GetFilteredAsync(
+     string status = null,
+     int? studentBioId = null,
+     DateTime? dateFrom = null,
+     DateTime? dateTo = null,
+     string sortColumn = "Id",
+     string sortDirection = "asc",
+     int page = 1,
+     int pageSize = 10);
+
+        Task<int> GetFilteredCountAsync(
+            string status = null,
+            int? studentBioId = null,
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null);
+        Task<List<StudentSection>> GetByIdsAsync(List<int> ids);
+        Task UpdateRangeAsync(List<StudentSection> entities);
+        //Task<StudentSection> GetByIdAsync(int id);
+       // Task UpdateAsync(StudentSection entity);
+        Task DeleteAsync(int id);
     }
 }

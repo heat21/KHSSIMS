@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using DAV.Application.Common;
 using DAV.Application.Common.ApiResponse;
 using DAV.Application.Dtos;
 using DAV.Application.Dtos.KSHSMSCourseRelated;
@@ -63,7 +64,129 @@ namespace DAV.Application.Services
             await _repo.AddAsync(entity);
             return _mapper.Map<StudentSectionDto>(entity);
         }
+        public async Task<PagedResponse<StudentSectionDto>> GetAllAsync(
+            string status = null,
+            int? studentBioId = null,
+            DateTime? dateFrom = null,
+            DateTime? dateTo = null,
+            string sortColumn = "Id",
+            string sortDirection = "asc",
+            int page = 1,
+            int pageSize = 10)
+        {
+            try
+            {
+                var items = await _repo.GetFilteredAsync(
+                    status, studentBioId, dateFrom, dateTo,
+                    sortColumn, sortDirection, page, pageSize);
 
+                var totalCount = await _repo.GetFilteredCountAsync(
+                    status, studentBioId, dateFrom, dateTo);
+
+                var dtos = _mapper.Map<List<StudentSectionDto>>(items);
+
+                return new PagedResponse<StudentSectionDto>
+                {
+                    Items = dtos,
+                    TotalCount = totalCount,
+                    PageNumber = page,
+                    PageSize = pageSize
+                };
+            }
+            catch (Exception ex)
+            {
+                return new PagedResponse<StudentSectionDto>
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<ApiResponse> BulkGraduateAsync(List<int> ids)
+        {
+            try
+            {
+                var entities = await _repo.GetByIdsAsync(ids);
+                foreach (var entity in entities)
+                {
+                    entity.Status = "Graduated";
+                }
+
+                await _repo.UpdateRangeAsync(entities);
+                return new ApiResponse
+                {
+                    Succeeded = true,
+                    Message = $"Successfully graduated {entities.Count} students"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<ApiResponse> BulkTransferAsync(List<int> studentSectionIds, int newSectionId)
+        {
+            try
+            {
+                var section = await _repo.GetByIdAsync(newSectionId);
+                if (section == null)
+                {
+                    return new ApiResponse
+                    {
+                        Succeeded = false,
+                        Message = "Section not found"
+                    };
+                }
+
+                var entities = await _repo.GetByIdsAsync(studentSectionIds);
+                foreach (var entity in entities)
+                {
+                    entity.SectionId = newSectionId;
+                }
+
+                await _repo.UpdateRangeAsync(entities);
+                return new ApiResponse
+                {
+                    Succeeded = true,
+                   // Message = $"Successfully transferred {entities.Count} students"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                };
+            }
+        }
+
+        public async Task<ApiResponse> DeleteAsync(int id)
+        {
+            try
+            {
+                await _repo.DeleteAsync(id);
+                return new ApiResponse
+                {
+                    Succeeded = true,
+                    Message = "Student section deleted successfully"
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                };
+            }
+        }
         public async Task<StudentSectionDto> TransferStudentAsync(int id, StudentSectionDto dto)
         {
             var entity = await _repo.GetByIdAsync(id);

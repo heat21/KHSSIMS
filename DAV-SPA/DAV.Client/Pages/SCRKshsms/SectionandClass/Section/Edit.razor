@@ -1,0 +1,319 @@
+﻿@page "/sections/edit/{id:int}"
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@using BlazorBootstrap
+@using static DAV.Client.Pages.SCRKshsms.SectionandClass.Section.List
+
+<EditForm Model="@sectionToEdit" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="edit-container">
+        <div class="header-section text-center mb-5">
+            <h3 class="display-5 fw-bold text-gradient">Edit Section</h3>
+            <button class="btn btn-back" @onclick="NavigateBack">
+                <i class="bi bi-arrow-left"></i> Back to Details
+            </button>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="loading-overlay">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        }
+        else if (sectionToEdit == null)
+        {
+            <div class="no-results">
+                <i class="bi bi-exclamation-circle"></i>
+                <p>Section not found</p>
+                <button class="btn btn-primary" @onclick="NavigateToList">Back to List</button>
+            </div>
+        }
+        else
+        {
+            <div class="edit-card card shadow-lg border-0">
+                <div class="card-body p-4 p-md-5">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="name">Section Name *</label>
+                                <InputText id="name" @bind-Value="sectionToEdit.Name" class="form-control" />
+                                <ValidationMessage For="@(() => sectionToEdit.Name)" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="code">Section Code</label>
+                                <InputText id="code" @bind-Value="sectionToEdit.Name" class="form-control" readonly />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="classId">Class *</label>
+                                <InputSelect id="classId" @bind-Value="sectionToEdit.ClassId" class="form-control">
+                                    <option value="">Select Class</option>
+                                    @if (classes != null)
+                                    {
+                                        @foreach (var cls in classes)
+                                        {
+                                            <option value="@cls.Id">@cls.Name</option>
+                                        }
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => sectionToEdit.ClassId)" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="semesterId">Semester *</label>
+                                <InputSelect id="semesterId" @bind-Value="sectionToEdit.SemesterId" class="form-control">
+                                    <option value="">Select Semester</option>
+                                    @if (semesters != null)
+                                    {
+                                        @foreach (var semester in semesters)
+                                        {
+                                            <option value="@semester.Id">@semester.Name</option>
+                                        }
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => sectionToEdit.SemesterId)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="capacity">Capacity</label>
+                                <InputNumber id="capacity" @bind-Value="sectionToEdit.Capacity" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="action-buttons mt-4">
+                        <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                            @if (isSubmitting)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span> Saving...</span>
+                            }
+                            else
+                            {
+                                <span>Save Changes</span>
+                            }
+                        </button>
+                        <button type="button" class="btn btn-secondary" @onclick="NavigateBack" disabled="@isSubmitting">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private SectionDto sectionToEdit = new();
+    private List<ClassDto> classes = new();
+    private List<SemesterDto> semesters = new();
+    private bool isLoading = true;
+    private bool isSubmitting = false;
+    private string baseUrl = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await Task.WhenAll(LoadSectionToEdit(), LoadClasses(), LoadSemesters());
+    }
+
+    private async Task LoadSectionToEdit()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+
+            var response = await Http.GetAsync($"{baseUrl}sections/{Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                sectionToEdit = JsonSerializer.Deserialize<SectionDto>(
+                    content,
+                    new JsonSerializerOptions
+                        {
+                            PropertyNameCaseInsensitive = true,
+                            NumberHandling = JsonNumberHandling.AllowReadingFromString
+                        });
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Error loading section: {errorContent}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadClasses()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}classes");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                classes = JsonSerializer.Deserialize<List<ClassDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading classes: {ex.Message}");
+        }
+    }
+
+    private async Task LoadSemesters()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}semesters");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                semesters = JsonSerializer.Deserialize<List<SemesterDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading semesters: {ex.Message}");
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{baseUrl}sections/{Id}", sectionToEdit);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                ShowToast("Section updated successfully", "success");
+                Navigation.NavigateTo($"/sections/details/{Id}");
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Update failed: {errorContent}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo($"/sections/details/{Id}");
+    }
+
+    private void NavigateToList()
+    {
+        Navigation.NavigateTo("/sections");
+    }
+
+    private void ShowToast(string message, string type)
+    {
+        ToastService.Notify(new ToastMessage
+            {
+                Message = message,
+            //Type = type
+            });
+    }
+
+    public class ClassDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SemesterDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+    }
+}
+
+<style>
+    .edit-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .btn-back {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+    }
+
+    .edit-card {
+        border-radius: 1rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .loading-overlay {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 300px;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        color: #6c757d;
+    }
+</style>

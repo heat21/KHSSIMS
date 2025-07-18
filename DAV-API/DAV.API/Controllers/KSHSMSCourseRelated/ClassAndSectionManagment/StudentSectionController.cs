@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using DAV.Application.Common;
 using DAV.Application.Common.ApiResponse;
 using DAV.Application.Dtos;
 using DAV.Application.Dtos.KSHSMSCourseRelated;
@@ -156,25 +157,72 @@ namespace DAV.WebAPI.Controllers
                 });
             }
         }
+        [HttpGet]
+        public async Task<ActionResult<PagedResponse<StudentSectionDto>>> GetAll(
+           [FromQuery] string status,
+           [FromQuery] int? studentBioId,
+           [FromQuery] DateTime? dateFrom,
+           [FromQuery] DateTime? dateTo,
+           [FromQuery] int page = 1,
+           [FromQuery] int pageSize = 10,
+           [FromQuery] string sortColumn = "Id",
+           [FromQuery] string sortDirection = "asc")
+        {
+            var result = await _service.GetAllAsync(
+                status, studentBioId, dateFrom, dateTo,
+                sortColumn, sortDirection, page, pageSize);
+
+            if (!result.Succeeded)
+                return StatusCode(500, result);
+
+            return Ok(result);
+        }
+
+        [HttpPost("bulk/graduate")]
+        public async Task<ActionResult<ApiResponse>> BulkGraduate([FromBody] List<int> ids)
+        {
+            var result = await _service.BulkGraduateAsync(ids);
+            return result.Succeeded ? Ok(result) : BadRequest(result);
+        }
+
+        [HttpPost("bulk/transfer")]
+        public async Task<ActionResult<ApiResponse>> BulkTransfer([FromBody] BulkTransferRequest request)
+        {
+            var result = await _service.BulkTransferAsync(request.StudentSectionIds, request.NewSectionId);
+            return result.Succeeded ? Ok(result) : BadRequest(result);
+        }
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<ApiResponse>> Delete(int id)
         {
-            try
-            {
-                // If you implement Delete in service:
-                // var result = await _service.DeleteAsync(id);
-                // return result.Succeeded ? Ok(result) : BadRequest(result);
-                return Ok(new ApiResponse { Succeeded = true, Message = "Not implemented" });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new ApiResponse
-                {
-                    Succeeded = false,
-                    Message = ex.Message
-                });
-            }
+            var result = await _service.DeleteAsync(id);
+            return result.Succeeded ? Ok(result) : BadRequest(result);
         }
     }
-}
+
+    public class BulkTransferRequest
+    {
+        public List<int> StudentSectionIds { get; set; }
+        public int NewSectionId { get; set; }
+    }
+        //[HttpDelete("{id}")]
+        //public async Task<ActionResult<ApiResponse>> Delete(int id)
+        //{
+        //    try
+        //    {
+        //        // If you implement Delete in service:
+        //        // var result = await _service.DeleteAsync(id);
+        //        // return result.Succeeded ? Ok(result) : BadRequest(result);
+        //        //return Ok(new ApiResponse { Succeeded = true, Message = "Not implemented" });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(500, new ApiResponse
+        //        {
+        //            Succeeded = false,
+        //            Message = ex.Message
+        //        });
+        //    }
+        //}
+    }
+

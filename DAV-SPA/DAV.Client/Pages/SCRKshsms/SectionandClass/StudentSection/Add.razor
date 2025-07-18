@@ -1,0 +1,408 @@
+﻿@page "/student-sections/create"
+@using System.Text.Json
+@using System.ComponentModel.DataAnnotations
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+@inject IJSRuntime JSRuntime
+
+<h3>Register Student to Section</h3>
+
+<div class="registration-container">
+    <div class="card">
+        <div class="card-body">
+            <!-- Student Search Section -->
+            <div class="search-section mb-4 p-3 border rounded">
+                <h5 class="mb-3">Find Student</h5>
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <input type="number" @bind="studentIdSearch"
+                                   @bind:event="oninput"
+                                   class="form-control"
+                                   placeholder="Enter Student ID" />
+                            <button class="btn btn-primary"
+                                    @onclick="async () => await SearchStudent()"
+                                    disabled="@(isSearching || string.IsNullOrWhiteSpace(studentIdSearch))">
+                                @if (isSearching)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                    <span> Searching...</span>
+                                }
+                                else
+                                {
+                                    <span>Search</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                @if (searchedStudent != null)
+                {
+                    <div class="student-info mt-3 p-3 bg-light rounded">
+                        <h6>Student Information</h6>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-3">Full Name:</dt>
+                            <dd class="col-sm-9">@searchedStudent.FullName</dd>
+
+                            <dt class="col-sm-3">Grade Level:</dt>
+                            <dd class="col-sm-9">@searchedStudent.GradeLevel</dd>
+                        </dl>
+                    </div>
+                }
+                else if (searchCompleted && string.IsNullOrWhiteSpace(studentIdSearch))
+                {
+                    <div class="alert alert-warning mt-3">Please enter a student ID</div>
+                }
+                else if (searchCompleted)
+                {
+                    <div class="alert alert-warning mt-3">Student not found</div>
+                }
+            </div>
+
+            <!-- Enrollment Form -->
+            @if (searchedStudent != null)
+            {
+                <EditForm Model="@enrollmentModel" OnValidSubmit="@HandleValidSubmit">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary />
+
+                    <h5 class="mb-3">Enrollment Details</h5>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="section">Section *</label>
+                                @if (isLoadingSections)
+                                {
+                                    <div class="spinner-border spinner-border-sm" role="status">
+                                        <span class="visually-hidden">Loading sections...</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <InputSelect id="section" @bind-Value="enrollmentModel.SectionId" class="form-control">
+                                        <option value="">Select Section</option>
+                                        @if (availableSections != null)
+                                        {
+                                            @foreach (var section in availableSections)
+                                            {
+                                                <option value="@section.Id">
+                                                    @section.Name - @section.ClassName (Capacity: @section.CurrentStudents/@section.Capacity)
+                                                </option>
+                                            }
+                                        }
+                                    </InputSelect>
+                                }
+                                <ValidationMessage For="@(() => enrollmentModel.SectionId)" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="status">Status *</label>
+                                <InputSelect id="status" @bind-Value="enrollmentModel.Status" class="form-control">
+                                    <option value="Active">Active</option>
+                                    <option value="Graduated">Graduated</option>
+                                    <option value="Transferred">Transferred</option>
+                                </InputSelect>
+                                <ValidationMessage For="@(() => enrollmentModel.Status)" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="enrollmentDate">Enrollment Date *</label>
+                                <InputDate @bind-Value="enrollmentModel.EnrollmentDate" class="form-control" id="enrollmentDate" />
+                                <ValidationMessage For="@(() => enrollmentModel.EnrollmentDate)" />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="exitDate">Exit Date</label>
+                                <InputDate @bind-Value="enrollmentModel.ExitDate" class="form-control" id="exitDate" />
+                                <small class="text-muted">Only required for Transferred or Graduated status</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions mt-4">
+                        <button type="submit" class="btn btn-primary" disabled="@isProcessing">
+                            @if (isProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                                <span> Processing...</span>
+                            }
+                            else
+                            {
+                                <span>Register Student</span>
+                            }
+                        </button>
+                        <button type="button" class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
+                    </div>
+                </EditForm>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    // Models
+    public class EnrollmentModel
+    {
+        [Required]
+        public int StudentBioId { get; set; }
+
+        [Required(ErrorMessage = "Section is required")]
+        public int SectionId { get; set; }
+
+        [Required(ErrorMessage = "Enrollment date is required")]
+        public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
+
+        public DateTime? ExitDate { get; set; }
+
+        [Required(ErrorMessage = "Status is required")]
+        [StringLength(20)]
+        public string Status { get; set; } = "Active";
+    }
+
+    public class StudentSearchResult
+    {
+        public int StudentBioId { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string FullName => $"{FirstName} {LastName}";
+        public int GradeLevel { get; set; }
+    }
+
+    public class SectionDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string ClassName { get; set; }
+        public int ClassId { get; set; }
+        public int Capacity { get; set; }
+        public int CurrentStudents { get; set; }
+    }
+
+    // Component state
+    private EnrollmentModel enrollmentModel = new();
+    private string studentIdSearch;
+    private StudentSearchResult searchedStudent;
+    private List<SectionDto> availableSections = new();
+    private bool isSearching = false;
+    private bool isProcessing = false;
+    private bool isLoadingSections = false;
+    private bool searchCompleted = false;
+    private string baseUrl;
+    private CancellationTokenSource searchTokenSource = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        if (string.IsNullOrEmpty(baseUrl))
+        {
+            baseUrl = Navigation.BaseUri;
+        }
+    }
+
+    private async Task SearchStudent()
+    {
+        if (string.IsNullOrWhiteSpace(studentIdSearch))
+        {
+            ShowToast("Please enter a student ID", "warning");
+            searchCompleted = true;
+            return;
+        }
+
+        // Cancel previous search if still running
+        searchTokenSource.Cancel();
+        searchTokenSource = new CancellationTokenSource();
+
+        isSearching = true;
+        searchCompleted = false;
+        searchedStudent = null;
+        availableSections.Clear();
+        StateHasChanged();
+
+        try
+        {
+            await Task.Delay(300, searchTokenSource.Token);
+
+            // Updated API endpoint path
+            var response = await Http.GetAsync($"{baseUrl}api/studentbios/{studentIdSearch}",
+                searchTokenSource.Token);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                searchedStudent = JsonSerializer.Deserialize<StudentSearchResult>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                if (searchedStudent != null)
+                {
+                    enrollmentModel.StudentBioId = searchedStudent.StudentBioId;
+                    await LoadAvailableSections(searchedStudent.GradeLevel);
+                    ShowToast("Student found successfully", "success");
+                }
+                else
+                {
+                    ShowToast("Student not found", "warning");
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                ShowToast("Student not found", "warning");
+            }
+            else
+            {
+                ShowToast($"Error searching for student: {response.StatusCode}", "danger");
+            }
+        }
+        catch (TaskCanceledException)
+        {
+            // Search was canceled, ignore
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isSearching = false;
+            searchCompleted = true;
+        }
+    }
+
+    private async Task LoadAvailableSections(int gradeLevel)
+    {
+        isLoadingSections = true;
+        StateHasChanged();
+
+        try
+        {
+            // Updated API endpoint path
+            var response = await Http.GetAsync($"{baseUrl}api/sections/available?gradeLevel={gradeLevel}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                availableSections = JsonSerializer.Deserialize<List<SectionDto>>(
+                    content,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+            else
+            {
+                ShowToast($"Failed to load sections: {response.StatusCode}", "danger");
+                availableSections = new List<SectionDto>();
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error loading sections: {ex.Message}", "danger");
+            availableSections = new List<SectionDto>();
+        }
+        finally
+        {
+            isLoadingSections = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if ((enrollmentModel.Status == "Transferred" || enrollmentModel.Status == "Graduated") &&
+            !enrollmentModel.ExitDate.HasValue)
+        {
+            ShowToast("Exit date is required for Transferred or Graduated status", "warning");
+            return;
+        }
+
+        isProcessing = true;
+
+        try
+        {
+            // Updated API endpoint path
+            var response = await Http.PostAsJsonAsync($"{baseUrl}api/studentsections", enrollmentModel);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<EnrollmentModel>();
+                ShowToast("Student enrolled successfully", "success");
+                Navigation.NavigateTo($"/student-sections/details/{result.StudentBioId}");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ShowToast($"Enrollment failed: {error}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/student-sections");
+    }
+
+    private void ShowToast(string message, string type)
+    {
+        ToastService.Notify(new ToastMessage { Message = message });
+    }
+}
+
+<style>
+    .registration-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+
+    .search-section {
+        background-color: #f8f9fa;
+    }
+
+    .student-info {
+        background-color: #f8f9fa;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .card {
+        border-radius: 0.5rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    label {
+        font-weight: 500;
+    }
+
+    .input-group {
+        margin-bottom: 1rem;
+    }
+
+    .alert {
+        margin-top: 1rem;
+    }
+</style>

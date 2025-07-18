@@ -6,7 +6,8 @@ namespace DAV.Client.Models.SIMS.Assessment
     {
         public int TeacherCourseAssignId { get; set; }
         public int TeacherId { get; set; }
-
+        public int SemesterId { get; set; }
+        public int SectionId { get; set; }
         public int CurriculumCourseId { get; set; }
        // public CurriculumCourse Course { get; set; }
         public Teacher teacher { get; set; }

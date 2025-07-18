@@ -8,6 +8,10 @@
 @using DAV.Client.Models.Settings
 @using Models.Common
 @using System.Net.Http.Json
+@using System.Text.Json
+@using static DAV.Client.Pages.CurriculumCourse.Add
+@using static DAV.Client.Pages.SCRKshsms.SectionandClass.Class.Detail
+@using static DAV.Client.Pages.GlobalKSHMS.Add
 
 <EditForm Model="@assignment" OnValidSubmit="Submit">
     <AntiforgeryToken />
@@ -17,17 +21,23 @@
     <h5>Assign Teacher to Course</h5>
     <hr />
 
-    <div class="row g-3">
+
+
         <div class="col-md-4">
-            <label class="form-label">Teacher</label>
+            <label class="form-label">Teacher:</label>
             <InputSelect @bind-Value="assignment.TeacherId" class="form-select">
-                <option value="">-- Select Teacher --</option>
-                @foreach (var t in teachers)
+                <option value="">-- Select Type --</option>
+                @if (teachers != null)
                 {
-                    <option value="@t.TeacherId">@($"{t.FirstName} {t.MiddleName} {t.LastName}")</option>
+                    @foreach (var t in teachers)
+                    {
+                        <option value="@t.TeacherId">@($"{t.FirstName} {t.MiddleName} {t.LastName}")</option>
+                    }
                 }
             </InputSelect>
+        <ValidationMessage For="@(() => assignment.TeacherId)" />
         </div>
+
         <div class="col-md-3">
             <label class="form-label">Grade Level</label>
             <InputSelect @bind-Value="assignment.GradeLevel" class="form-select" @onchange="async () => await LoadCourses()">
@@ -38,6 +48,7 @@
                 }
             </InputSelect>
         </div>
+
         <div class="col-md-4">
             <label class="form-label">Course</label>
             <InputSelect @bind-Value="assignment.CurriculumCourseId" class="form-select">
@@ -48,7 +59,18 @@
                 }
             </InputSelect>
         </div>
-    </div>
+
+        <div class="col-md-4">
+            <label class="form-label">Semester</label>
+            <InputSelect @bind-Value="assignment.SemesterId" class="form-select">
+                <option value="">-- Select Semester --</option>
+                @foreach (var sem in semesters)
+                {
+                    <option value="@sem.Id">@sem.Name</option>
+                }
+            </InputSelect>
+        </div>
+
 
     <br />
     <div class="form-group">
@@ -64,8 +86,9 @@
 @code {
     private TeacherCourseAssign assignment = new();
     private List<Teacher> teachers = new();
-    private List<CurriculumCourse> curriculumCourses = new();
-    private List<Section> sections = new(); // <- Declare missing sections list
+    private List<CurriculumCourseDto> curriculumCourses = new();
+    private List<SectionDto> sections = new();
+    private List<SemesterDto> semesters = new();
 
     [Inject] protected ToastService ToastService { get; set; } = default!;
 
@@ -74,6 +97,7 @@
         await LoadTeachersAsync();
         await LoadCurriculumCoursesAsync();
         await LoadSectionsAsync();
+        await LoadSemestersAsync();
     }
 
     private async Task LoadTeachersAsync()
@@ -81,7 +105,7 @@
         try
         {
             var baseUrl = Configuration["BaseApiUrl"];
-            teachers = await Http.GetFromJsonAsync<List<Teacher>>($"{baseUrl}teacher") ?? new();
+            teachers = await Http.GetFromJsonAsync<List<Teacher>>($"{baseUrl}teacher/list") ?? new();
         }
         catch (Exception ex)
         {
@@ -94,7 +118,7 @@
         try
         {
             var baseUrl = Configuration["BaseApiUrl"];
-            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourse>>($"{baseUrl}curriculumcourse") ?? new();
+            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>($"{baseUrl}curriculumcourse") ?? new();
         }
         catch (Exception ex)
         {
@@ -107,7 +131,7 @@
         try
         {
             var baseUrl = Configuration["BaseApiUrl"];
-            sections = await Http.GetFromJsonAsync<List<Section>>($"{baseUrl}section") ?? new();
+            sections = await Http.GetFromJsonAsync<List<SectionDto>>($"{baseUrl}section/list") ?? new();
         }
         catch (Exception ex)
         {
@@ -115,24 +139,73 @@
         }
     }
 
-    // Add this missing method
+    private async Task LoadSemestersAsync()
+    {
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            var response = await Http.GetAsync($"{baseUrl}student-course-registrations/semesters");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                semesters = JsonSerializer.Deserialize<List<SemesterDto>>(content, new JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true
+                    }) ?? new();
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error loading semesters");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = BlazorBootstrap.ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Error loading semesters: {ex.Message}"
+                });
+        }
+    }
+
     private async Task LoadCourses()
     {
-        await LoadCurriculumCoursesAsync();
+        curriculumCourses.Clear();
+
+        if (assignment.GradeLevel == 0)
+            return;
+
+        try
+        {
+            var baseUrl = Configuration["BaseApiUrl"];
+            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>(
+                $"{baseUrl}curriculumcourse/grade/{assignment.GradeLevel}") ?? new();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, $"Error loading courses for grade {assignment.GradeLevel}");
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = BlazorBootstrap.ToastType.Danger,
+                    Title = "Error",
+                    Message = $"Failed to load courses for Grade {assignment.GradeLevel}."
+                });
+        }
     }
+
 
     private async Task Submit()
     {
         try
         {
             var baseUrl = Configuration["BaseApiUrl"];
+            assignment.SemesterName = semesters.FirstOrDefault(s => s.Id == assignment.SemesterId)?.Name;
+
             var response = await Http.PostAsJsonAsync($"{baseUrl}teacherassign", assignment);
 
             if (!response.IsSuccessStatusCode)
             {
                 ToastService.Notify(new ToastMessage
                     {
-                        Type = ToastType.Danger,
+                        Type = BlazorBootstrap.ToastType.Danger,
                         Title = "Error",
                         Message = "Failed to assign teacher."
                     });
@@ -141,7 +214,7 @@
 
             ToastService.Notify(new ToastMessage
                 {
-                    Type = ToastType.Success,
+                    Type = BlazorBootstrap.ToastType.Success,
                     Title = "Success",
                     Message = "Teacher assigned successfully."
                 });
@@ -153,23 +226,12 @@
             Logger.LogError(ex, "Error assigning teacher");
             ToastService.Notify(new ToastMessage
                 {
-                    Type = ToastType.Danger,
+                    Type = BlazorBootstrap.ToastType.Danger,
                     Title = "Error",
                     Message = "An error occurred during teacher assignment."
                 });
         }
     }
 
-    // Models
-    public class CurriculumCourse
-    {
-        public int Id { get; set; }
-        public string SubjectName { get; set; } = string.Empty;
-    }
 
-    public class Section
-    {
-        public int Id { get; set; }
-        public string SectionName { get; set; } = string.Empty;
-    }
 }

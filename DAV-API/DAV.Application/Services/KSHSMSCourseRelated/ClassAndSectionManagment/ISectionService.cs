@@ -18,7 +18,7 @@ namespace DAV.Application.Services
         Task<List<SectionMinimalDto>> GetAllMinimalAsync();
         Task<List<SectionDto>> GetAllAsync();
         Task<SectionDto> GetByIdAsync(int id);
-        Task<SectionDto> CreateAsync(SectionDto dto);
+        Task<CreateSectionDto> CreateAsync(CreateSectionDto dto);
         Task<SectionDto> UpdateAsync(int id, SectionDto dto);
         Task<ApiResponse> DeleteAsync(int id);
         Task<List<SectionDto>> GetByClassAsync(int classId);

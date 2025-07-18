@@ -54,7 +54,7 @@ namespace DAV.Domain.Repositories
                     ClassId = s.ClassId,
                     Class = s.Class != null ? new Class {CreatedBy ="Admin", Id = s.Class.Id, Name = s.Class.Name } : null,
                     SemesterId = s.SemesterId,
-                    Semester = s.Semester != null ? new Semester {CreatedBy = "Admin", Id = s.Semester.Id, Name = s.Semester.Name } : null,
+                    Semester = s.Semester != null ? new Semester {CreatedBy = " ", Id = s.Semester.Id, Name = s.Semester.Name, } : null,
                     Capacity = s.Capacity
                 })
                 .AsNoTracking()

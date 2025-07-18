@@ -64,12 +64,9 @@
                                     <th @onclick="@(() => SortBy("Name"))">
                                         Name @GetSortIcon("Name")
                                     </th>
-                                    <th @onclick="@(() => SortBy("Code"))">
-                                        Code @GetSortIcon("Code")
-                                    </th>
                                     <th>Class</th>
                                     <th>Semester</th>
-                                    <th>Students</th>
+                                    <th>Capacity</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -78,10 +75,9 @@
                                 {
                                     <tr>
                                         <td>@sec.Name</td>
-                                        <td>@sec.Code</td>
                                         <td>@(sec.Class?.Name ?? "N/A")</td>
                                         <td>@(sec.Semester?.Name ?? "N/A")</td>
-                                        <td>@(sec.StudentSections?.Count ?? 0)/@sec.Capacity</td>
+                                        <td>@sec.Capacity</td>
                                         <td class="action-buttons">
                                             <button class="btn btn-sm btn-edit" @onclick="() => EditSection(sec.Id)">
                                                 <i class="bi bi-pencil"></i>
@@ -96,7 +92,6 @@
                                     </tr>
                                 }
                             </tbody>
-
                         </table>
                     </div>
 
@@ -153,7 +148,6 @@
         .Take(pageSize);
 
     private bool isLoading = true;
-
     private bool loadFailed = false;
     private string errorMessage = string.Empty;
     private string searchText = string.Empty;
@@ -191,66 +185,74 @@
         }
     }
 
-    private async Task LoadSections()
-    {
-        try
+        private async Task LoadSections()
         {
-            isLoading = true;
-            loadFailed = false;
-            StateHasChanged();
-
-            // First try to get sections with minimal data
-            var response = await Http.GetAsync($"{baseUrl}sections");
-
-            if (response.IsSuccessStatusCode)
+            try
             {
-                var content = await response.Content.ReadAsStringAsync();
+                isLoading = true;
+                loadFailed = false;
+                StateHasChanged();
 
-                // Try both response formats
-                try
+                var response = await Http.GetAsync($"{baseUrl}sections");
+
+                if (response.IsSuccessStatusCode)
                 {
-                    // First try direct list deserialization
-                    sections = JsonSerializer.Deserialize<List<SectionDto>>(
-                        content,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-                        ?? new List<SectionDto>();
+                    var content = await response.Content.ReadAsStringAsync();
+
+                    // Try to parse the response in different formats
+                    try
+                    {
+                        // First try direct list deserialization
+                        sections = JsonSerializer.Deserialize<List<SectionDto>>(
+                            content,
+                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                            ?? new List<SectionDto>();
+                    }
+                    catch (JsonException)
+                    {
+                        // If direct list fails, try wrapped response format
+                        var wrappedResponse = JsonSerializer.Deserialize<ApiResponse<List<SectionDto>>>(
+                            content,
+                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                        sections = wrappedResponse?.Data ?? new List<SectionDto>();
+                    }
+
+                    ApplyFilters();
                 }
-                catch (JsonException)
+                else
                 {
-                    // Fallback to wrapped response
-                    var wrappedResponse = JsonSerializer.Deserialize<ApiResponse<List<SectionDto>>>(
-                        content,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                    sections = wrappedResponse?.Data ?? new List<SectionDto>();
+                    errorMessage = $"API returned status code: {response.StatusCode}";
+                    loadFailed = true;
                 }
-
-                ApplyFilters();
             }
-            else
+            catch (Exception ex)
             {
-                errorMessage = $"API returned status code: {response.StatusCode}";
+                errorMessage = $"Failed to load sections: {ex.Message}";
                 loadFailed = true;
             }
+            finally
+            {
+                isLoading = false;
+                StateHasChanged();
+            }
         }
-        catch (Exception ex)
-        {
-            errorMessage = $"Failed to load sections: {ex.Message}";
-            loadFailed = true;
-        }
-        finally
-        {
-            isLoading = false;
-            StateHasChanged();
-        }
-    }
 
+        // Add this class to handle wrapped API responses
+        public class ApiResponse<T>
+        {
+            public bool Success { get; set; }
+            public string Message { get; set; } = string.Empty;
+            public T? Data { get; set; }
+        }
+
+        // ... (rest of your code remains the same)
+    
     private void ApplyFilters()
     {
         filteredSections = sections
             .Where(s => string.IsNullOrEmpty(searchText) ||
                   s.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                  s.Code.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
                   (s.Class?.Name?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false))
             .ToList();
 
@@ -265,9 +267,6 @@
             "Name" => sortAscending
                 ? filteredSections.OrderBy(s => s.Name).ToList()
                 : filteredSections.OrderByDescending(s => s.Name).ToList(),
-            "Code" => sortAscending
-                ? filteredSections.OrderBy(s => s.Code).ToList()
-                : filteredSections.OrderByDescending(s => s.Code).ToList(),
             "Class.Name" => sortAscending
                 ? filteredSections.OrderBy(s => s.Class?.Name).ToList()
                 : filteredSections.OrderByDescending(s => s.Class?.Name).ToList(),
@@ -313,12 +312,6 @@
         {
             currentPage = page;
         }
-    }
-
-    private void ClearSearch()
-    {
-        searchText = "";
-        ApplyFilters();
     }
 
     private async Task RetryLoad()
@@ -383,13 +376,11 @@
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public string Code { get; set; } = string.Empty;
         public int ClassId { get; set; }
         public ClassDto? Class { get; set; }
         public int SemesterId { get; set; }
         public SemesterDto? Semester { get; set; }
         public int Capacity { get; set; } = 30;
-        public List<StudentSectionDto> StudentSections { get; set; } = new();
     }
 
     public class ClassDto
@@ -403,50 +394,59 @@
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
     }
-
-    public class StudentSectionDto
-    {
-        public int Id { get; set; }
-        public int StudentBioId { get; set; }
-        public int SectionId { get; set; }
-    }
-
-    public class ApiResponse<T>
-    {
-        public bool Success { get; set; }
-        public string Message { get; set; } = string.Empty;
-        public T? Data { get; set; }
-    }
 }
 
 <style>
+    /* Your existing styles remain the same */
     .app-container {
-        max-width: 1400px;
+        min-height: 100vh;
+        width: 100%;
+        max-width: 1200px;
         margin: 0 auto;
-        padding: 2rem 1rem;
+        padding: 2rem;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f8f9fa;
     }
 
     .management-card {
-        border-radius: 1rem;
-        overflow: hidden;
+        border-radius: 0.5rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
         border: none;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-        background-color: white;
-        min-height: 300px;
-        position: relative;
+        height: calc(100% - 4rem);
+        min-height: 500px;
+        display: flex;
+        flex-direction: column;
     }
 
-    .header-section {
-        margin-bottom: 2rem;
-        position: relative;
+    .card-body {
+        padding: 2rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .table-responsive {
+        flex-grow: 1;
+        overflow-y: auto;
+        min-height: 300px;
+    }
+
+    .header-section h3 {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .header-section p {
+        font-size: 1.1rem;
+        color: #6c757d;
     }
 
     .management-header {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 1.5rem;
+        align-items: center;
+        margin-bottom: 2rem;
         gap: 1rem;
-        flex-wrap: wrap;
     }
 
     .search-box {
@@ -455,36 +455,35 @@
         max-width: 400px;
     }
 
+        .search-box input {
+            padding-left: 2.5rem;
+            border-radius: 0.5rem;
+        }
+
     .search-icon {
         position: absolute;
-        right: 10px;
-        top: 10px;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
         color: #6c757d;
     }
 
-    .loading-overlay {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        background-color: rgba(255, 255, 255, 0.9);
-        z-index: 10;
+    .table {
+        width: 100%;
+        margin-bottom: 1.5rem;
     }
 
-    .no-results {
-        text-align: center;
-        padding: 3rem;
-        color: #6c757d;
+    .table-header th {
+        background-color: #f8f9fa;
+        padding: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
     }
 
-    .table-responsive {
-        overflow-x: auto;
-        min-height: 200px;
+    .table td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
     }
 
     .action-buttons {
@@ -498,11 +497,21 @@
         border-color: #17a2b8;
     }
 
+        .btn-edit:hover {
+            background-color: #138496;
+            border-color: #117a8b;
+        }
+
     .btn-delete {
         color: white;
         background-color: #dc3545;
         border-color: #dc3545;
     }
+
+        .btn-delete:hover {
+            background-color: #c82333;
+            border-color: #bd2130;
+        }
 
     .btn-view {
         color: white;
@@ -510,13 +519,28 @@
         border-color: #28a745;
     }
 
+        .btn-view:hover {
+            background-color: #218838;
+            border-color: #1e7e34;
+        }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        border-radius: 0.2rem;
+    }
+
     .pagination-footer {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 1rem;
-        flex-wrap: wrap;
-        gap: 1rem;
+        margin-top: auto;
+        padding-top: 1.5rem;
+        border-top: 1px solid #dee2e6;
+        background: white;
+        position: sticky;
+        bottom: 0;
     }
 
     .pagination-controls {
@@ -529,13 +553,50 @@
         width: auto;
     }
 
+    .loading-overlay {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 200px;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 2rem;
+        color: #6c757d;
+    }
+
+        .no-results i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
     @@media (max-width: 768px) {
+        .app-container {
+            padding: 1rem;
+        }
+
+        .card-body {
+            padding: 1rem;
+        }
+
         .management-header {
             flex-direction: column;
         }
 
         .search-box {
             max-width: 100%;
+            width: 100%;
+        }
+
+        .pagination-footer {
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .action-buttons {
+            flex-wrap: wrap;
         }
     }
 </style>

@@ -1,0 +1,107 @@
+﻿@page "/student-sections/create"
+@using System.Text.Json
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+
+<h3>Student Section Placement</h3>
+
+<div class="placement-container">
+    <div class="card">
+        <div class="card-body">
+            <!-- Grade Level Selection -->
+            <div class="grade-selection mb-4 p-3 border rounded">
+                <h5 class="mb-3">Select Grade Level</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="gradeLevel">Grade Level *</label>
+                            <InputSelect id="gradeLevel"
+                                         @bind-Value="selectedGradeLevel"
+                                         class="form-control"
+                                         @bind-Value:event="onchange">
+                                <option value="">Select Grade Level</option>
+                                @foreach (var grade in availableGradeLevels)
+                                {
+                                    <option value="@grade">Grade @grade</option>
+                                }
+                            </InputSelect>
+                            @if (isLoadingSections)
+                            {
+                                <div class="mt-2 text-primary">
+                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                    Loading sections...
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rest of your UI components -->
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<int> availableGradeLevels = new() { 9, 10, 11, 12 };
+    private List<SectionDto> availableSections = new();
+    private bool isLoadingSections = false;
+
+    private int selectedGradeLevel
+    {
+        get => _selectedGradeLevel;
+        set
+        {
+            if (_selectedGradeLevel != value)
+            {
+                _selectedGradeLevel = value;
+                _ = LoadSectionsForGrade(); // Fire and forget
+            }
+        }
+    }
+    private int _selectedGradeLevel;
+
+    private async Task LoadSectionsForGrade()
+    {
+        if (selectedGradeLevel <= 0)
+        {
+            availableSections.Clear();
+            return;
+        }
+
+        isLoadingSections = true;
+        try
+        {
+            var response = await Http.GetAsync($"sections/grade/{selectedGradeLevel}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                availableSections = JsonSerializer.Deserialize<List<SectionDto>>(content);
+            }
+        }
+        finally
+        {
+            isLoadingSections = false;
+            StateHasChanged();
+        }
+    }
+
+    public class SectionDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string ClassName { get; set; }
+        public int Capacity { get; set; }
+        public int CurrentStudents { get; set; }
+    }
+}
+
+<style>
+    .placement-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+    }
+    /* Additional styles as needed */
+</style>

@@ -23,6 +23,7 @@ namespace DAV.Application.Services
         Task<ApiResponse> DeleteAsync(int id);
         Task<List<SectionDto>> GetByClassAsync(int classId);
         Task<List<SectionDto>> GetBySemesterAsync(int semesterId);
+        Task<List<SectionDto>> GetAvailableByGradeLevelAsync(int gradeLevel);
 
     }
 }

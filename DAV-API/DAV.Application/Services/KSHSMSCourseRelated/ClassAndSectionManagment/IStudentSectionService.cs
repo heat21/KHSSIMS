@@ -34,6 +34,8 @@ namespace DAV.Application.Services
         Task<ApiResponse> BulkGraduateAsync(List<int> ids);
         Task<ApiResponse> BulkTransferAsync(List<int> studentSectionIds, int newSectionId);
         Task<ApiResponse> DeleteAsync(int id);
+        Task<ApiResponse> DistributeStudentsRandomlyAsync(int gradeLevel);
+
 
     }
 }

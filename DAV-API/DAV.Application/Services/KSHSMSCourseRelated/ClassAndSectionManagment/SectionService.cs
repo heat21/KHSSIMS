@@ -20,6 +20,7 @@ namespace DAV.Application.Services
                 _classRepo = classRepo;
                 _mapper = mapper;
             }
+
             public async Task<List<SectionMinimalDto>> GetAllMinimalAsync()
             {
                 var sections = await _repo.GetAllMinimalAsync();
@@ -49,6 +50,11 @@ namespace DAV.Application.Services
                 return _mapper.Map<List<SectionDto>>(sections);
             }
 
+            public async Task<List<SectionDto>> GetAvailableByGradeLevelAsync(int gradeLevel)
+            {
+                var sections = await _repo.GetAvailableByGradeLevelAsync(gradeLevel);
+                return _mapper.Map<List<SectionDto>>(sections);
+            }
             public async Task<CreateSectionDto> CreateAsync(CreateSectionDto dto)
             {
                 var @class = await _classRepo.GetByIdAsync(dto.ClassId);

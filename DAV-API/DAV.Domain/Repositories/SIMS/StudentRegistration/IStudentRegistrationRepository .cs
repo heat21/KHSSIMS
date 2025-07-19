@@ -15,5 +15,7 @@ namespace DAV.Domain.Repositories.SIMS.StudentBIo
         Task<StudentRegistration> GetStudentForRegistration(int id);
 		//Task<List<StudentRegistration>> GetStudentsByCourseIdAsync(int courseId);
 		Task<Page<StudentRegistration>> GetPageable(Pageable pageable);
+        
+
     }
 }

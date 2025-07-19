@@ -50,7 +50,7 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
                 .FirstOrDefaultAsync();
         }
 
-
+       
         public async Task<Page<Domain.Models.SIMS.StudentRegistration.StudentRegistration>> GetPageable(Pageable pageable)
         {
             var list = new List<Domain.Models.SIMS.StudentRegistration.StudentRegistration>();

@@ -1,4 +1,5 @@
 ﻿using DAV.Domain.Common.Pagination;
+using DAV.Domain.Models.Settings;
 using DAV.Domain.Models.SIMS.StudentBio;
 using DAV.Domain.Models.SIMS.StudentBioInfo;
 
@@ -29,6 +30,14 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
             list = await _context.StudentBio.ToListAsync();
 
             return list.UsePageable(pageable);
+        }
+        public async Task<List<StudentBio>> GetUnassignedByGradeLevelAsync(int gradeLevel)
+        {
+            int gradeValue = (int)gradeLevel;
+            return await _context.StudentBio
+                .Where(s => (int)s.GradeLevel == gradeValue)
+                .AsNoTracking()
+                .ToListAsync();
         }
 
         public async Task<List<StudentBio>> GetStudentsByCourseIdAsync(int curriculumCourseId)

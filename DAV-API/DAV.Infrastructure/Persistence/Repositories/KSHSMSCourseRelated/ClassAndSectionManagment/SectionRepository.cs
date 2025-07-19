@@ -71,7 +71,31 @@ namespace DAV.Domain.Repositories
                 .Where(s => s.SemesterId == semesterId)
                 .Include(s => s.Class)
         .ToListAsync();
-
+        public async Task<List<Section>> GetAvailableByGradeLevelAsync(int gradeLevel)
+        {
+            return await _context.Sections
+                .Include(s => s.Class)
+                .Where(s => s.Class.GradeLevel == (GradeLevel)gradeLevel) // Cast int to enum
+                .Select(s => new Section
+                {
+                    CreatedBy = "Admin",
+                    Id = s.Id,
+                    Name = s.Name,
+                    Code = s.Code,
+                    ClassId = s.ClassId,
+                    Class = new Class
+                    {
+                        CreatedBy = "Admin",
+                        Id = s.Class.Id,
+                        Name = s.Class.Name,
+                        GradeLevel = s.Class.GradeLevel
+                    },
+                    Capacity = s.Capacity,
+                    // CurrentStudents = s.StudentSections.Count
+                })
+                .AsNoTracking()
+                .ToListAsync();
+        }
         public async Task<bool> IsStudentEnrolledAsync(int studentBioId, int sectionId)
             => await _context.StudentSections
                 .AnyAsync(ss => ss.StudentBioId == studentBioId && ss.SectionId == sectionId);

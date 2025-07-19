@@ -59,7 +59,7 @@ namespace DAV.Infrastructure.Persistence.Repositories
         {
             return SpecificationEvaluator<T>.GetQuery(_context.Set<T>().AsQueryable(), spec);
         }
-
+        
         public async Task<bool> CreateAsync(T entity)
         {
             try

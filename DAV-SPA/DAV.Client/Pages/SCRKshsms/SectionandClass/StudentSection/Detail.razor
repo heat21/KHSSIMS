@@ -3,97 +3,301 @@
 @inject HttpClient Http
 @inject NavigationManager Navigation
 @inject ToastService ToastService
-
-<h3>Student Section Placement</h3>
+@inject IConfiguration Configuration
 
 <div class="placement-container">
-    <div class="card">
-        <div class="card-body">
+    <div class="card shadow-lg">
+        <div class="card-header bg-primary text-white py-3">
+            <h3 class="mb-0">Student Section Placement</h3>
+        </div>
+        <div class="card-body p-4">
             <!-- Grade Level Selection -->
-            <div class="grade-selection mb-4 p-3 border rounded">
-                <h5 class="mb-3">Select Grade Level</h5>
-                <div class="row">
+            <div class="grade-selection mb-5 p-4 border rounded bg-white">
+                <h5 class="mb-4 text-primary font-weight-bold">Select Grade Level</h5>
+                <div class="row align-items-end">
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="gradeLevel">Grade Level *</label>
-                            <InputSelect id="gradeLevel"
-                                         @bind-Value="selectedGradeLevel"
-                                         class="form-control"
-                                         @bind-Value:event="onchange">
-                                <option value="">Select Grade Level</option>
+                            <label for="gradeLevel" class="form-label h6">Grade Level <span class="text-danger">*</span></label>
+                            <select id="gradeLevel"
+                                    @bind="selectedGradeLevel"
+                                    class="form-control form-control-lg border-primary">
+                                <option value="0" disabled selected>Select Grade Level</option>
                                 @foreach (var grade in availableGradeLevels)
                                 {
                                     <option value="@grade">Grade @grade</option>
                                 }
-                            </InputSelect>
-                            @if (isLoadingSections)
-                            {
-                                <div class="mt-2 text-primary">
-                                    <span class="spinner-border spinner-border-sm" role="status"></span>
-                                    Loading sections...
-                                </div>
-                            }
+                            </select>
                         </div>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-success btn-lg w-100 mt-2"
+                                @onclick="OnGradeLevelChanged"
+                                disabled="@(selectedGradeLevel == 0)">
+                            <i class="fas fa-search mr-2"></i> Section Placement
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Rest of your UI components -->
+            <!-- Section Information -->
+            @if (availableSections != null && availableSections.Any())
+            {
+                <div class="section-selection mb-5 p-4 border rounded bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="text-primary mb-0 font-weight-bold">Available Sections</h5>
+                        <span class="badge badge-pill badge-info py-2 px-3">@availableSections.Count sections found</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover table-bordered">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Section Name</th>
+                                    <th>Capacity</th>
+                                    <th>Current Students</th>
+                                    <th>Available Slots</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var section in availableSections)
+                                {
+                                    <tr>
+                                        <td>@section.SectionName</td>
+                                        <td>@section.Capacity</td>
+                                        <td>@section.CurrentStudents</td>
+                                        <td>
+                                            <span class="badge @GetAvailabilityBadgeClass(section)">
+                                                @(section.Capacity - section.CurrentStudents)
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <!-- Distribution Controls -->
+            @if (selectedGradeLevel > 0)
+            {
+                <div class="distribution-controls p-4 border rounded bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="text-primary mb-0 font-weight-bold">Student Distribution</h5>
+                        <span class="badge @(unassignedStudentsCount > 0 ? "badge-warning" : "badge-success") badge-pill py-2 px-3">
+                            @unassignedStudentsCount unassigned students
+                        </span>
+                    </div>
+
+                    <div class="alert @(unassignedStudentsCount > 0 ? "alert-warning" : "alert-success")">
+                        @if (unassignedStudentsCount > 0)
+                        {
+                            <span>There are <strong>@unassignedStudentsCount</strong> unassigned students in Grade @selectedGradeLevel</span>
+                        }
+                        else
+                        {
+                            <span>All students in Grade @selectedGradeLevel are assigned to sections</span>
+                        }
+                    </div>
+
+                    <div class="text-right">
+                        <button class="btn btn-primary btn-lg"
+                                @onclick="DistributeStudentsRandomly"
+                                disabled="@(unassignedStudentsCount == 0 || isProcessing)">
+                            @if (isProcessing)
+                            {
+                                <span class="spinner-border spinner-border-sm mr-2" role="status"></span>
+                                <span>Processing...</span>
+                            }
+                            else
+                            {
+                                <i class="fas fa-random mr-2"></i>
+                                <span>Distribute Students Randomly</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <!-- Results Display -->
+            @if (distributionResults != null && distributionResults.Any())
+            {
+                <div class="results-display mt-4 p-4 border rounded bg-white">
+                    <h5 class="text-primary mb-4 font-weight-bold">Distribution Results</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Student Name</th>
+                                    <th>Assigned Section</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var result in distributionResults)
+                                {
+                                    <tr>
+                                        <td>@result.StudentId</td>
+                                        <td>@result.StudentName</td>
+                                        <td>@result.SectionName</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </div>
 
 @code {
     private List<int> availableGradeLevels = new() { 9, 10, 11, 12 };
+    private int selectedGradeLevel;
     private List<SectionDto> availableSections = new();
-    private bool isLoadingSections = false;
+    private int unassignedStudentsCount;
+    private List<DistributionResult> distributionResults = new();
+    private bool isProcessing;
+    private string baseUrl;
 
-    private int selectedGradeLevel
+    private class SectionDto
     {
-        get => _selectedGradeLevel;
-        set
-        {
-            if (_selectedGradeLevel != value)
-            {
-                _selectedGradeLevel = value;
-                _ = LoadSectionsForGrade(); // Fire and forget
-            }
-        }
+        public int Id { get; set; }
+        public string SectionName { get; set; }
+        public int Capacity { get; set; }
+        public int CurrentStudents { get; set; }
     }
-    private int _selectedGradeLevel;
 
-    private async Task LoadSectionsForGrade()
+    private class DistributionResult
     {
-        if (selectedGradeLevel <= 0)
+        public int StudentId { get; set; }
+        public string StudentName { get; set; }
+        public string SectionName { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"] ?? Navigation.BaseUri;
+    }
+
+    private async Task OnGradeLevelChanged()
+    {
+        if (selectedGradeLevel > 0)
+        {
+            await LoadSections();
+            await GetUnassignedStudentsCount();
+        }
+        else
         {
             availableSections.Clear();
-            return;
+            unassignedStudentsCount = 0;
         }
+    }
 
-        isLoadingSections = true;
+    private async Task LoadSections()
+    {
         try
         {
-            var response = await Http.GetAsync($"sections/grade/{selectedGradeLevel}");
+            var response = await Http.GetAsync($"sections/available/{selectedGradeLevel}");
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
                 availableSections = JsonSerializer.Deserialize<List<SectionDto>>(content);
             }
         }
-        finally
+        catch (Exception ex)
         {
-            isLoadingSections = false;
-            StateHasChanged();
+            ToastService.Notify(new ToastMessage { Message = $"Error loading sections: {ex.Message}" });
         }
     }
 
-    public class SectionDto
+    private async Task GetUnassignedStudentsCount()
     {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string ClassName { get; set; }
-        public int Capacity { get; set; }
-        public int CurrentStudents { get; set; }
+        try
+        {
+            var response = await Http.GetAsync($"students/available?gradeLevel={selectedGradeLevel}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                unassignedStudentsCount = JsonSerializer.Deserialize<int>(content);
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage { Message = $"Error getting unassigned count: {ex.Message}" });
+        }
+    }
+
+    private async Task DistributeStudentsRandomly()
+    {
+        if (selectedGradeLevel <= 0) return;
+
+        isProcessing = true;
+        try
+        {
+            var response = await Http.PostAsync($"student-sections/distribute-randomly/{selectedGradeLevel}", null);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse>();
+                if (apiResponse.Succeeded)
+                {
+                    ToastService.Notify(new ToastMessage { Message = apiResponse.Message });
+                    await LoadDistributionResults();
+                    await GetUnassignedStudentsCount();
+                }
+                else
+                {
+                    ToastService.Notify(new ToastMessage { Message = apiResponse.Message });
+                }
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                ToastService.Notify(new ToastMessage { Message = $"Error: {error}" });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage { Message = $"Error: {ex.Message}" });
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task LoadDistributionResults()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"student-sections/distribution-results/{selectedGradeLevel}");
+            if (response.IsSuccessStatusCode)
+            {
+                var content = await response.Content.ReadAsStringAsync();
+                distributionResults = JsonSerializer.Deserialize<List<DistributionResult>>(content);
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage { Message = $"Error loading results: {ex.Message}" });
+        }
+    }
+
+    private string GetAvailabilityBadgeClass(SectionDto section)
+    {
+        var available = section.Capacity - section.CurrentStudents;
+        return available switch
+        {
+            <= 0 => "badge-danger",
+            < 5 => "badge-warning",
+            _ => "badge-success"
+        };
+    }
+
+    public class ApiResponse
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; }
     }
 }
 
@@ -101,7 +305,39 @@
     .placement-container {
         max-width: 1200px;
         margin: 0 auto;
-        padding: 2rem 1rem;
+        padding: 20px;
     }
-    /* Additional styles as needed */
+
+    .card {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        background-color: #2c3e50;
+        color: white;
+    }
+
+    .table th {
+        background-color: #f8f9fa;
+    }
+
+    .badge {
+        font-size: 0.9em;
+        padding: 5px 10px;
+    }
+
+    .btn-primary {
+        background-color: #2c3e50;
+        border-color: #2c3e50;
+    }
+
+    .btn-lg {
+        padding: 12px 24px;
+        font-size: 1.1em;
+    }
+
+    select.form-control-lg {
+        height: auto;
+    }
 </style>

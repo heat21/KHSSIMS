@@ -22,6 +22,13 @@ namespace DAV.Domain.Repositories
             _context = context;
         }
 
+        public async Task<List<StudentSection>> GetExistingAssignmentsAsync(List<int> studentBioIds, List<int> sectionIds)
+        {
+            return await _context.StudentSections
+                .Where(ss => studentBioIds.Contains(ss.StudentBioId) &&
+                             sectionIds.Contains(ss.SectionId))
+                .ToListAsync();
+        }
         public async Task<List<StudentSection>> GetByStudentAsync(int studentBioId)
             => await _context.StudentSections
                 .Where(ss => ss.StudentBioId == studentBioId)
@@ -71,7 +78,14 @@ namespace DAV.Domain.Repositories
 
             return await query.CountAsync();
         }
+        public async Task BulkAddAsync(List<StudentSection> entities)
+        {
+            if (entities == null || !entities.Any())
+                return;
 
+            await _context.StudentSections.AddRangeAsync(entities);
+            await _context.SaveChangesAsync();
+        }
         public async Task<List<StudentSection>> GetBySectionAsync(int sectionId)
             => await _context.StudentSections
                 .Where(ss => ss.SectionId == sectionId)

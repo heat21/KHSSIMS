@@ -25,22 +25,24 @@ namespace DAV.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<StudentSectionDto>>> GetAll()
+        public async Task<ActionResult<PagedResponse<StudentSectionDto>>> GetAll(
+           [FromQuery] string status,
+           [FromQuery] int? studentBioId,
+           [FromQuery] DateTime? dateFrom,
+           [FromQuery] DateTime? dateTo,
+           [FromQuery] int page = 1,
+           [FromQuery] int pageSize = 10,
+           [FromQuery] string sortColumn = "Id",
+           [FromQuery] string sortDirection = "asc")
         {
-            try
-            {
-                // If you implement GetAll in service:
-                // return Ok(await _service.GetAllAsync());
-                return Ok(new List<StudentSectionDto>());
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new ApiResponse
-                {
-                    Succeeded = false,
-                    Message = ex.Message
-                });
-            }
+            var result = await _service.GetAllAsync(
+                status, studentBioId, dateFrom, dateTo,
+                sortColumn, sortDirection, page, pageSize);
+
+            if (!result.Succeeded)
+                return StatusCode(500, result);
+
+            return Ok(result);
         }
 
         [HttpGet("{id}")]
@@ -157,26 +159,6 @@ namespace DAV.WebAPI.Controllers
                 });
             }
         }
-        [HttpGet]
-        public async Task<ActionResult<PagedResponse<StudentSectionDto>>> GetAll(
-           [FromQuery] string status,
-           [FromQuery] int? studentBioId,
-           [FromQuery] DateTime? dateFrom,
-           [FromQuery] DateTime? dateTo,
-           [FromQuery] int page = 1,
-           [FromQuery] int pageSize = 10,
-           [FromQuery] string sortColumn = "Id",
-           [FromQuery] string sortDirection = "asc")
-        {
-            var result = await _service.GetAllAsync(
-                status, studentBioId, dateFrom, dateTo,
-                sortColumn, sortDirection, page, pageSize);
-
-            if (!result.Succeeded)
-                return StatusCode(500, result);
-
-            return Ok(result);
-        }
 
         [HttpPost("bulk/graduate")]
         public async Task<ActionResult<ApiResponse>> BulkGraduate([FromBody] List<int> ids)
@@ -198,6 +180,24 @@ namespace DAV.WebAPI.Controllers
             var result = await _service.DeleteAsync(id);
             return result.Succeeded ? Ok(result) : BadRequest(result);
         }
+
+        [HttpPost("distribute-randomly/{gradeLevel}")]
+        public async Task<ActionResult<ApiResponse>> DistributeStudentsRandomly(int gradeLevel)
+        {
+            try
+            {
+                var result = await _service.DistributeStudentsRandomlyAsync(gradeLevel);
+                return result.Succeeded ? Ok(result) : BadRequest(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
     }
 
     public class BulkTransferRequest
@@ -205,24 +205,4 @@ namespace DAV.WebAPI.Controllers
         public List<int> StudentSectionIds { get; set; }
         public int NewSectionId { get; set; }
     }
-        //[HttpDelete("{id}")]
-        //public async Task<ActionResult<ApiResponse>> Delete(int id)
-        //{
-        //    try
-        //    {
-        //        // If you implement Delete in service:
-        //        // var result = await _service.DeleteAsync(id);
-        //        // return result.Succeeded ? Ok(result) : BadRequest(result);
-        //        //return Ok(new ApiResponse { Succeeded = true, Message = "Not implemented" });
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return StatusCode(500, new ApiResponse
-        //        {
-        //            Succeeded = false,
-        //            Message = ex.Message
-        //        });
-        //    }
-        //}
-    }
-
+}

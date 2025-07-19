@@ -1,4 +1,4 @@
-﻿@page "/student-sections/create"
+﻿@page "/student-sectionss/create"
 @using System.Text.Json
 @using System.ComponentModel.DataAnnotations
 @inject HttpClient Http
@@ -233,7 +233,7 @@
             await Task.Delay(300, searchTokenSource.Token);
 
             // Updated API endpoint path
-            var response = await Http.GetAsync($"{baseUrl}api/studentbios/{studentIdSearch}",
+            var response = await Http.GetAsync($"{baseUrl}student-registration/student/{studentIdSearch}",
                 searchTokenSource.Token);
 
             if (response.IsSuccessStatusCode)

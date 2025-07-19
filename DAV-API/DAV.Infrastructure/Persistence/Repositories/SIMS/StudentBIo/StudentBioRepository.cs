@@ -7,6 +7,7 @@ using DAV.Infrastructure.Utility.Pagination.Extensions;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -39,6 +40,9 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
                 .Select(reg => reg.StudentBio)
                 .ToListAsync();
         }
-
+        public async Task<StudentBio?> GetByIdAsync(int studentbioId)
+        {
+            return await _context.StudentBio.FindAsync(studentbioId);
+        }
     }
 }

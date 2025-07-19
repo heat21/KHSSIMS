@@ -19,5 +19,6 @@ namespace DAV.Application.Services.SIMS.StudentBio
         Task<ResultMessageDto> Edit(StudentBioDto dto);
         Task<ResultMessageDto> Delete(int id);
         Task<IReadOnlyList<StudentBioDto>> GetList();
+        Task<IReadOnlyList<StudentBioDto>> GetListById(int id);
     }
 }

@@ -1,17 +1,21 @@
 ﻿@page "/sims/assessment/teacherassign/add"
+
 @inject HttpClient Http
 @inject NavigationManager NavManager
 @inject IConfiguration Configuration
 @inject ILogger<Add> Logger
+@inject ToastService ToastService
+
+@using System.ComponentModel.DataAnnotations
+@using System.Text.Json
+@using System.Net.Http.Json
 
 @using DAV.Client.Models.SIMS.Assessment
 @using DAV.Client.Models.Settings
 @using Models.Common
-@using System.Net.Http.Json
-@using System.Text.Json
-@using static DAV.Client.Pages.CurriculumCourse.Add
 @using static DAV.Client.Pages.SCRKshsms.SectionandClass.Class.Detail
 @using static DAV.Client.Pages.GlobalKSHMS.Add
+@using static DAV.Client.Pages.CurriculumCourse.Add
 
 <EditForm Model="@assignment" OnValidSubmit="Submit">
     <AntiforgeryToken />
@@ -21,56 +25,50 @@
     <h5>Assign Teacher to Course</h5>
     <hr />
 
-
-
-        <div class="col-md-4">
-            <label class="form-label">Teacher:</label>
-            <InputSelect @bind-Value="assignment.TeacherId" class="form-select">
-                <option value="">-- Select Type --</option>
-                @if (teachers != null)
-                {
-                    @foreach (var t in teachers)
-                    {
-                        <option value="@t.TeacherId">@($"{t.FirstName} {t.MiddleName} {t.LastName}")</option>
-                    }
-                }
-            </InputSelect>
+    <div class="col-md-4">
+        <label class="form-label">Teacher:</label>
+        <InputSelect @bind-Value="assignment.TeacherId" class="form-select" TValue="int">
+            <option value="">-- Select Teacher --</option>
+            @foreach (var t in teachers)
+            {
+                <option value="@t.TeacherId">@($"{t.FirstName} {t.MiddleName} {t.LastName}")</option>
+            }
+        </InputSelect>
         <ValidationMessage For="@(() => assignment.TeacherId)" />
-        </div>
+    </div>
 
-        <div class="col-md-3">
-            <label class="form-label">Grade Level</label>
-            <InputSelect @bind-Value="assignment.GradeLevel" class="form-select" @onchange="async () => await LoadCourses()">
-                <option value="">-- Select Grade Level --</option>
-                @foreach (var grade in Enumerable.Range(9, 4))
-                {
-                    <option value="@grade">Grade @grade</option>
-                }
-            </InputSelect>
-        </div>
+    <div class="col-md-3">
+        <label class="form-label">Grade Level</label>
+        <InputSelect class="form-select" @onchange="OnGradeLevelChanged" TValue="string">
+            <option value="">-- Select Grade Level --</option>
+            @foreach (var grade in Enumerable.Range(9, 4))
+            {
+                <option value="@grade">Grade @grade</option>
+            }
+        </InputSelect>
+    </div>
 
-        <div class="col-md-4">
-            <label class="form-label">Course</label>
-            <InputSelect @bind-Value="assignment.CurriculumCourseId" class="form-select">
-                <option value="">-- Select Course --</option>
-                @foreach (var c in curriculumCourses)
-                {
-                    <option value="@c.Id">@c.SubjectName</option>
-                }
-            </InputSelect>
-        </div>
+    <div class="col-md-4">
+        <label class="form-label">Course</label>
+        <InputSelect @bind-Value="assignment.CurriculumCourseId" class="form-select" TValue="int">
+            <option value="">-- Select Course --</option>
+            @foreach (var c in curriculumCourses)
+            {
+                <option value="@c.Id">@c.SubjectName</option>
+            }
+        </InputSelect>
+    </div>
 
-        <div class="col-md-4">
-            <label class="form-label">Semester</label>
-            <InputSelect @bind-Value="assignment.SemesterId" class="form-select">
-                <option value="">-- Select Semester --</option>
-                @foreach (var sem in semesters)
-                {
-                    <option value="@sem.Id">@sem.Name</option>
-                }
-            </InputSelect>
-        </div>
-
+    <div class="col-md-4">
+        <label class="form-label">Semester</label>
+        <InputSelect @bind-Value="assignment.SemesterId" class="form-select" TValue="int">
+            <option value="">-- Select Semester --</option>
+            @foreach (var sem in semesters)
+            {
+                <option value="@sem.Id">@sem.Name</option>
+            }
+        </InputSelect>
+    </div>
 
     <br />
     <div class="form-group">
@@ -90,7 +88,7 @@
     private List<SectionDto> sections = new();
     private List<SemesterDto> semesters = new();
 
-    [Inject] protected ToastService ToastService { get; set; } = default!;
+    private string baseUrl => Configuration["BaseApiUrl"];
 
     protected override async Task OnInitializedAsync()
     {
@@ -104,7 +102,6 @@
     {
         try
         {
-            var baseUrl = Configuration["BaseApiUrl"];
             teachers = await Http.GetFromJsonAsync<List<Teacher>>($"{baseUrl}teacher/list") ?? new();
         }
         catch (Exception ex)
@@ -117,7 +114,6 @@
     {
         try
         {
-            var baseUrl = Configuration["BaseApiUrl"];
             curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>($"{baseUrl}curriculumcourse") ?? new();
         }
         catch (Exception ex)
@@ -130,7 +126,6 @@
     {
         try
         {
-            var baseUrl = Configuration["BaseApiUrl"];
             sections = await Http.GetFromJsonAsync<List<SectionDto>>($"{baseUrl}section/list") ?? new();
         }
         catch (Exception ex)
@@ -143,7 +138,6 @@
     {
         try
         {
-            var baseUrl = Configuration["BaseApiUrl"];
             var response = await Http.GetAsync($"{baseUrl}student-course-registrations/semesters");
             if (response.IsSuccessStatusCode)
             {
@@ -159,53 +153,127 @@
             Logger.LogError(ex, "Error loading semesters");
             ToastService.Notify(new ToastMessage
                 {
-                    Type = BlazorBootstrap.ToastType.Danger,
+                    Type = ToastType.Danger,
                     Title = "Error",
                     Message = $"Error loading semesters: {ex.Message}"
                 });
         }
     }
 
-    private async Task LoadCourses()
+    private async Task OnGradeLevelChanged(ChangeEventArgs e)
     {
-        curriculumCourses.Clear();
-
-        if (assignment.GradeLevel == 0)
-            return;
-
-        try
+        if (int.TryParse(e.Value?.ToString(), out int selectedGrade))
         {
-            var baseUrl = Configuration["BaseApiUrl"];
-            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>(
-                $"{baseUrl}curriculumcourse/grade/{assignment.GradeLevel}") ?? new();
+            assignment.GradeLevel = selectedGrade;
+            await LoadCourses();
         }
-        catch (Exception ex)
+        else
         {
-            Logger.LogError(ex, $"Error loading courses for grade {assignment.GradeLevel}");
-            ToastService.Notify(new ToastMessage
-                {
-                    Type = BlazorBootstrap.ToastType.Danger,
-                    Title = "Error",
-                    Message = $"Failed to load courses for Grade {assignment.GradeLevel}."
-                });
+            assignment.GradeLevel = 0;
+            curriculumCourses.Clear();
         }
     }
 
+    private async Task LoadCourses()
+    {
+        curriculumCourses.Clear();
+        assignment.CurriculumCourseId = 0;
+
+        if (assignment.GradeLevel == 0)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Grade Required",
+                    Message = "Please select a grade level first."
+                });
+            return;
+        }
+
+        try
+        {
+            var response = await Http.GetAsync($"{baseUrl}curriculumcourse/grade/{assignment.GradeLevel}");
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+
+                try
+                {
+                    var result = JsonSerializer.Deserialize<ApiItemResponse<List<CurriculumCourseDto>>>(
+                        json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+                    if (result?.Success == true)
+                    {
+                        curriculumCourses = result.Data ?? new();
+                        ToastService.Notify(new ToastMessage
+                            {
+                                Type = ToastType.Success,
+                                Title = "Courses Loaded",
+                                Message = $"Loaded {curriculumCourses.Count} course(s)."
+                            });
+                        return;
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    curriculumCourses = JsonSerializer.Deserialize<List<CurriculumCourseDto>>(
+                        json,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Success,
+                            Title = "Courses Loaded",
+                            Message = $"Loaded {curriculumCourses.Count} course(s)."
+                        });
+                }
+                catch (Exception ex)
+                {
+                    ToastService.Notify(new ToastMessage
+                        {
+                            Type = ToastType.Danger,
+                            Title = "Deserialization Failed",
+                            Message = $"Could not read course list: {ex.Message}"
+                        });
+                }
+            }
+            else
+            {
+                ToastService.Notify(new ToastMessage
+                    {
+                        Type = ToastType.Danger,
+                        Title = "Load Failed",
+                        Message = "Failed to load courses for the selected grade."
+                    });
+            }
+        }
+        catch (Exception ex)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Danger,
+                    Title = "Network Error",
+                    Message = ex.Message
+                });
+        }
+    }
 
     private async Task Submit()
     {
         try
         {
-            var baseUrl = Configuration["BaseApiUrl"];
             assignment.SemesterName = semesters.FirstOrDefault(s => s.Id == assignment.SemesterId)?.Name;
 
-            var response = await Http.PostAsJsonAsync($"{baseUrl}teacherassign", assignment);
+            var response = await Http.PostAsJsonAsync($"{baseUrl}Teacher-Course-Assign", assignment);
 
             if (!response.IsSuccessStatusCode)
             {
                 ToastService.Notify(new ToastMessage
                     {
-                        Type = BlazorBootstrap.ToastType.Danger,
+                        Type = ToastType.Danger,
                         Title = "Error",
                         Message = "Failed to assign teacher."
                     });
@@ -214,7 +282,7 @@
 
             ToastService.Notify(new ToastMessage
                 {
-                    Type = BlazorBootstrap.ToastType.Success,
+                    Type = ToastType.Success,
                     Title = "Success",
                     Message = "Teacher assigned successfully."
                 });
@@ -226,12 +294,17 @@
             Logger.LogError(ex, "Error assigning teacher");
             ToastService.Notify(new ToastMessage
                 {
-                    Type = BlazorBootstrap.ToastType.Danger,
+                    Type = ToastType.Danger,
                     Title = "Error",
                     Message = "An error occurred during teacher assignment."
                 });
         }
     }
 
-
+    public class ApiItemResponse<T>
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; }
+        public T Data { get; set; }
+    }
 }

@@ -58,19 +58,20 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach (var section in availableSections)
+                                @foreach (var sec in availableSections)
                                 {
                                     <tr>
-                                        <td>@section.SectionName</td>
-                                        <td>@section.Capacity</td>
-                                        <td>@section.CurrentStudents</td>
+                                        <td>@sec.SectionName</td>
+                                        <td>@sec.Capacity</td>
+                                        <td>@sec.CurrentStudents</td>
                                         <td>
-                                            <span class="badge @GetAvailabilityBadgeClass(section)">
-                                                @(section.Capacity - section.CurrentStudents)
+                                            <span class="badge @GetAvailabilityBadgeClass(sec)">
+                                                @(sec.Capacity - sec.CurrentStudents)
                                             </span>
                                         </td>
                                     </tr>
                                 }
+
                             </tbody>
                         </table>
                     </div>

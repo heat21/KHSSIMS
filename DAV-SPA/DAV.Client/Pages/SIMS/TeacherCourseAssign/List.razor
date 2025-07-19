@@ -100,7 +100,7 @@ else
         try
         {
             var baseUrl = Configuration["BaseApiUrl"]?.TrimEnd('/') + "/";
-            assignments = await Http.GetFromJsonAsync<List<TeacherCourseAssign>>(baseUrl + "teacherassign/list");
+            assignments = await Http.GetFromJsonAsync<List<TeacherCourseAssign>>(baseUrl + "Teacher-Course-Assign/list");
         }
         catch (Exception ex)
         {

@@ -99,7 +99,19 @@ namespace DAV.Application.Services.LMSSrvices.DrivingLicenseService
 
             return apiItemResponse;
         }
+        public async Task<IReadOnlyList<StudentBioDto>> GetListById(int id)
+        {
+            var list = new List<StudentBioDto>();
+            var item = await _unitOfWork.StudentBioRepository.GetByIdAsync(id);
 
+            if (item is not null)
+            {
+                var data = _mapper.Map<StudentBioDto>(item);
+                list.Add(data);
+            }
+
+            return list;
+        }
 
     }
 }

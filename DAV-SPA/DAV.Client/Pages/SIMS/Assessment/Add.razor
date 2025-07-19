@@ -5,6 +5,7 @@
 @inject ILogger<Add> Logger
 @using System.ComponentModel.DataAnnotations
 @using DAV.Client.Models.SIMS.Assessment
+@using DAV.Client.Models.SIMS.StudentBio
 @using DAV.Client.Models.Common
 @using DAV.Client.Models.Settings
 @using System.Text.Json
@@ -19,7 +20,44 @@
     <h5>Assessment Registration</h5>
     <hr />
 
+<!-- First enum in single row -->
     <div class="row">
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["RegistrationType"]:</label>
+            <select class="form-select me-2" required>
+                <option value="">@localizer["Select Assessment Type"]</option>
+                @foreach (var source in Enum.GetValues(typeof(AssessmentStatus)).Cast<AssessmentStatus>())
+                {
+                    <option value="@source">@localizer[$"  Assessment {source}"]</option>
+                }
+            </select>
+        </div>
+        </div>
+
+    <div class="row col-md-6">
+
+
+        <BlazoredTypeahead SearchMethod="SearchStudent"
+                           TValue="StudentBio"
+                           TItem="StudentBio"
+                           Value="selectedStudents"
+                           ValueChanged="SelectedStudentChanged"
+                           ValueExpression="@(() => selectedStudents)"
+                           placeholder="Search Students...">
+
+            <SelectedTemplate Context="studentContext">
+                @{
+                    if (studentContext != null)
+                    {
+                        <text>@($"S{studentContext?.StudentBioId.ToString("D6")} {studentContext?.FirstName} {studentContext?.MiddleName} {studentContext?.LastName}")</text>
+                    }
+                }
+            </SelectedTemplate>
+            <ResultTemplate Context="applicant">
+                @($"S{applicant.StudentBioId.ToString("D6")} {applicant?.FirstName} {applicant?.MiddleName} {applicant?.LastName}")
+            </ResultTemplate>
+        </BlazoredTypeahead>
+    </div>
         <div class="col-md-3">
             <label class="form-label">Grade Level</label>
             <InputSelect @bind-Value="assessment.GradeLevel" class="form-select" @onchange="async () => await LoadCourses()">
@@ -66,7 +104,7 @@
             <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
             <ValidationMessage For="@(() => assessment.DateGiven)" />
         </div>
-    </div>
+    
 
     <br />
     <div class="form-group">
@@ -84,6 +122,8 @@
     private List<CurriculumCourseDto> courses = new();
     private List<AssessmentType> assessmentTypes = new();
     private bool _loadingCourses = false;
+    private List<StudentBio>? studentBios = new List<StudentBio>();
+    private StudentBio selectedStudents;
 
     [Inject] protected ToastService ToastService { get; set; } = default!;
 
@@ -123,7 +163,85 @@
                 });
         }
     }
+    private async Task<IEnumerable<StudentBio>> SearchStudent(string searchText)
+    {
+        var baseUrl = Configuration["BaseApiUrl"];
+        int.TryParse(searchText, out int id);
+        var students = new List<StudentBio>();
+        using (var response = await Http.GetAsync(baseUrl + $"student-bio/list-by-id/{id}"))
+        {
+            if (response.IsSuccessStatusCode && response.Content != null)
+            {
+                students = (await response.Content.ReadFromJsonAsync<List<StudentBio>>()) ?? new List<StudentBio>();
+            }
+        }
+        return students;
+    }
+    private async Task SelectedLicenseChanged(StudentBio result)
+    {
+        selectedStudents = result;
 
+        if (result == null)
+        {
+            assessment!.StudentBioId = 0;
+            // Model!.PlateNumberIssuanceId = 0;
+            return;
+        }
+        else
+        {
+            assessment!.StudentBioId = result.StudentBioId;
+
+
+
+            StateHasChanged();
+        }
+
+        if (assessment?.StudentBioId == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = "License ID is not set."
+                });
+            return;
+        }
+
+
+        // Additional code...
+    }
+    private async Task SelectedStudentChanged(StudentBio result)
+    {
+        selectedStudents = result;
+
+        if (result == null)
+        {
+            assessment!.StudentBioId = 0;
+            // Model!.PlateNumberIssuanceId = 0;
+            return;
+        }
+        else
+        {
+            assessment!.StudentBioId = result.StudentBioId;
+
+
+
+            StateHasChanged();
+        }
+
+        if (assessment?.StudentBioId == null)
+        {
+            ToastService.Notify(new ToastMessage
+                {
+                    Type = ToastType.Warning,
+                    Title = "Warning",
+                    Message = "License ID is not set."
+                });
+            return;
+        }
+
+        // Additional code...
+    }
     private async Task LoadCourses()
     {
         if (assessment.GradeLevel == 0)

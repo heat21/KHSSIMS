@@ -10,7 +10,7 @@ namespace DAV.Client.Models.SIMS.Assessment
         public int SectionId { get; set; }
         public int CurriculumCourseId { get; set; }
        // public CurriculumCourse Course { get; set; }
-        public Teacher teacher { get; set; }
+       // public Teacher teacher { get; set; }
         //GradeLevel GradeLevel { get; set; }
         public int GradeLevel { get; set; }
         public string? TeacherName { get; set; } = string.Empty;

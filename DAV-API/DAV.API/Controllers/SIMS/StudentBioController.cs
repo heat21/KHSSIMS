@@ -47,6 +47,20 @@ namespace DAV.API.Controllers.SIMS
                 throw new Exception(ex.Message);
             }
         }
+        [HttpGet("list-by-id/{id}")]
+        [ProducesResponseType(typeof(List<StudentBioDto>), 200)]
+        public async Task<IActionResult> GetListById(int id)
+        {
+            try
+            {
+                var response = await _StudentBioService.GetListById(id);
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(ex.Message);
+            }
+        }
         [HttpPost]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
         [ProducesResponseType(typeof(StudentBioDto), 200)]

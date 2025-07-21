@@ -1,5 +1,6 @@
 ﻿using DAV.Client.Models.Common;
 using DAV.Client.Models.Settings;
+using System.ComponentModel.DataAnnotations;
 
 namespace DAV.Client.Models.SIMS.Assessment
 {
@@ -29,7 +30,9 @@ namespace DAV.Client.Models.SIMS.Assessment
 
         // Assessment details
         public GradeLevel GradeLevel { get; set; }
-        public decimal TotalMarks { get; set; } = 100; // Default to 100 marks
+        [Range(1, 100, ErrorMessage = "Total marks must be between 1 and 100.")]
+        public decimal TotalMarks { get; set; } = 100;
+
 
         // Fields specific to inactive assessments
         public AssessmentType? AssessmentType { get; set; }

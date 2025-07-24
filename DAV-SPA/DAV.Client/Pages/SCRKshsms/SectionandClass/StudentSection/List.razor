@@ -691,46 +691,116 @@
 
 <style>
     .management-container {
+        width: 100%;
         max-width: 1400px;
         margin: 0 auto;
-        padding: 2rem 1rem;
+        padding: 1rem;
     }
 
+    /* Card styling */
     .filter-card, .bulk-actions-card, .export-card, .data-table-card {
         border-radius: 0.5rem;
         box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
         margin-bottom: 1.5rem;
+        overflow: hidden; /* Prevent content from overflowing */
     }
 
     .card-header {
         background-color: #f8f9fa;
         border-bottom: 1px solid rgba(0, 0, 0, 0.125);
-        padding: 0.75rem 1.25rem;
+        padding: 0.75rem 1rem;
     }
 
+    /* Responsive form layout */
     .form-group {
         margin-bottom: 1rem;
     }
 
-    .table th a {
-        text-decoration: none;
-        color: inherit;
-        cursor: pointer;
+    /* Table responsive fixes */
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
     }
 
+    .table {
+        min-width: 800px; /* Minimum width before scrolling kicks in */
+        width: 100%;
+    }
+
+    /* Mobile-optimized table cells */
+    @@media (max-width: 768px) {
+        .table td, .table th
+
+    {
+        padding: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .table td:last-child {
+        white-space: nowrap; /* Keep action buttons in one line */
+    }
+
+    }
+
+    /* Filter form adjustments */
+    @@media (max-width: 992px) {
+        .filter-card .col-md-2, .filter-card .col-md-3
+
+    {
+        width: 50%;
+        margin-bottom: 0.5rem;
+    }
+
+    }
+
+    @@media (max-width: 576px) {
+        .filter-card .col-md-2, .filter-card .col-md-3
+
+    {
+        width: 100%;
+    }
+
+    .filter-card .text-end {
+        text-align: left !important;
+    }
+
+    .filter-card .btn {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    }
+
+    /* Bulk actions adjustments */
+    .bulk-actions-card .row {
+        align-items: center;
+    }
+
+    @@media (max-width: 768px) {
+        .bulk-actions-card .col-md-4
+
+    {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    .bulk-actions-card .text-end {
+        text-align: left !important;
+    }
+
+    }
+
+    /* Pagination improvements */
     .pagination {
         margin-top: 1rem;
+        flex-wrap: wrap;
     }
 
-    .page-item.active .page-link {
-        background-color: #0d6efd;
-        border-color: #0d6efd;
+    .page-item {
+        margin: 0.25rem;
     }
 
-    .page-link {
-        color: #0d6efd;
-    }
-
+    /* Badge styling */
     .badge {
         padding: 0.35em 0.65em;
         font-size: 0.875em;
@@ -751,5 +821,25 @@
 
     .bg-secondary {
         background-color: #6c757d !important;
+    }
+
+    /* Button spacing for mobile */
+    @@media (max-width: 576px) {
+        .btn
+
+    {
+        margin-bottom: 0.5rem;
+    }
+
+    .data-table-card .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .data-table-card .btn {
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+
     }
 </style>

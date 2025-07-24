@@ -356,160 +356,59 @@
 }
 
 <style>
-    .assignment-container {
-        max-width: 100%;
-        padding: 0.5rem;
+    /* ===== CREATE PAGE STYLES ===== */
+    /* Form container */
+    .create-form-container {
+        max-width: 1200px;
         margin: 0 auto;
+        padding: 1.5rem;
     }
 
-    /* Card Styling */
-    .grade-selector.card, .stats-bar.card {
+    /* Card styling */
+    .create-card {
         border-radius: 0.5rem;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
-        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 1.5rem;
     }
 
-    .card-header {
-        background-color: #f8f9fa;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.125);
-        padding: 0.75rem 1rem;
+    /* Assignment table */
+    .assignment-table-container {
+        overflow-x: auto;
+        background: white;
+        border-radius: 0.5rem;
     }
 
-    /* Stats Bar */
-    .stats-bar .d-flex {
-        gap: 1rem;
-        flex-wrap: wrap;
+    .assignment-table {
+        min-width: 900px;
     }
 
-    .stats-bar .badge {
-        font-size: 1rem;
+    /* Section select dropdowns */
+    .section-select {
+        min-width: 250px;
+    }
+
+    /* Stats bar */
+    .stats-badge {
+        font-size: 1.1rem;
         padding: 0.5em 0.75em;
     }
 
-    /* Table Responsiveness */
-    .table-responsive {
-        width: 100%;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .table {
-        min-width: 800px;
-        width: 100%;
-        margin-bottom: 0;
-    }
-
-        .table th {
-            white-space: nowrap;
-            position: sticky;
-            top: 0;
-            background-color: #f8f9fa;
-            z-index: 10;
-        }
-
-    /* Form Elements */
-    .form-select {
-        width: 100%;
-    }
-
-    .sec-select {
-        min-width: 200px;
-    }
-
-    /* Pagination */
-    .card-footer {
-        background-color: #f8f9fa;
-        border-top: 1px solid rgba(0, 0, 0, 0.125);
-        padding: 0.75rem 1rem;
-    }
-
-    .page-size-select {
-        width: auto;
-    }
-
-    /* Loading Overlay */
-    .loading-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-color: rgba(255, 255, 255, 0.8);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 1000;
-    }
-
-    /* Action Buttons */
-    .action-buttons {
-        margin-top: 1rem;
-        padding: 0.5rem 0;
-    }
-
-    /* Mobile Optimizations */
+    /* Mobile optimizations */
     @@media (max-width: 768px) {
-        .assignment-container
-
-    {
-        padding: 0.25rem;
-    }
-
-    .grade-selector .row > div {
-        margin-bottom: 0.5rem;
-    }
-
-    .grade-selector .btn {
-        width: 100%;
-    }
-
-    .stats-bar .d-flex > div {
-        flex: 1 1 40%;
-        min-width: 120px;
-        margin-bottom: 0.5rem;
-    }
-
-    .table td, .table th {
-        padding: 0.5rem;
-        font-size: 0.875rem;
-    }
-
-    .card-footer .d-flex {
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-        .card-footer .d-flex > div {
-            width: 100%;
-            justify-content: center;
-            text-align: center;
+        .create-form-container {
+            padding: 0.5rem;
         }
 
-    .action-buttons .d-flex {
-        flex-direction: column;
-        gap: 0.5rem;
-    }
+        .section-select {
+            min-width: 100%;
+        }
 
-    .action-buttons .btn {
-        width: 100%;
-    }
+        .stats-bar .col {
+            margin-bottom: 1rem;
+        }
 
-    }
-
-    @@media (max-width: 576px) {
-        .stats-bar .d-flex > div
-
-    {
-        flex: 1 1 100%;
-    }
-
-    .sec-select {
-        min-width: 100%;
-    }
-
-    .table td:last-child {
-        white-space: normal;
-    }
-
+        .action-buttons .btn {
+            width: 100%;
+        }
     }
 </style>

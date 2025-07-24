@@ -34,7 +34,7 @@
                         <label for="gradeLevelFilter">Grade Level</label>
                         <select @bind="filterModel.GradeLevel" class="form-control" id="gradeLevelFilter">
                             <option value="">All</option>
-                            @for (int i = 1; i <= 12; i++)
+                            @for (int i = 9; i <= 12; i++)
                             {
                                 <option value="@i">Grade @i</option>
                             }
@@ -100,7 +100,7 @@
     </div>
 
     <!-- Export Section -->
-    <div class="card export-card mb-4">
+   @*  <div class="card export-card mb-4">
         <div class="card-header">
             <h5>Export Data</h5>
         </div>
@@ -109,7 +109,7 @@
                 <i class="bi bi-file-earmark-excel"></i> Export to Excel
             </button>
         </div>
-    </div>
+    </div> *@
 
     <!-- Main Table -->
     <div class="card data-table-card">

@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-
+using OfficeOpenXml;
 namespace DAV.WebAPI.Controllers
 {
     [Route("api/student-sections")]
@@ -25,15 +25,15 @@ namespace DAV.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<PagedResponse<StudentSectionDto>>> GetAll(
-           [FromQuery] string status,
-           [FromQuery] int? studentBioId,
-           [FromQuery] DateTime? dateFrom,
-           [FromQuery] DateTime? dateTo,
-           [FromQuery] int page = 1,
-           [FromQuery] int pageSize = 10,
-           [FromQuery] string sortColumn = "Id",
-           [FromQuery] string sortDirection = "asc")
+        public async Task<ActionResult<PagedResponse<StudentSectionListDto>>> GetAll(
+     [FromQuery] string? status,
+     [FromQuery] int? studentBioId,
+     [FromQuery] DateTime? dateFrom,
+     [FromQuery] DateTime? dateTo,
+     [FromQuery] int page = 1,
+     [FromQuery] int pageSize = 10,
+     [FromQuery] string sortColumn = "Id",
+     [FromQuery] string sortDirection = "asc")
         {
             var result = await _service.GetAllAsync(
                 status, studentBioId, dateFrom, dateTo,
@@ -44,7 +44,6 @@ namespace DAV.WebAPI.Controllers
 
             return Ok(result);
         }
-
         [HttpGet("{id}")]
         public async Task<ActionResult<StudentSectionDto>> GetById(int id)
         {
@@ -166,6 +165,55 @@ namespace DAV.WebAPI.Controllers
             var result = await _service.BulkGraduateAsync(ids);
             return result.Succeeded ? Ok(result) : BadRequest(result);
         }
+        [HttpGet("export/excel")]
+        public async Task<IActionResult> ExportToExcel()
+        {
+            try
+            {
+                var items = await _service.GetAllForExportAsync();
+                using (var package = new ExcelPackage())
+                {
+                    var worksheet = package.Workbook.Worksheets.Add("StudentSections");
+
+                    // Headers
+                    worksheet.Cells[1, 1].Value = "Student ID";
+                    worksheet.Cells[1, 2].Value = "Student Name";
+                    worksheet.Cells[1, 3].Value = "Gender";
+                    worksheet.Cells[1, 4].Value = "Section";
+                    worksheet.Cells[1, 5].Value = "Grade Level";
+                    worksheet.Cells[1, 6].Value = "Enrollment Date";
+                    worksheet.Cells[1, 7].Value = "Status";
+
+                    // Data
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        worksheet.Cells[i + 2, 1].Value = items[i].StudentBioId;
+                        worksheet.Cells[i + 2, 2].Value = items[i].StudentName;
+                        worksheet.Cells[i + 2, 3].Value = items[i].Gender;
+                        worksheet.Cells[i + 2, 4].Value = items[i].SectionName;
+                        worksheet.Cells[i + 2, 5].Value = items[i].GradeLevel;
+                        worksheet.Cells[i + 2, 6].Value = items[i].EnrollmentDate.ToString("yyyy-MM-dd");
+                        worksheet.Cells[i + 2, 7].Value = items[i].Status;
+                    }
+
+                    var stream = new MemoryStream();
+                    package.SaveAs(stream);
+                    stream.Position = 0;
+
+                    return File(stream,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        $"StudentSections_{DateTime.Now:yyyyMMdd}.xlsx");
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ApiResponse
+                {
+                    Succeeded = false,
+                    Message = ex.Message
+                });
+            }
+        }
 
         [HttpPost("bulk/transfer")]
         public async Task<ActionResult<ApiResponse>> BulkTransfer([FromBody] BulkTransferRequest request)
@@ -173,7 +221,20 @@ namespace DAV.WebAPI.Controllers
             var result = await _service.BulkTransferAsync(request.StudentSectionIds, request.NewSectionId);
             return result.Succeeded ? Ok(result) : BadRequest(result);
         }
+        [HttpGet("assignment-data/{gradeLevel}")]
+        public async Task<ActionResult<AssignmentDataDto>> GetAssignmentData(int gradeLevel)
+        {
+            var result = await _service.GetAssignmentDataAsync(gradeLevel);
+            return Ok(result);
+        }
 
+        [HttpPost("manual-assign")]
+        public async Task<ActionResult<ApiResponse>> ManualAssignStudents(
+     [FromBody] List<StudentSectionDto> assignments) // Remove any [FromRoute] or [FromQuery] attributes
+        {
+            var result = await _service.ManualAssignStudentsAsync(assignments);
+            return result.Succeeded ? Ok(result) : BadRequest(result);
+        }
         [HttpDelete("{id}")]
         public async Task<ActionResult<ApiResponse>> Delete(int id)
         {

@@ -37,6 +37,13 @@ namespace DAV.Domain.Repositories
             await _context.SaveChangesAsync();
             return true;
         }
+        public async Task<List<Section>> GetSectionsByIds(List<int> sectionIds)
+        {
+            return await _context.Sections
+                .Where(s => sectionIds.Contains(s.Id))
+                .Include(s => s.Class)
+                .ToListAsync();
+        }
         public async Task AddAsync(Section registration)
         {
             await _context.Sections.AddAsync(registration);

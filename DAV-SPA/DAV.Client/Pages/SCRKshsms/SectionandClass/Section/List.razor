@@ -141,9 +141,9 @@
 </ErrorBoundary>
 
 @code {
-    private List<SectionDto> sections = new();
-    private List<SectionDto> filteredSections = new();
-    private IEnumerable<SectionDto> pagedSections => filteredSections
+    private List<SectionReadDto> sections = new();
+    private List<SectionReadDto> filteredSections = new();
+    private IEnumerable<SectionReadDto> pagedSections => filteredSections
         .Skip((currentPage - 1) * pageSize)
         .Take(pageSize);
 
@@ -185,59 +185,38 @@
         }
     }
 
-        private async Task LoadSections()
+    private async Task LoadSections()
+    {
+        try
         {
-            try
+            isLoading = true;
+            loadFailed = false;
+            StateHasChanged();
+
+            var response = await Http.GetFromJsonAsync<ApiResponse<List<SectionReadDto>>>($"{baseUrl}sections");
+
+            if (response?.Success == true)
             {
-                isLoading = true;
-                loadFailed = false;
-                StateHasChanged();
-
-                var response = await Http.GetAsync($"{baseUrl}sections");
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-
-                    // Try to parse the response in different formats
-                    try
-                    {
-                        // First try direct list deserialization
-                        sections = JsonSerializer.Deserialize<List<SectionDto>>(
-                            content,
-                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-                            ?? new List<SectionDto>();
-                    }
-                    catch (JsonException)
-                    {
-                        // If direct list fails, try wrapped response format
-                        var wrappedResponse = JsonSerializer.Deserialize<ApiResponse<List<SectionDto>>>(
-                            content,
-                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                        sections = wrappedResponse?.Data ?? new List<SectionDto>();
-                    }
-
-                    ApplyFilters();
-                }
-                else
-                {
-                    errorMessage = $"API returned status code: {response.StatusCode}";
-                    loadFailed = true;
-                }
+                sections = response.Data ?? new List<SectionReadDto>();
+                ApplyFilters();
             }
-            catch (Exception ex)
+            else
             {
-                errorMessage = $"Failed to load sections: {ex.Message}";
+                errorMessage = response?.Message ?? "Failed to load sections";
                 loadFailed = true;
             }
-            finally
-            {
-                isLoading = false;
-                StateHasChanged();
-            }
         }
-
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load sections: {ex.Message}";
+            loadFailed = true;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
         // Add this class to handle wrapped API responses
         public class ApiResponse<T>
         {
@@ -372,7 +351,7 @@
             });
     }
 
-    public class SectionDto
+    public class SectionReadDto
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;

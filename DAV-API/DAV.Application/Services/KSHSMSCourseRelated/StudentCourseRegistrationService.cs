@@ -25,7 +25,7 @@ namespace DAV.Application.Services
         private readonly ICurriculumCourseRepository _courseRepo;
         private readonly IStudentBioRepository _studentRepo;
         private readonly IMapper _mapper;
-        private readonly ISectionRepository _sectionRepo;
+        private readonly IStudentSectionRepository _sectionRepo;
 
         public RegistrationService(
             IStudentCourseRegistrationRepository registrationRepo,
@@ -33,7 +33,7 @@ namespace DAV.Application.Services
             ICurriculumCourseRepository courseRepo,
             IStudentBioRepository studentRepo,
             IMapper mapper,
-            ISectionRepository sectionRepo)
+            IStudentSectionRepository sectionRepo)
         {
             _registrationRepo = registrationRepo;
             _semesterRepo = semesterRepo;
@@ -45,14 +45,18 @@ namespace DAV.Application.Services
 
         public async Task<RegistrationResult> RegisterStudentAsync(StudentRegistrationRequestDto model)
         {
-            var section = await _sectionRepo.GetByIdAsync(model.StudentSectionId);
-            if (section == null)
-                return new RegistrationResult(false, "Invalid section selection");
-
+            var studentSection = await _sectionRepo.GetByStudentAsync(model.StudentBioId);
+            if (studentSection == null)
+                return new RegistrationResult(false, "Student has not selected any section yet");
+            foreach (var sec in studentSection)
+                {
+                model.StudentSectionId = sec.Id;
+            };
+        
             // Verify student is enrolled in this section
-            var isEnrolled = await _sectionRepo.IsStudentEnrolledAsync(model.StudentBioId, model.StudentSectionId);
-            if (!isEnrolled)
-                return new RegistrationResult(false, "Student is not enrolled in this section");
+            //var isEnrolled = await _sectionRepo.IsStudentEnrolledAsync(model.StudentBioId, studentSection.FirstOrDefault();
+            //if (!isEnrolled)
+            //    return new RegistrationResult(false, "Student is not enrolled in the selected section");
 
             if (model.SelectedCourseIds == null || model.SelectedCourseIds.Count == 0)
             {
@@ -70,7 +74,7 @@ namespace DAV.Application.Services
             var registrations = new List<StudentCourseRegistration>();
             foreach (var courseId in model.SelectedCourseIds)
             {
-                if (await _registrationRepo.IsRegisteredAsync(model.StudentBioId,model.StudentBioId, courseId, model.SemesterId))
+                if (await _registrationRepo.IsRegisteredAsync(model.StudentSectionId, model.StudentBioId, courseId, model.SemesterId))
                     continue;
 
                 registrations.Add(new StudentCourseRegistration

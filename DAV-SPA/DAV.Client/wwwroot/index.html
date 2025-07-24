@@ -155,13 +155,22 @@
         <div class="loading-progress-text"></div>-->
         <div class="spinner"></div>
     </div>
-
     <!--<div id="blazor-error-ui">
         An unhandled error has occurred.
         <a href="" class="reload">Reload</a>
         <a class="dismiss">🗙</a>
     </div>-->
     <!-- Blazor WebAssembly JS -->
+    <script>
+        function downloadFile(filename, contentType, base64Data) {
+            const link = document.createElement('a');
+            link.href = `data:${contentType};base64,${base64Data}`;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
     <script src="_framework/blazor.webassembly.js"></script>
 
     <!-- FontAwesome JS -->

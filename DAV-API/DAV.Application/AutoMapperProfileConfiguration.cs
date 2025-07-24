@@ -110,7 +110,7 @@ namespace DAV.Application
                 d.TotalPages = s.TotalPages;
                 d.TotalItems = s.TotalItems;
             });
-            CreateMap<StudentBioDto, StudentBio>().ReverseMap();
+            CreateMap<Domain.Models.SIMS.StudentBio.StudentBioDto, StudentBio>().ReverseMap();
             CreateMap<Page<StudentBio>, Pagination>().BeforeMap((s, d) =>
             {
                 d.PageNumber = s.PageNumber;

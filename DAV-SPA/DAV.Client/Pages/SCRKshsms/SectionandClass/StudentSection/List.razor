@@ -1,4 +1,5 @@
 ﻿@page "/student-sections"
+@attribute [Authorize]
 @using System.Text.Json
 @using System.Text.Json.Serialization
 @inject HttpClient Http
@@ -17,7 +18,7 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="form-group">
                         <label for="statusFilter">Status</label>
                         <select @bind="filterModel.Status" class="form-control" id="statusFilter">
@@ -28,9 +29,21 @@
                         </select>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="form-group">
-                        <label for="studentFilter">Student Bio ID</label>
+                        <label for="gradeLevelFilter">Grade Level</label>
+                        <select @bind="filterModel.GradeLevel" class="form-control" id="gradeLevelFilter">
+                            <option value="">All</option>
+                            @for (int i = 1; i <= 12; i++)
+                            {
+                                <option value="@i">Grade @i</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-group">
+                        <label for="studentFilter">Student ID</label>
                         <input type="number" @bind="filterModel.StudentBioId" class="form-control" id="studentFilter" />
                     </div>
                 </div>
@@ -78,8 +91,8 @@
                     <button class="btn btn-primary" @onclick="ExecuteBulkAction" disabled="@(!selectedItems.Any())">
                         Execute
                     </button>
-                    <button class="btn btn-secondary" @onclick="SelectAll">
-                        @(selectedItems.Count == pagedItems.Count ? "Deselect All" : "Select All")
+                    <button class="btn btn-secondary" @onclick="ToggleSelectAll">
+                        @(selectAll ? "Deselect All" : "Select All")
                     </button>
                 </div>
             </div>
@@ -92,10 +105,7 @@
             <h5>Export Data</h5>
         </div>
         <div class="card-body">
-            <button class="btn btn-success" @onclick="() => ExportToCsv()">
-                <i class="bi bi-file-earmark-excel"></i> Export to CSV
-            </button>
-            <button class="btn btn-success" @onclick="() => ExportToExcel()">
+            <button class="btn btn-success" @onclick="ExportToExcel">
                 <i class="bi bi-file-earmark-excel"></i> Export to Excel
             </button>
         </div>
@@ -129,33 +139,17 @@
                         <thead>
                             <tr>
                                 <th style="width: 50px;">
-                                    <input type="checkbox" @bind="selectAll" @onclick="ToggleSelectAll" />
+                                    <input type="checkbox" 
+                                           checked="@selectAll" 
+                                           @onchange="ToggleSelectAll" />
                                 </th>
-                                <th>
-                                    <a href="#" @onclick="@(() => SortBy("Id"))">
-                                        ID @GetSortIcon("Id")
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="#" @onclick="@(() => SortBy("StudentBioId"))">
-                                        Student ID @GetSortIcon("StudentBioId")
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="#" @onclick="@(() => SortBy("SectionId"))">
-                                        Section ID @GetSortIcon("SectionId")
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="#" @onclick="@(() => SortBy("EnrollmentDate"))">
-                                        Enrollment Date @GetSortIcon("EnrollmentDate")
-                                    </a>
-                                </th>
-                                <th>
-                                    <a href="#" @onclick="@(() => SortBy("Status"))">
-                                        Status @GetSortIcon("Status")
-                                    </a>
-                                </th>
+                                <th>Student ID</th>
+                                <th>Student Name</th>
+                                <th>Gender</th>
+                                <th>Section</th>
+                                <th>Grade Level</th>
+                                <th>Enrollment Date</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -164,13 +158,15 @@
                             {
                                 <tr>
                                     <td>
-                                        <input type="checkbox" 
+                                        <input type="checkbox"
                                                checked="@selectedItems.Contains(item.Id)"
-                                               @onclick="@(() => ToggleSelection(item.Id))" />
+                                               @onchange="@((e) => ToggleSelection(item.Id, e))" />
                                     </td>
-                                    <td>@item.Id</td>
                                     <td>@item.StudentBioId</td>
-                                    <td>@item.SectionId</td>
+                                    <td>@item.Student?.FullName</td>
+                                    <td>@item.Student?.Gender.ToString()</td>
+                                    <td>@item.Section?.Name</td>
+                                    <td>@item.Section?.Class?.GradeLevel</td>
                                     <td>@item.EnrollmentDate.ToShortDateString()</td>
                                     <td>
                                         <span class="badge @GetStatusClass(item.Status)">
@@ -178,18 +174,18 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <button class="btn btn-sm btn-info" @onclick="() => ViewDetails(item.Id)">
+                                        <button class="btn btn-sm btn-primary" @onclick="() => ViewDetails(item.Id)">
                                             <i class="bi bi-eye"></i>
                                         </button>
                                         <button class="btn btn-sm btn-warning" @onclick="() => EditSection(item.Id)">
                                             <i class="bi bi-pencil"></i>
                                         </button>
-                                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteSection(item.Id)">
+                                        <button class="btn btn-sm btn-danger" @onclick="async () => await DeleteSection(item.Id)">
                                             <i class="bi bi-trash"></i>
                                         </button>
-                                        @if (item.Status == "Active")
+                                        @if (item.Status != "Graduated")
                                         {
-                                            <button class="btn btn-sm btn-success" @onclick="() => GraduateStudent(item.Id)">
+                                            <button class="btn btn-sm btn-info" @onclick="async () => await GraduateStudent(item.Id)">
                                                 <i class="bi bi-award"></i>
                                             </button>
                                         }
@@ -204,31 +200,31 @@
                 <nav aria-label="Page navigation">
                     <ul class="pagination justify-content-center">
                         <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                            <a class="page-link" href="#" @onclick="() => ChangePage(1)">First</a>
+                            <a class="page-link" href="#" @onclick="async () => await ChangePage(1)">First</a>
                         </li>
                         <li class="page-item @(currentPage == 1 ? "disabled" : "")">
-                            <a class="page-link" href="#" @onclick="() => ChangePage(currentPage - 1)">Previous</a>
+                            <a class="page-link" href="#" @onclick="async () => await ChangePage(currentPage - 1)">Previous</a>
                         </li>
 
                         @for (int i = startPage; i <= endPage; i++)
                         {
                             <li class="page-item @(i == currentPage ? "active" : "")">
-                                <a class="page-link" href="#" @onclick="() => ChangePage(i)">@i</a>
+                                <a class="page-link" href="#" @onclick="async () => await ChangePage(i)">@i</a>
                             </li>
                         }
 
                         <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                            <a class="page-link" href="#" @onclick="() => ChangePage(currentPage + 1)">Next</a>
+                            <a class="page-link" href="#" @onclick="async () => await ChangePage(currentPage + 1)">Next</a>
                         </li>
                         <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
-                            <a class="page-link" href="#" @onclick="() => ChangePage(totalPages)">Last</a>
+                            <a class="page-link" href="#" @onclick="async () => await ChangePage(totalPages)">Last</a>
                         </li>
                     </ul>
                 </nav>
 
                 <div class="text-center">
                     <span>Showing @((currentPage - 1) * pageSize + 1) to @Math.Min(currentPage * pageSize, totalItems) of @totalItems entries</span>
-                    <select @bind="PageSize" class="form-select d-inline-block w-auto mx-2">
+                    <select  @onchange="async () => await PageSizeChanged()" class="form-select d-inline-block w-auto mx-2">
                         <option value="10">10 per page</option>
                         <option value="25">25 per page</option>
                         <option value="50">50 per page</option>
@@ -240,26 +236,73 @@
     </div>
 </div>
 
+
+
+
+
 @code {
-    // Models
-    public class StudentSectionDto
+    public class StudentSectionListDto
     {
         public int Id { get; set; }
         public int StudentBioId { get; set; }
+        public StudentDto Student { get; set; }
         public int SectionId { get; set; }
+        public SectionGetDto Section { get; set; }
         public DateTime EnrollmentDate { get; set; }
         public DateTime? ExitDate { get; set; }
         public string Status { get; set; } = "Active";
     }
 
+    public class StudentDto
+    {
+        public string FullName { get; set; }
+        public Gender Gender { get; set; }
+    }
+
+    public class SectionGetDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public ClassDto Class { get; set; }
+    }
+
+    public enum Gender
+    {
+        Male,
+        Female
+    }
+    private async Task PageSizeChanged()
+    {
+        currentPage = 1;
+        await LoadData();
+    }
+
+
+    public class ClassDto
+    {
+        public int GradeLevel { get; set; }
+    }
+
     public class FilterModel
     {
-        public string Status { get; set; }
+        public string Status { get; set; } = "Active";
         public int? StudentBioId { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
-    }
+        public int? GradeLevel { get; set; }
+        //public string Status { get; set; } = "Active";
 
+    }
+    public class StudentSectionExportDto
+    {
+        public int StudentBioId { get; set; }
+        public string StudentName { get; set; }
+        public string Gender { get; set; }
+        public string SectionName { get; set; }
+        public int GradeLevel { get; set; }
+        public DateTime EnrollmentDate { get; set; }
+        public string Status { get; set; }
+    }
     public class PagedResponse<T>
     {
         public List<T> Items { get; set; }
@@ -269,8 +312,8 @@
     }
 
     // State
-    private List<StudentSectionDto> allItems = new();
-    private List<StudentSectionDto> pagedItems = new();
+    private List<StudentSectionListDto> allItems = new();
+    private List<StudentSectionListDto> pagedItems = new();
     private FilterModel filterModel = new();
     private HashSet<int> selectedItems = new();
     private bool selectAll = false;
@@ -287,7 +330,7 @@
     private const int maxVisiblePages = 5;
 
     // Sorting
-    private string sortColumn = "Id";
+    private string sortColumn = "StudentBioId";
     private string sortDirection = "asc";
     private bool isLoading = true;
     private string baseUrl = string.Empty;
@@ -305,17 +348,18 @@
 
         try
         {
-            // Build query string
             var query = new List<string>();
             if (!string.IsNullOrEmpty(filterModel.Status))
-                query.Add($"status={filterModel.Status}");
+                query.Add($"status={Uri.EscapeDataString(filterModel.Status)}");
             if (filterModel.StudentBioId.HasValue)
-                query.Add($"studentBioId={filterModel.StudentBioId}");
+                query.Add($"studentBioId={filterModel.StudentBioId.Value}");
             if (filterModel.DateFrom.HasValue)
                 query.Add($"dateFrom={filterModel.DateFrom.Value:yyyy-MM-dd}");
             if (filterModel.DateTo.HasValue)
                 query.Add($"dateTo={filterModel.DateTo.Value:yyyy-MM-dd}");
-            
+            if (filterModel.GradeLevel.HasValue)
+                query.Add($"gradeLevel={filterModel.GradeLevel.Value}");
+
             query.Add($"page={currentPage}");
             query.Add($"pageSize={pageSize}");
             query.Add($"sortColumn={sortColumn}");
@@ -326,13 +370,17 @@
 
             if (response.IsSuccessStatusCode)
             {
-                var content = await response.Content.ReadAsStringAsync();
-                var pagedResponse = JsonSerializer.Deserialize<PagedResponse<StudentSectionDto>>(
-                    content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                var options = new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new JsonStringEnumConverter() }
+                };
 
-                allItems = pagedResponse.Items;
-                totalItems = pagedResponse.TotalCount;
+                var content = await response.Content.ReadAsStringAsync();
+                var pagedResponse = JsonSerializer.Deserialize<PagedResponse<StudentSectionListDto>>(content, options);
+
+                allItems = pagedResponse?.Items ?? new List<StudentSectionListDto>();
+                totalItems = pagedResponse?.TotalCount ?? 0;
                 totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
 
                 CalculatePageRange();
@@ -340,12 +388,13 @@
             }
             else
             {
-                ShowToast("Failed to load data", "danger");
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Failed to load data: {errorContent}", "danger");
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error: {ex.Message}", "danger");
+            ShowToast($"Error loading data: {ex.Message}", "danger");
         }
         finally
         {
@@ -405,37 +454,28 @@
         await LoadData();
     }
 
-    //private int pageSize = 10;
-    private int PageSize
+    private async Task OnPageSizeChanged(ChangeEventArgs e)
     {
-        get => pageSize;
-        set
+        if (int.TryParse(e.Value?.ToString(), out int newSize))
         {
-            if (pageSize != value)
-            {
-                pageSize = value;
-                _ = PageSizeChanged(); // fire-and-forget async method
-            }
+            pageSize = newSize;
+            currentPage = 1;
+            await LoadData();
         }
     }
 
-    private async Task PageSizeChanged()
+    private void ToggleSelection(int itemId, ChangeEventArgs e)
     {
-        currentPage = 1;
-        await LoadData();
-    }
-
-    private void ToggleSelection(int itemId)
-    {
-        if (selectedItems.Contains(itemId))
-            selectedItems.Remove(itemId);
-        else
+        var isChecked = (bool)e.Value;
+        if (isChecked)
             selectedItems.Add(itemId);
+        else
+            selectedItems.Remove(itemId);
 
         selectAll = selectedItems.Count == pagedItems.Count;
     }
 
-    private void ToggleSelectAll()
+    private async Task ToggleSelectAll()
     {
         selectAll = !selectAll;
         if (selectAll)
@@ -446,120 +486,69 @@
         {
             selectedItems.Clear();
         }
-    }
-
-    private void SelectAll()
-    {
-        if (selectedItems.Count == pagedItems.Count)
-        {
-            selectedItems.Clear();
-            selectAll = false;
-        }
-        else
-        {
-            selectedItems = new HashSet<int>(pagedItems.Select(x => x.Id));
-            selectAll = true;
-        }
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task ExecuteBulkAction()
     {
-        if (!selectedItems.Any()) return;
+        if (!selectedItems.Any())
+        {
+            ShowToast("Please select at least one student section", "warning");
+            return;
+        }
 
         try
         {
             isLoading = true;
             StateHasChanged();
 
-            switch (bulkAction)
+            if (bulkAction == "Transfer" && transferSectionId <= 0)
             {
-                case "Graduate":
-                    await BulkGraduate();
-                    break;
-                case "Transfer":
-                    if (transferSectionId <= 0)
-                    {
-                        ShowToast("Please enter a valid section ID", "danger");
-                        return;
-                    }
-                    await BulkTransfer();
-                    break;
-                case "Delete":
-                    if (!await Confirm("Are you sure you want to delete the selected items?"))
-                        return;
-                    await BulkDelete();
-                    break;
+                ShowToast("Please enter a valid section ID for transfer", "warning");
+                return;
             }
 
-            bulkAction = "";
-            transferSectionId = 0;
-            selectedItems.Clear();
-            selectAll = false;
-            await LoadData();
+            string endpoint = bulkAction switch
+            {
+                "Graduate" => "bulk/graduate",
+                "Transfer" => "bulk/transfer",
+                "Delete" => "bulk/delete",
+                _ => throw new InvalidOperationException("Invalid bulk action")
+            };
+
+            object request = bulkAction switch
+            {
+                "Graduate" => new { StudentSectionIds = selectedItems.ToList() },
+                "Transfer" => new { StudentSectionIds = selectedItems.ToList(), NewSectionId = transferSectionId },
+                "Delete" => new { StudentSectionIds = selectedItems.ToList() },
+                _ => null
+            };
+
+            var response = await Http.PostAsJsonAsync($"{baseUrl}student-sections/{endpoint}", request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                ShowToast($"Successfully completed bulk {bulkAction.ToLower()} operation", "success");
+                selectedItems.Clear();
+                selectAll = false;
+                bulkAction = "";
+                transferSectionId = 0;
+                await LoadData();
+            }
+            else
+            {
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Failed to execute bulk action: {errorContent}", "danger");
+            }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error during bulk operation: {ex.Message}", "danger");
+            ShowToast($"Error executing bulk action: {ex.Message}", "danger");
         }
         finally
         {
             isLoading = false;
-        }
-    }
-
-    private async Task BulkGraduate()
-    {
-        var tasks = selectedItems.Select(id => 
-            Http.PutAsync($"{baseUrl}student-sections/{id}/graduate", null));
-        var results = await Task.WhenAll(tasks);
-
-        var successCount = results.Count(r => r.IsSuccessStatusCode);
-        ShowToast($"Successfully graduated {successCount} students", "success");
-    }
-
-    private async Task BulkTransfer()
-    {
-        var transferData = new { SectionId = transferSectionId };
-        var content = new StringContent(JsonSerializer.Serialize(transferData), System.Text.Encoding.UTF8, "application/json");
-
-        var tasks = selectedItems.Select(id => 
-            Http.PutAsync($"{baseUrl}student-sections/{id}/transfer", content));
-        var results = await Task.WhenAll(tasks);
-
-        var successCount = results.Count(r => r.IsSuccessStatusCode);
-        ShowToast($"Successfully transferred {successCount} students", "success");
-    }
-
-    private async Task BulkDelete()
-    {
-        var tasks = selectedItems.Select(id => 
-            Http.DeleteAsync($"{baseUrl}student-sections/{id}"));
-        var results = await Task.WhenAll(tasks);
-
-        var successCount = results.Count(r => r.IsSuccessStatusCode);
-        ShowToast($"Successfully deleted {successCount} records", "success");
-    }
-
-    private async Task ExportToCsv()
-    {
-        try
-        {
-            var response = await Http.GetAsync($"{baseUrl}student-sections/export/csv");
-            if (response.IsSuccessStatusCode)
-            {
-                var content = await response.Content.ReadAsByteArrayAsync();
-                var fileName = $"StudentSections_{DateTime.Now:yyyyMMddHHmmss}.csv";
-                await JSRuntime.InvokeVoidAsync("downloadFile", new object[] { fileName, Convert.ToBase64String(content) });
-                ShowToast("CSV export started", "success");
-            }
-            else
-            {
-                ShowToast("Failed to export CSV", "danger");
-            }
-        }
-        catch (Exception ex)
-        {
-            ShowToast($"Export error: {ex.Message}", "danger");
+            StateHasChanged();
         }
     }
 
@@ -567,22 +556,49 @@
     {
         try
         {
-            var response = await Http.GetAsync($"{baseUrl}student-sections/export/excel");
+            isLoading = true;
+            StateHasChanged();
+
+            var query = new List<string>();
+            if (!string.IsNullOrEmpty(filterModel.Status))
+                query.Add($"status={Uri.EscapeDataString(filterModel.Status)}");
+            if (filterModel.StudentBioId.HasValue)
+                query.Add($"studentBioId={filterModel.StudentBioId.Value}");
+            if (filterModel.DateFrom.HasValue)
+                query.Add($"dateFrom={filterModel.DateFrom.Value:yyyy-MM-dd}");
+            if (filterModel.DateTo.HasValue)
+                query.Add($"dateTo={filterModel.DateTo.Value:yyyy-MM-dd}");
+            if (filterModel.GradeLevel.HasValue)
+                query.Add($"gradeLevel={filterModel.GradeLevel.Value}");
+
+            var queryString = query.Any() ? $"?{string.Join("&", query)}" : "";
+            var response = await Http.GetAsync($"{baseUrl}student-sections/export/excel{queryString}");
+
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsByteArrayAsync();
                 var fileName = $"StudentSections_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
-                await JSRuntime.InvokeVoidAsync("downloadFile", new object[] { fileName, Convert.ToBase64String(content) });
+                
+                // Convert to base64 and trigger download
+                var base64 = Convert.ToBase64String(content);
+                await JSRuntime.InvokeVoidAsync("downloadFile", fileName, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", base64);
+                
                 ShowToast("Excel export started", "success");
             }
             else
             {
-                ShowToast("Failed to export Excel", "danger");
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Failed to export Excel: {errorContent}", "danger");
             }
         }
         catch (Exception ex)
         {
             ShowToast($"Export error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
         }
     }
 
@@ -613,7 +629,7 @@
 
         try
         {
-            var response = await Http.DeleteAsync($"{baseUrl}/student-sections/{id}");
+            var response = await Http.DeleteAsync($"{baseUrl}student-sections/{id}");
             if (response.IsSuccessStatusCode)
             {
                 ShowToast("Student section deleted successfully", "success");
@@ -621,7 +637,8 @@
             }
             else
             {
-                ShowToast("Failed to delete student section", "danger");
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Failed to delete student section: {errorContent}", "danger");
             }
         }
         catch (Exception ex)
@@ -645,7 +662,8 @@
             }
             else
             {
-                ShowToast("Failed to graduate student", "danger");
+                var errorContent = await response.Content.ReadAsStringAsync();
+                ShowToast($"Failed to graduate student: {errorContent}", "danger");
             }
         }
         catch (Exception ex)
@@ -667,7 +685,7 @@
 
     private void ShowToast(string message, string type)
     {
-        ToastService.Notify(new ToastMessage { Message = message });
+        ToastService.Notify(new ToastMessage { Message = message});
     }
 }
 
@@ -700,17 +718,6 @@
         cursor: pointer;
     }
 
-   @*  .badge {
-        padding: 0.35em 0.65em;
-        font-size: 0.75em;
-        font-weight: 700;
-        line-height: 1;
-        text-align: center;
-        white-space: nowrap;
-        vertical-align: baseline;
-        border-radius: 0.25rem;
-    }
- *@
     .pagination {
         margin-top: 1rem;
     }
@@ -722,5 +729,27 @@
 
     .page-link {
         color: #0d6efd;
+    }
+
+    .badge {
+        padding: 0.35em 0.65em;
+        font-size: 0.875em;
+        font-weight: 600;
+    }
+
+    .bg-success {
+        background-color: #198754 !important;
+    }
+
+    .bg-warning {
+        background-color: #fd7e14 !important;
+    }
+
+    .bg-info {
+        background-color: #0dcaf0 !important;
+    }
+
+    .bg-secondary {
+        background-color: #6c757d !important;
     }
 </style>

@@ -1,408 +1,429 @@
-﻿@page "/student-sectionss/create"
-@using System.Text.Json
+﻿@page "/student-sections/create"
+@attribute [Authorize]
 @using System.ComponentModel.DataAnnotations
+@using System.Text.Json
 @inject HttpClient Http
+@inject IConfiguration Configuration
 @inject NavigationManager Navigation
 @inject ToastService ToastService
-@inject IConfiguration Configuration
 @inject IJSRuntime JSRuntime
 
-<h3>Register Student to Section</h3>
+<PageTitle>Create Student Section</PageTitle>
 
-<div class="registration-container">
-    <div class="card">
-        <div class="card-body">
-            <!-- Student Search Section -->
-            <div class="search-section mb-4 p-3 border rounded">
-                <h5 class="mb-3">Find Student</h5>
+<div class="assignment-container">
+    <div class="header-section">
+        <h3 class="mb-3">Student Section Assignment</h3>
+
+        <div class="grade-selector card mb-3">
+            <div class="card-header">
+                <h5>Grade Level Selection</h5>
+            </div>
+            <div class="card-body">
                 <div class="row">
-                    <div class="col-md-8">
-                        <div class="input-group">
-                            <input type="number" @bind="studentIdSearch"
-                                   @bind:event="oninput"
-                                   class="form-control"
-                                   placeholder="Enter Student ID" />
-                            <button class="btn btn-primary"
-                                    @onclick="async () => await SearchStudent()"
-                                    disabled="@(isSearching || string.IsNullOrWhiteSpace(studentIdSearch))">
-                                @if (isSearching)
+                    <div class="col-md-6">
+                        <label for="gradeLevel" class="form-label">Select Grade Level</label>
+                        <select @bind="SelectedGradeLevel" class="form-select" id="gradeLevel">
+                            <option value="">-- Select Grade Level --</option>
+                            @foreach (var grade in Enumerable.Range(9, 4))
+                            {
+                                <option value="@grade">Grade @grade</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-end">
+                        <button @onclick="LoadData" class="btn btn-primary">
+                            <i class="bi bi-arrow-repeat"></i> Load Students and Sections
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (!isLoading && students != null)
+        {
+            <div class="stats-bar card mb-3">
+                <div class="card-body py-2">
+                    <div class="d-flex justify-content-around text-center">
+                        <div>
+                            <h6 class="mb-1">Unassigned Students</h6>
+                            <span class="badge bg-primary rounded-pill fs-6">@students.Count</span>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Available Sections</h6>
+                            <span class="badge bg-success rounded-pill fs-6">@availableSections.Count</span>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">Pending Assignments</h6>
+                            <span class="badge bg-warning rounded-pill fs-6">@assignments.Count</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="loading-overlay">
+            <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (students != null)
+    {
+        <div class="table-wrapper">
+            <div class="student-table card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th class="w-10">ID</th>
+                                    <th class="w-25">Full Name</th>
+                                    <th class="w-15">Gender</th>
+                                    <th class="w-15">Birth Date</th>
+                                    <th class="w-35">Assign Section</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var student in paginatedStudents)
                                 {
-                                    <span class="spinner-border spinner-border-sm" role="status"></span>
-                                    <span> Searching...</span>
+                                    <tr>
+                                        <td>@student.StudentBioId</td>
+                                        <td>@student.FullName</td>
+                                        <td>@student.Gender.ToString()</td>
+                                        <td>@student.BirthDate.ToShortDateString()</td>
+                                        <td>
+                                            <select class="form-select sec-select"
+                                                    value="@GetAssignmentForStudent(student.StudentBioId)"
+                                                    @onchange="@((ChangeEventArgs e) => UpdateAssignment(student.StudentBioId, e.Value?.ToString()))">
+                                                <option value="">-- Select Section --</option>
+                                                @foreach (var sec in availableSections)
+                                                {
+                                                    var isDisabled = sec.CurrentEnrollment <= 0;
+                                                    <option value="@sec.Id" disabled="@isDisabled" class="@(isDisabled ? "text-muted" : "")">
+                                                        @sec.Name (@sec.CurrentEnrollment/@sec.Capacity)
+                                                    </option>
+                                                }
+                                            </select>
+                                        </td>
+                                    </tr>
                                 }
-                                else
-                                {
-                                    <span>Search</span>
-                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <span class="me-2">Show:</span>
+                            <select class="form-select form-select-sm page-size-select w-auto" @bind="pageSize">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <span class="ms-2">entries</span>
+                        </div>
+                        <div>
+                            <span class="me-3">
+                                Showing @((currentPage - 1) * pageSize + 1) to @Math.Min(currentPage * pageSize, students.Count) of @students.Count
+                            </span>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => ChangePage(-1)" disabled="@(currentPage == 1)">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <span class="mx-2">Page @currentPage</span>
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => ChangePage(1)" disabled="@(currentPage == totalPages)">
+                                <i class="bi bi-chevron-right"></i>
                             </button>
                         </div>
                     </div>
                 </div>
-
-                @if (searchedStudent != null)
-                {
-                    <div class="student-info mt-3 p-3 bg-light rounded">
-                        <h6>Student Information</h6>
-                        <dl class="row mb-0">
-                            <dt class="col-sm-3">Full Name:</dt>
-                            <dd class="col-sm-9">@searchedStudent.FullName</dd>
-
-                            <dt class="col-sm-3">Grade Level:</dt>
-                            <dd class="col-sm-9">@searchedStudent.GradeLevel</dd>
-                        </dl>
-                    </div>
-                }
-                else if (searchCompleted && string.IsNullOrWhiteSpace(studentIdSearch))
-                {
-                    <div class="alert alert-warning mt-3">Please enter a student ID</div>
-                }
-                else if (searchCompleted)
-                {
-                    <div class="alert alert-warning mt-3">Student not found</div>
-                }
             </div>
-
-            <!-- Enrollment Form -->
-            @if (searchedStudent != null)
-            {
-                <EditForm Model="@enrollmentModel" OnValidSubmit="@HandleValidSubmit">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary />
-
-                    <h5 class="mb-3">Enrollment Details</h5>
-
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="section">Section *</label>
-                                @if (isLoadingSections)
-                                {
-                                    <div class="spinner-border spinner-border-sm" role="status">
-                                        <span class="visually-hidden">Loading sections...</span>
-                                    </div>
-                                }
-                                else
-                                {
-                                    <InputSelect id="section" @bind-Value="enrollmentModel.SectionId" class="form-control">
-                                        <option value="">Select Section</option>
-                                        @if (availableSections != null)
-                                        {
-                                            foreach (var sec in availableSections)
-                                            {
-                                                <option value="@sec.Id">
-                                                    @sec.Name - @sec.ClassName (Capacity: @sec.CurrentStudents/@sec.Capacity)
-                                                </option>
-                                            }
-                                        }
-                                    </InputSelect>
-                                }
-                                <ValidationMessage For="@(() => enrollmentModel.SectionId)" />
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="status">Status *</label>
-                                <InputSelect id="status" @bind-Value="enrollmentModel.Status" class="form-control">
-                                    <option value="Active">Active</option>
-                                    <option value="Graduated">Graduated</option>
-                                    <option value="Transferred">Transferred</option>
-                                </InputSelect>
-                                <ValidationMessage For="@(() => enrollmentModel.Status)" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="enrollmentDate">Enrollment Date *</label>
-                                <InputDate @bind-Value="enrollmentModel.EnrollmentDate" class="form-control" id="enrollmentDate" />
-                                <ValidationMessage For="@(() => enrollmentModel.EnrollmentDate)" />
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="exitDate">Exit Date</label>
-                                <InputDate @bind-Value="enrollmentModel.ExitDate" class="form-control" id="exitDate" />
-                                <small class="text-muted">Only required for Transferred or Graduated status</small>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="form-actions mt-4">
-                        <button type="submit" class="btn btn-primary" disabled="@isProcessing">
-                            @if (isProcessing)
-                            {
-                                <span class="spinner-border spinner-border-sm" role="status"></span>
-                                <span> Processing...</span>
-                            }
-                            else
-                            {
-                                <span>Register Student</span>
-                            }
-                        </button>
-                        <button type="button" class="btn btn-secondary ms-2" @onclick="Cancel">Cancel</button>
-                    </div>
-                </EditForm>
-            }
         </div>
-    </div>
+
+        <div class="action-buttons mt-3">
+            <div class="d-flex justify-content-between">
+                <button @onclick="NavigateToIndex" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </button>
+                <button @onclick="SaveAssignments"
+                        disabled="@(assignments.Count == 0 || isSaving)"
+                        class="btn btn-success">
+                    @if (isSaving)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                        <span>Saving...</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-save"></i>
+                        <span>Save Assignments (@assignments.Count)</span>
+                    }
+                </button>
+            </div>
+        </div>
+    }
 </div>
 
+
 @code {
-    // Models
-    public class EnrollmentModel
+    private int SelectedGradeLevel = 9;
+    private bool isLoading = false;
+    private bool isSaving = false;
+    private string baseUrl = string.Empty;
+    private List<StudentBioDto> students = new();
+    private List<SectionGetDto> availableSections = new();
+    private Dictionary<int, int> assignments = new();
+
+    // Pagination variables
+    private int currentPage = 1;
+    private int pageSize = 25;
+    private int totalPages => (int)Math.Ceiling((double)students.Count / pageSize);
+    private IEnumerable<StudentBioDto> paginatedStudents =>
+        students.Skip((currentPage - 1) * pageSize).Take(pageSize);
+
+    public enum Gender
     {
-        [Required]
+        Male,
+        Female,
+        Other
+    }
+
+    public class StudentBioDto
+    {
         public int StudentBioId { get; set; }
-
-        [Required(ErrorMessage = "Section is required")]
-        public int SectionId { get; set; }
-
-        [Required(ErrorMessage = "Enrollment date is required")]
-        public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
-
-        public DateTime? ExitDate { get; set; }
-
-        [Required(ErrorMessage = "Status is required")]
-        [StringLength(20)]
-        public string Status { get; set; } = "Active";
+        public string FullName { get; set; } = string.Empty;
+        public Gender Gender { get; set; }
+        public int? CurrentSectionId { get; set; }
+        public DateTime BirthDate { get; set; }
+        public string PhoneNumber { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
     }
-
-    public class StudentSearchResult
-    {
-        public int StudentBioId { get; set; }
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
-        public string FullName => $"{FirstName} {LastName}";
-        public int GradeLevel { get; set; }
-    }
-
-    public class SectionDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public string ClassName { get; set; }
-        public int ClassId { get; set; }
-        public int Capacity { get; set; }
-        public int CurrentStudents { get; set; }
-    }
-
-    // Component state
-    private EnrollmentModel enrollmentModel = new();
-    private string studentIdSearch;
-    private StudentSearchResult searchedStudent;
-    private List<SectionDto> availableSections = new();
-    private bool isSearching = false;
-    private bool isProcessing = false;
-    private bool isLoadingSections = false;
-    private bool searchCompleted = false;
-    private string baseUrl;
-    private CancellationTokenSource searchTokenSource = new();
 
     protected override async Task OnInitializedAsync()
     {
         baseUrl = Configuration["BaseApiUrl"];
-        if (string.IsNullOrEmpty(baseUrl))
-        {
-            baseUrl = Navigation.BaseUri;
-        }
+        await LoadData();
     }
 
-    private async Task SearchStudent()
+    private async Task LoadData()
     {
-        if (string.IsNullOrWhiteSpace(studentIdSearch))
-        {
-            ShowToast("Please enter a student ID", "warning");
-            searchCompleted = true;
-            return;
-        }
-
-        // Cancel previous search if still running
-        searchTokenSource.Cancel();
-        searchTokenSource = new CancellationTokenSource();
-
-        isSearching = true;
-        searchCompleted = false;
-        searchedStudent = null;
-        availableSections.Clear();
-        StateHasChanged();
-
         try
         {
-            await Task.Delay(300, searchTokenSource.Token);
+            isLoading = true;
+            students = new();
+            availableSections = new();
+            assignments = new();
+            currentPage = 1;
 
-            // Updated API endpoint path
-            var response = await Http.GetAsync($"{baseUrl}student-registration/student/{studentIdSearch}",
-                searchTokenSource.Token);
+            var response = await Http.GetFromJsonAsync<AssignmentDataDto>(
+                $"{baseUrl}student-sections/assignment-data/{SelectedGradeLevel}");
 
-            if (response.IsSuccessStatusCode)
+            if (response != null)
             {
-                var content = await response.Content.ReadAsStringAsync();
-                searchedStudent = JsonSerializer.Deserialize<StudentSearchResult>(
-                    content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                if (searchedStudent != null)
-                {
-                    enrollmentModel.StudentBioId = searchedStudent.StudentBioId;
-                    await LoadAvailableSections(searchedStudent.GradeLevel);
-                    ShowToast("Student found successfully", "success");
-                }
-                else
-                {
-                    ShowToast("Student not found", "warning");
-                }
-            }
-            else if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                ShowToast("Student not found", "warning");
-            }
-            else
-            {
-                ShowToast($"Error searching for student: {response.StatusCode}", "danger");
-            }
-        }
-        catch (TaskCanceledException)
-        {
-            // Search was canceled, ignore
-        }
-        catch (Exception ex)
-        {
-            ShowToast($"Error: {ex.Message}", "danger");
-        }
-        finally
-        {
-            isSearching = false;
-            searchCompleted = true;
-        }
-    }
-
-    private async Task LoadAvailableSections(int gradeLevel)
-    {
-        isLoadingSections = true;
-        StateHasChanged();
-
-        try
-        {
-            // Updated API endpoint path
-            var response = await Http.GetAsync($"{baseUrl}api/sections/available?gradeLevel={gradeLevel}");
-
-            if (response.IsSuccessStatusCode)
-            {
-                var content = await response.Content.ReadAsStringAsync();
-                availableSections = JsonSerializer.Deserialize<List<SectionDto>>(
-                    content,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            }
-            else
-            {
-                ShowToast($"Failed to load sections: {response.StatusCode}", "danger");
-                availableSections = new List<SectionDto>();
+                students = response.UnassignedStudents;
+                availableSections = response.AvailableSections
+                    .OrderBy(s => s.Name)
+                    .ToList();
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error loading sections: {ex.Message}", "danger");
-            availableSections = new List<SectionDto>();
+            ToastService.Notify(new ToastMessage
+                {
+                    Message = $"Error loading data: {ex.Message}",
+                    //Type = "danger"
+                });
         }
         finally
         {
-            isLoadingSections = false;
+            isLoading = false;
         }
     }
 
-    private async Task HandleValidSubmit()
+    private void ChangePage(int delta)
     {
-        if ((enrollmentModel.Status == "Transferred" || enrollmentModel.Status == "Graduated") &&
-            !enrollmentModel.ExitDate.HasValue)
+        var newPage = currentPage + delta;
+        if (newPage > 0 && newPage <= totalPages)
         {
-            ShowToast("Exit date is required for Transferred or Graduated status", "warning");
-            return;
+            currentPage = newPage;
         }
+    }
 
-        isProcessing = true;
+    private string? GetAssignmentForStudent(int studentId)
+    {
+        return assignments.TryGetValue(studentId, out var secId) ? secId.ToString() : null;
+    }
 
+    private void UpdateAssignment(int studentId, string? secIdStr)
+    {
+        if (int.TryParse(secIdStr, out var secId))
+        {
+            assignments[studentId] = secId;
+        }
+        else if (assignments.ContainsKey(studentId))
+        {
+            assignments.Remove(studentId);
+        }
+    }
+
+    private async Task SaveAssignments()
+    {
         try
         {
-            // Updated API endpoint path
-            var response = await Http.PostAsJsonAsync($"{baseUrl}api/studentsections", enrollmentModel);
+            isSaving = true;
+
+            var payload = assignments.Select(a => new StudentSectionDto
+                {
+                    StudentBioId = a.Key,
+                    SectionId = a.Value,
+                    EnrollmentDate = DateTime.UtcNow,
+                    Status = "Active"
+                }).ToList();
+
+            var response = await Http.PostAsJsonAsync(
+                $"{baseUrl}student-sections/manual-assign",
+                payload);
 
             if (response.IsSuccessStatusCode)
             {
-                var result = await response.Content.ReadFromJsonAsync<EnrollmentModel>();
-                ShowToast("Student enrolled successfully", "success");
-                Navigation.NavigateTo($"/student-sections/details/{result.StudentBioId}");
+                ToastService.Notify(new ToastMessage
+                    {
+                        Message = "Successfully assigned students to sections",
+                        //Type = "success"
+                    });
+                await LoadData();
             }
             else
             {
                 var error = await response.Content.ReadAsStringAsync();
-                ShowToast($"Enrollment failed: {error}", "danger");
+                ToastService.Notify(new ToastMessage
+                    {
+                        Message = $"Failed to save assignments: {error}",
+                        //Type = "danger"
+                    });
             }
         }
         catch (Exception ex)
         {
-            ShowToast($"Error: {ex.Message}", "danger");
+            ToastService.Notify(new ToastMessage
+                {
+                    Message = $"Error: {ex.Message}",
+                    //Type = "danger"
+                });
         }
         finally
         {
-            isProcessing = false;
+            isSaving = false;
         }
     }
 
-    private void Cancel()
+    private void NavigateToIndex()
     {
         Navigation.NavigateTo("/student-sections");
     }
 
-    private void ShowToast(string message, string type)
+    public class AssignmentDataDto
     {
-        ToastService.Notify(new ToastMessage { Message = message });
+        public List<StudentBioDto> UnassignedStudents { get; set; } = new();
+        public List<SectionGetDto> AvailableSections { get; set; } = new();
+    }
+
+    public class StudentSectionDto
+    {
+        [Required]
+        public int StudentBioId { get; set; }
+
+        [Required]
+        public int SectionId { get; set; }
+
+        public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
+        public string Status { get; set; } = "Active";
+    }
+
+    public class SectionGetDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public int ClassId { get; set; }
+        public string ClassName { get; set; } = "N/A";
+        public int Capacity { get; set; }
+        public int CurrentEnrollment { get; set; }
+        public int CurrentStudents { get; set; }
     }
 }
 
 <style>
-    .registration-container {
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 2rem 1rem;
-    }
-
-    .search-section {
-        background-color: #f8f9fa;
-    }
-
-    .student-info {
-        background-color: #f8f9fa;
-    }
-
-    .form-actions {
+    .assignment-container {
+        max-width: 99vw;
+        padding: 1rem;
         display: flex;
-        gap: 1rem;
+        flex-direction: column;
+        min-height: calc(100vh - 150px); /* Adjust based on your header/footer height */
     }
 
-    .card {
-        border-radius: 0.5rem;
-        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    .header-section {
+        flex: 0 0 auto;
     }
 
-    .card-body {
-        padding: 1.5rem;
+    .table-wrapper {
+        flex: 1 1 auto;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
     }
 
-    .form-group {
-        margin-bottom: 1rem;
+    .student-table {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
     }
 
-    label {
-        font-weight: 500;
+    .table-responsive {
+        flex: 1;
+        overflow-y: auto;
+        max-height: 60vh; /* Adjust based on your needs */
     }
 
-    .input-group {
-        margin-bottom: 1rem;
+    .action-buttons {
+        flex: 0 0 auto;
     }
 
-    .alert {
-        margin-top: 1rem;
+    .table th {
+        position: sticky;
+        top: 0;
+        background-color: #f8f9fa;
+        z-index: 1;
+        white-space: nowrap;
+    }
+
+    .table td {
+        vertical-align: middle;
+    }
+
+    .sec-select {
+        min-width: 200px;
+    }
+
+    .page-size-select {
+        width: auto;
+    }
+
+    @@media (max-width: 768px) {
+        .assignment-container {
+            padding: 0.5rem;
+            min-height: calc(100vh - 180px); /* Adjust for mobile */
+        }
+
+        .stats-bar .d-flex {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .sec-select {
+            min-width: 100%;
+        }
     }
 </style>

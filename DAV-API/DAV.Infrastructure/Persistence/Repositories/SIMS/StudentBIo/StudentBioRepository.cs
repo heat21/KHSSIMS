@@ -34,9 +34,18 @@ namespace DAV.Infrastructure.Persistence.Repositories.SIMS.StudentBIo
         }
         public async Task<List<StudentBio>> GetUnassignedByGradeLevelAsync(int gradeLevel)
         {
-            int gradeValue = (int)gradeLevel;
+            // Map input grade to enum ordinal position
+            GradeLevel gradeEnum = gradeLevel switch
+            {
+                9 => GradeLevel.Grade9,
+                10 => GradeLevel.Grade10,
+                11 => GradeLevel.Grade11,
+                12 => GradeLevel.Grade12,
+                _ => throw new ArgumentException("Invalid grade level")
+            };
+
             return await _context.StudentBio
-                .Where(s => (int)s.GradeLevel == gradeValue)
+                .Where(s => s.GradeLevel == gradeEnum)
                 .AsNoTracking()
                 .ToListAsync();
         }

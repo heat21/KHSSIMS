@@ -120,7 +120,7 @@
     // //     public SemesterDto? Semester { get; set; }
     // // }
 
-    public class CreateSectionDto
+    public class SectionDto
     {
         public int Id { get; set; }
         [Required]
@@ -147,7 +147,7 @@
         public string Name { get; set; }
     }
 
-    private CreateSectionDto sectionModel = new() { Capacity = 30 };
+    private SectionDto sectionModel = new() { Capacity = 30 };
     private List<ClassDto> classes = new();
     private List<SemesterDto> semesters = new();
     private bool isLoading = true;
@@ -229,7 +229,7 @@
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                var createdSection = JsonSerializer.Deserialize<CreateSectionDto>(content);
+                var createdSection = JsonSerializer.Deserialize<SectionDto>(content);
                 ShowToast("Section created successfully", "success");
                 Navigation.NavigateTo($"/sections/details/{createdSection.Id}");
             }

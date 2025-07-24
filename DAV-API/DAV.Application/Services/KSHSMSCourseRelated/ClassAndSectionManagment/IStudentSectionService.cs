@@ -15,22 +15,23 @@ namespace DAV.Application.Services
 {
     public interface IStudentSectionService
     {
-    
-            Task<List<StudentSectionDto>> GetByStudentAsync(int studentBioId);
+        Task<List<StudentSectionExportDto>> GetAllForExportAsync();
+        Task<List<StudentSectionDto>> GetByStudentAsync(int studentBioId);
             Task<List<StudentSectionDto>> GetBySectionAsync(int sectionId);
             Task<StudentSectionDto> EnrollStudentAsync(StudentSectionDto dto);
             Task<StudentSectionDto> TransferStudentAsync(int id, StudentSectionDto dto);
             Task<ApiResponse> GraduateStudentAsync(int id);
-        Task<PagedResponse<StudentSectionDto>> GetAllAsync(
-            string status = null,
-            int? studentBioId = null,
-            DateTime? dateFrom = null,
-            DateTime? dateTo = null,
-            string sortColumn = "Id",
-            string sortDirection = "asc",
-            int page = 1,
-            int pageSize = 10);
-
+        Task<PagedResponse<StudentSectionListDto>> GetAllAsync(
+         string status = null,
+         int? studentBioId = null,
+         DateTime? dateFrom = null,
+         DateTime? dateTo = null,
+         string sortColumn = "Id",
+         string sortDirection = "asc",
+         int page = 1,
+         int pageSize = 10);
+        Task<AssignmentDataDto> GetAssignmentDataAsync(int gradeLevel);
+        Task<ApiResponse> ManualAssignStudentsAsync(List<StudentSectionDto> assignments);
         Task<ApiResponse> BulkGraduateAsync(List<int> ids);
         Task<ApiResponse> BulkTransferAsync(List<int> studentSectionIds, int newSectionId);
         Task<ApiResponse> DeleteAsync(int id);

@@ -96,7 +96,7 @@
 
 @code {
     [Parameter] public int Id { get; set; }
-    private SectionDto sectionDetails = new();
+    private SectionReadDto sectionDetails = new();
     private bool isLoading = true;
     private bool isDeleting = false;
     private string baseUrl = string.Empty;
@@ -119,7 +119,7 @@
             if (response.IsSuccessStatusCode)
             {
                 var content = await response.Content.ReadAsStringAsync();
-                sectionDetails = JsonSerializer.Deserialize<SectionDto>(
+                sectionDetails = JsonSerializer.Deserialize<SectionReadDto>(
                     content,
                     new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
             }

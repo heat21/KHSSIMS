@@ -1,0 +1,163 @@
+﻿@page "/student-sections/edit/{id:int}"
+@using static DAV.Client.Pages.SCRKshsms.SectionandClass.StudentSection.Add
+@using static DAV.Client.Pages.SCRKshsms.SectionandClass.StudentSection.Detail
+@attribute [Authorize]
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject ToastService ToastService
+@inject IConfiguration Configuration
+
+<PageTitle>Edit Student Section</PageTitle>
+
+<div class="edit-container">
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (item == null)
+    {
+        <div class="alert alert-danger">Student section not found</div>
+    }
+    else
+    {
+        <EditForm Model="item" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>Edit Student Section</h5>
+                    <button class="btn btn-secondary" @onclick="NavigateBack">
+                        <i class="bi bi-arrow-left"></i> Cancel
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="studentBioId" class="form-label">Student Bio ID</label>
+                            <InputNumber @bind-Value="item.StudentBioId" class="form-control" id="studentBioId" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="sectionId" class="form-label">Section ID</label>
+                            <InputNumber @bind-Value="item.SectionId" class="form-control" id="sectionId" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="enrollmentDate" class="form-label">Enrollment Date</label>
+                            <InputDate @bind-Value="item.EnrollmentDate" class="form-control" id="enrollmentDate" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="status" class="form-label">Status</label>
+                            <InputSelect @bind-Value="item.Status" class="form-control" id="status">
+                                <option value="Active">Active</option>
+                                <option value="Transferred">Transferred</option>
+                                <option value="Graduated">Graduated</option>
+                            </InputSelect>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="exitDate" class="form-label">Exit Date (if applicable)</label>
+                        <InputDate @bind-Value="item.EnrollmentDate" class="form-control" id="exitDate" />
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <button type="submit" class="btn btn-primary" disabled="@isSaving">
+                        @if (isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Saving...</span>
+                        }
+                        else
+                        {
+                            <span>Save Changes</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private StudentSectionDto item = new();
+    private bool isLoading = true;
+    private bool isSaving = false;
+    private string baseUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        baseUrl = Configuration["BaseApiUrl"];
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try
+        {
+            var response = await Http.GetFromJsonAsync<StudentSectionDto>($"{baseUrl}student-sections/{Id}");
+            item = response ?? new();
+        }
+        catch
+        {
+            // Handle error
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSaving = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{baseUrl}student-sections/{Id}", item);
+            if (response.IsSuccessStatusCode)
+            {
+                ShowToast("Student section updated successfully", "success");
+                Navigation.NavigateTo($"/student-sections/details/{Id}");
+            }
+            else
+            {
+                ShowToast("Failed to update student section", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Error: {ex.Message}", "danger");
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        Navigation.NavigateTo("/student-sections");
+    }
+
+    private void ShowToast(string message, string type)
+    {
+        ToastService.Notify(new ToastMessage { Message = message });
+    }
+}
+
+<style>
+    .edit-container {
+        max-width: 900px;
+        margin: 2rem auto;
+        padding: 1rem;
+    }
+</style>

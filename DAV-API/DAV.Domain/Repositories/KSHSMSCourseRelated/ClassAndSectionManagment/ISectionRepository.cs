@@ -17,9 +17,10 @@ namespace DAV.Domain.Repositories
         Task<bool> DeleteAsync(int id);
         Task<List<Section>> GetAllMinimalAsync();
         Task<List<Section>> GetAvailableByGradeLevelAsync(int gradeLevel);
+        Task<List<Section>> GetSectionsByIds(List<int> sectionIds);
 
 
-       
+
     }
 
 }

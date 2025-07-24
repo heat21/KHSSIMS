@@ -8,6 +8,11 @@ namespace DAV.Domain.Repositories
 {
     public interface IStudentSectionRepository : IGenericRepository<StudentSection>
     {
+        Task<bool> IsStudentEnrolledAsync(int studentBioId, int sectionId);
+
+        Task<List<StudentSection>> GetAllForExportAsync();
+        Task<int> GetStudentCountForSectionAsync(int sectionId);
+        Task AddRangeAsync(IEnumerable<StudentSection> studentSections);
         Task<List<StudentSection>> GetExistingAssignmentsAsync(List<int> studentBioIds, List<int> sectionIds);
         Task BulkAddAsync(List<StudentSection> entities);
         Task<List<StudentSection>> GetByStudentAsync(int studentBioId);

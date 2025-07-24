@@ -26,10 +26,19 @@ namespace DAV.Application.Services
                 var sections = await _repo.GetAllMinimalAsync();
                 return _mapper.Map<List<SectionMinimalDto>>(sections);
             }
-            public async Task<List<SectionDto>> GetAllAsync()
+            public async Task<List<SectionReadDto>> GetAllAsync()
             {
                 var sections = await _repo.GetAllAsync();
-                return _mapper.Map<List<SectionDto>>(sections);
+                return sections.Select(s => new SectionReadDto
+                {
+                    Id = s.Id,
+                    Name = s.Name,
+                    ClassId = s.ClassId,
+                    Class = s.Class != null ? new ClassDto { Id = s.Class.Id, Name = s.Class.Name } : null,
+                    SemesterId = s.SemesterId,
+                    Semester = s.Semester != null ? new SemesterDto { Id = s.Semester.Id, Name = s.Semester.Name } : null,
+                    Capacity = s.Capacity
+                }).ToList();
             }
 
             public async Task<SectionDto> GetByIdAsync(int id)
@@ -55,18 +64,21 @@ namespace DAV.Application.Services
                 var sections = await _repo.GetAvailableByGradeLevelAsync(gradeLevel);
                 return _mapper.Map<List<SectionDto>>(sections);
             }
-            public async Task<CreateSectionDto> CreateAsync(CreateSectionDto dto)
+            public async Task<SectionDto> CreateAsync(SectionDto dto)
             {
                 var @class = await _classRepo.GetByIdAsync(dto.ClassId);
                 if (@class == null)
                     throw new KeyNotFoundException("Class not found");
 
                 var entity = _mapper.Map<Section>(dto);
-                entity.Code = $"{@class.Name.Substring(0, 3)}-{dto.Name}";
-                await _repo.AddAsync(entity);
-                return _mapper.Map<CreateSectionDto>(entity);
-            }
 
+                // Take up to 3 characters (won't throw if string is shorter)
+                var classPrefix = new string(@class.Name.Take(3).ToArray());
+                entity.Code = $"{classPrefix}-{dto.Name}";
+
+                await _repo.AddAsync(entity);
+                return _mapper.Map<SectionDto>(entity);
+            }
             public async Task<SectionDto> UpdateAsync(int id, SectionDto dto)
             {
                 var entity = await _repo.GetByIdAsync(id);

@@ -29,6 +29,27 @@ namespace DAV.Domain.Repositories
                              sectionIds.Contains(ss.SectionId))
                 .ToListAsync();
         }
+        public async Task<int> GetStudentCountForSectionAsync(int sectionId)
+        {
+            return await _context.StudentSections
+                .CountAsync(ss => ss.SectionId == sectionId);
+        }
+        public async Task<bool> IsStudentEnrolledAsync(int studentBioId, int sectionId)
+           => await _context.StudentSections
+               .AnyAsync(ss => ss.StudentBioId == studentBioId && ss.SectionId == sectionId);
+        // In your repository implementation
+        public async Task<List<StudentSection>> GetAllForExportAsync()
+        {
+            return await _context.StudentSections
+                .Include(ss => ss.StudentBio)
+                .Include(ss => ss.Section)
+                .ToListAsync();
+        }
+        public async Task AddRangeAsync(IEnumerable<StudentSection> studentSections)
+        {
+            await _context.StudentSections.AddRangeAsync(studentSections);
+            await _context.SaveChangesAsync();
+        }
         public async Task<List<StudentSection>> GetByStudentAsync(int studentBioId)
             => await _context.StudentSections
                 .Where(ss => ss.StudentBioId == studentBioId)
@@ -129,6 +150,7 @@ namespace DAV.Domain.Repositories
         }
 
         // ✅ NEW: GetFilteredAsync with filtering, sorting, and pagination
+        // In StudentSectionRepository.cs
         public async Task<List<StudentSection>> GetFilteredAsync(
             string status = null,
             int? studentBioId = null,
@@ -139,7 +161,11 @@ namespace DAV.Domain.Repositories
             int page = 1,
             int pageSize = 10)
         {
-            var query = _context.StudentSections.AsQueryable();
+            var query = _context.StudentSections
+                .Include(ss => ss.StudentBio)  // Include student
+                .Include(ss => ss.Section)     // Include section
+                    .ThenInclude(s => s.Class)  // Include class for grade level
+                .AsQueryable();
 
             // Apply filters
             if (!string.IsNullOrEmpty(status))
@@ -168,42 +194,43 @@ namespace DAV.Domain.Repositories
                 .Take(pageSize)
                 .ToListAsync();
         }
+
+        // ✅ Move this OUTSIDE of the repository class!
+    }
+}
+// Put this in a new file or at the namespace level (not nested)
+public static class IQueryableExtensions
+{
+    public static IQueryable<T> OrderByProperty<T>(this IQueryable<T> source, string propertyName)
+    {
+        return ApplyOrder(source, propertyName, "OrderBy");
     }
 
-    // ✅ Move this OUTSIDE of the repository class!
-    public static class IQueryableExtensions
+    public static IQueryable<T> OrderByPropertyDescending<T>(this IQueryable<T> source, string propertyName)
     {
-        public static IQueryable<T> OrderByProperty<T>(this IQueryable<T> source, string propertyName)
-        {
-            return ApplyOrder(source, propertyName, "OrderBy");
-        }
+        return ApplyOrder(source, propertyName, "OrderByDescending");
+    }
 
-        public static IQueryable<T> OrderByPropertyDescending<T>(this IQueryable<T> source, string propertyName)
-        {
-            return ApplyOrder(source, propertyName, "OrderByDescending");
-        }
+    private static IQueryable<T> ApplyOrder<T>(IQueryable<T> source, string propertyName, string methodName)
+    {
+        var entityType = typeof(T);
+        var property = entityType.GetProperty(propertyName,
+            BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
 
-        private static IQueryable<T> ApplyOrder<T>(IQueryable<T> source, string propertyName, string methodName)
-        {
-            var entityType = typeof(T);
-            var property = entityType.GetProperty(propertyName,
-                BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+        if (property == null)
+            throw new ArgumentException($"Property '{propertyName}' does not exist on type '{entityType.Name}'");
 
-            if (property == null)
-                throw new ArgumentException($"Property '{propertyName}' does not exist on type '{entityType.Name}'");
+        var parameter = Expression.Parameter(entityType, "x");
+        var selector = Expression.Property(parameter, property);
+        var lambda = Expression.Lambda(selector, parameter);
 
-            var parameter = Expression.Parameter(entityType, "x");
-            var selector = Expression.Property(parameter, property);
-            var lambda = Expression.Lambda(selector, parameter);
+        var result = typeof(Queryable).GetMethods()
+            .First(method => method.Name == methodName
+                             && method.IsGenericMethodDefinition
+                             && method.GetParameters().Length == 2)
+            .MakeGenericMethod(entityType, property.PropertyType)
+            .Invoke(null, new object[] { source, lambda });
 
-            var result = typeof(Queryable).GetMethods()
-                .First(method => method.Name == methodName
-                                 && method.IsGenericMethodDefinition
-                                 && method.GetParameters().Length == 2)
-                .MakeGenericMethod(entityType, property.PropertyType)
-                .Invoke(null, new object[] { source, lambda });
-
-            return (IQueryable<T>)result!;
-        }
+        return (IQueryable<T>)result!;
     }
 }

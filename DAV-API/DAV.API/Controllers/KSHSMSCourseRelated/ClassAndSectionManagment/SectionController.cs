@@ -22,12 +22,12 @@ namespace DAV.WebAPI.Controllers
             _mapper = mapper;
         }
         [HttpGet]
-        public async Task<ActionResult<ApiDetailResponse<List<SectionDto>>>> GetAll()
+        public async Task<ActionResult<ApiDetailResponse<List<SectionReadDto>>>> GetAll()
         {
             try
             {
                 var sections = await _service.GetAllAsync();
-                return Ok(new ApiDetailResponse<List<SectionDto>>
+                return Ok(new ApiDetailResponse<List<SectionReadDto>>
                 {
                     Data = sections,
                     Success = true,
@@ -36,7 +36,7 @@ namespace DAV.WebAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new ApiDetailResponse<List<SectionDto>>
+                return StatusCode(500, new ApiDetailResponse<List<SectionReadDto>>
                 {
                     Data = null,
                     Success = false,
@@ -103,7 +103,7 @@ namespace DAV.WebAPI.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<CreateSectionDto>> Create([FromBody] CreateSectionDto dto)
+        public async Task<ActionResult<CreateSectionDto>> Create([FromBody] SectionDto dto)
         {
             try
             {

@@ -21,6 +21,8 @@ namespace DAV.Domain.Models.SIMS.StudentBio
         public required DateTime BirthDate { get; set; }
         public required string PhoneNumber { get; set; }
         public string? AlternativePhoneNumber { get; set; }
+        public string? FullName { get; set; }
+        public int? CurrentSectionId { get; set; }
 
         public string? City { get; set; }
         public string? HouseNumber { get; set; }

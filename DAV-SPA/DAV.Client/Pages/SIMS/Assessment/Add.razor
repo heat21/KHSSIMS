@@ -20,71 +20,76 @@
     <h5>Assessment Registration</h5>
     <hr />
 
-<!-- First enum in single row -->
-    <div class="row">
+    <!-- Row 1: Three columns -->
+   
+        <!-- Registration Type -->
         <div class="form-group col-md-4">
             <label class="form-label">@localizer["RegistrationType"]:</label>
-            <select class="form-select me-2" required>
+            <select class="form-select" required @bind="assessment.Status">
                 <option value="">@localizer["Select Assessment Type"]</option>
                 @foreach (var source in Enum.GetValues(typeof(AssessmentStatus)).Cast<AssessmentStatus>())
                 {
-                    <option value="@source">@localizer[$"  Assessment {source}"]</option>
+                    <option value="@source">@localizer[$"Assessment {source}"]</option>
                 }
             </select>
         </div>
-        </div>
-
-    <div class="row col-md-6">
-
-
-        <BlazoredTypeahead SearchMethod="SearchStudent"
-                           TValue="StudentBio"
-                           TItem="StudentBio"
-                           Value="selectedStudents"
-                           ValueChanged="SelectedStudentChanged"
-                           ValueExpression="@(() => selectedStudents)"
-                           placeholder="Search Students...">
-
-            <SelectedTemplate Context="studentContext">
-                @{
-                    if (studentContext != null)
-                    {
-                        <text>@($"S{studentContext?.StudentBioId.ToString("D6")} {studentContext?.FirstName} {studentContext?.MiddleName} {studentContext?.LastName}")</text>
-                    }
-                }
-            </SelectedTemplate>
-            <ResultTemplate Context="applicant">
-                @($"S{applicant.StudentBioId.ToString("D6")} {applicant?.FirstName} {applicant?.MiddleName} {applicant?.LastName}")
-            </ResultTemplate>
-        </BlazoredTypeahead>
-    </div>
-        <div class="col-md-3">
-            <label class="form-label">Grade Level</label>
-            <InputSelect @bind-Value="assessment.GradeLevel" class="form-select" @onchange="async () => await LoadCourses()">
-                <option value="">-- Select Grade Level --</option>
-                @foreach (var grade in Enumerable.Range(9, 4))
+        @if (assessment!.Status == AssessmentStatus.Active)
                 {
-                    <option value="@grade">Grade @grade</option>
+
+
+        <!-- Grade Level with onchange trigger -->
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["Grade Level"]:</label>
+            <InputSelect @bind-Value="assessment.GradeLevel" class="form-control"
+                         required @onchange="LoadCourses">
+                <option value="">@localizer["Select Grade Level"]</option>
+                @foreach (var source in Enum.GetValues(typeof(GradeLevel)).Cast<GradeLevel>())
+                {
+                    <option value="@source">@localizer[$"{source}"]</option>
                 }
             </InputSelect>
+            <ValidationMessage For="@(() => assessment.GradeLevel)" />
         </div>
 
-        <div class="col-md-4">
+        <!-- Course dropdown with loading state -->
+        <div class="form-group col-md-4">
             <label class="form-label">Course:</label>
-            <InputSelect @bind-Value="assessment.CurriculumCourseId" class="form-control">
-                <option value="">-- Select Course --</option>
-                @if (courses != null)
-                {
-                    @foreach (var course in courses)
+
+            @if (_loadingCourses)
+            {
+                <div class="form-control">
+                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                    Loading courses...
+                </div>
+            }
+            else
+            {
+                <InputSelect @bind-Value="assessment.CurriculumCourseId" class="form-control"
+                             disabled="@(courses == null || courses.Count == 0)">
+                    <option value="">-- Select Course --</option>
+                    @if (courses != null)
                     {
-                        <option value="@course.Id">@course.SubjectName</option>
+                        @foreach (var course in courses)
+                        {
+                            <option value="@course.Id">@course.SubjectName</option>
+                        }
                     }
-                }
-            </InputSelect>
+                </InputSelect>
+            }
+
+            @if (courses?.Count == 0)
+            {
+                <div class="text-danger small">
+                    No courses available for selected grade level
+                </div>
+            }
+
             <ValidationMessage For="@(() => assessment.CurriculumCourseId)" />
         </div>
+      
 
-        <div class="col-md-4">
+        <!-- Assessment Type -->
+        <div class="form-group col-md-4">
             <label class="form-label">Assessment Type:</label>
             <InputSelect @bind-Value="assessment.AssessmentTypeId" class="form-control">
                 <option value="">-- Select Type --</option>
@@ -99,21 +104,128 @@
             <ValidationMessage For="@(() => assessment.AssessmentTypeId)" />
         </div>
 
-        <div class="col-md-4 mt-3">
+        <!-- Date Given -->
+        <div class="form-group col-md-4">
             <label class="form-label">Date Given:</label>
             <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
             <ValidationMessage For="@(() => assessment.DateGiven)" />
         </div>
-    
+    }        @if (assessment!.Status == AssessmentStatus.Inactive)
+                {
+        <!-- Student Search -->
+         <div class="row">
+        <div class="form-group col-md-4">
+            <label class="form-label">Student:</label>
+            <BlazoredTypeahead SearchMethod="SearchStudent"
+                               TValue="StudentBio"
+                               TItem="StudentBio"
+                               Value="selectedStudents"
+                               ValueChanged="SelectedStudentChanged"
+                               ValueExpression="@(() => selectedStudents)"
+                               placeholder="Search Students..."
+                               class="form-control">
+                <SelectedTemplate Context="studentContext">
+                    @if (studentContext != null)
+                    {
+                        @($"S{studentContext?.StudentBioId.ToString("D6")} {studentContext?.FirstName} {studentContext?.MiddleName} {studentContext?.LastName}")
+                    }
+                </SelectedTemplate>
+                <ResultTemplate Context="applicant">
+                    @($"S{applicant.StudentBioId.ToString("D6")} {applicant?.FirstName} {applicant?.MiddleName} {applicant?.LastName}")
+                </ResultTemplate>
+            </BlazoredTypeahead>
+        </div>
 
-    <br />
-    <div class="form-group">
-        <a href="/sims/assessment/Assessment" class="btn btn-secondary">
-            <i class="fa fa-times"></i> Cancel
-        </a>
-        <button type="submit" class="btn btn-primary">
-            <i class="fa fa-check"></i> Save
-        </button>
+        <!-- Grade Level with onchange trigger -->
+        <div class="form-group col-md-4">
+            <label class="form-label">@localizer["Grade Level"]:</label>
+            <InputSelect @bind-Value="assessment.GradeLevel" class="form-control"
+                         required @onchange="LoadCourses">
+                <option value="">@localizer["Select Grade Level"]</option>
+                @foreach (var source in Enum.GetValues(typeof(GradeLevel)).Cast<GradeLevel>())
+                {
+                    <option value="@source">@localizer[$"{source}"]</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.GradeLevel)" />
+        </div>
+
+        <!-- Course dropdown with loading state -->
+        <div class="form-group col-md-4">
+            <label class="form-label">Course:</label>
+
+            @if (_loadingCourses)
+            {
+                <div class="form-control">
+                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                    Loading courses...
+                </div>
+            }
+            else
+            {
+                <InputSelect @bind-Value="assessment.CurriculumCourseId" class="form-control"
+                             disabled="@(courses == null || courses.Count == 0)">
+                    <option value="">-- Select Course --</option>
+                    @if (courses != null)
+                    {
+                        @foreach (var course in courses)
+                        {
+                            <option value="@course.Id">@course.SubjectName</option>
+                        }
+                    }
+                </InputSelect>
+            }
+
+            @if (courses?.Count == 0)
+            {
+                <div class="text-danger small">
+                    No courses available for selected grade level
+                </div>
+            }
+
+            <ValidationMessage For="@(() => assessment.CurriculumCourseId)" />
+        </div>
+        </div>
+
+ @*        <!-- Assessment Type -->
+        <div class="form-group col-md-4">
+            <label class="form-label">Assessment Type:</label>
+            <InputSelect @bind-Value="assessment.AssessmentTypeId" class="form-control">
+                <option value="">-- Select Type --</option>
+                @if (assessmentTypes != null)
+                {
+                    @foreach (var type in assessmentTypes)
+                    {
+                        <option value="@type.AssessmentTypeId">@type.Name</option>
+                    }
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => assessment.AssessmentTypeId)" />
+        </div> *@
+
+        <!-- Date Given -->
+        <div class="form-group col-md-4">
+            <label class="form-label">Date Given:</label>
+            <InputDate @bind-Value="assessment.DateGiven" class="form-control" />
+            <ValidationMessage For="@(() => assessment.DateGiven)" />
+        </div>  
+        <div class="form-group col-md-4">
+            <label class="form-label">Date Given:</label>
+            <InputNumber @bind-Value="assessment.TotalMarks" class="form-control" />
+            <ValidationMessage For="@(() => assessment.TotalMarks)" />
+        </div>
+    }
+
+    <!-- Action Buttons -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <a href="/sims/assessment/Assessment" class="btn btn-secondary">
+                <i class="fa fa-times"></i> Cancel
+            </a>
+            <button type="submit" class="btn btn-primary ms-2">
+                <i class="fa fa-check"></i> Save
+            </button>
+        </div>
     </div>
 </EditForm>
 
@@ -244,14 +356,12 @@
     }
     private async Task LoadCourses()
     {
+        // Reset course selection when grade changes
+        assessment.CurriculumCourseId = 0;
+
         if (assessment.GradeLevel == 0)
         {
-            ToastService.Notify(new ToastMessage
-                {
-                    Type = ToastType.Warning,
-                    Title = "Grade Required",
-                    Message = "Please select a grade level first."
-                });
+            courses = new List<CurriculumCourseDto>();
             return;
         }
 
@@ -259,29 +369,22 @@
         try
         {
             var baseUrl = Configuration["BaseApiUrl"];
-            // Using the correct endpoint for courses
-            var response = await Http.GetAsync($"{baseUrl}courses/{assessment.GradeLevel}");
+            var response = await Http.GetAsync($"{baseUrl}Course/by-grade/{(int)assessment.GradeLevel}");
 
             if (response.IsSuccessStatusCode)
             {
                 courses = await response.Content.ReadFromJsonAsync<List<CurriculumCourseDto>>();
-
-                ToastService.Notify(new ToastMessage
-                    {
-                        Type = ToastType.Success,
-                        Title = "Courses Loaded",
-                        Message = $"Loaded {courses.Count} courses"
-                    });
             }
             else
             {
+                Logger.LogError($"Failed to load courses. Status: {response.StatusCode}");
+                courses = new List<CurriculumCourseDto>();
                 ToastService.Notify(new ToastMessage
                     {
                         Type = ToastType.Danger,
                         Title = "Error",
-                        Message = "Failed to load courses."
+                        Message = "Failed to load courses"
                     });
-                courses.Clear();
             }
         }
         catch (Exception ex)
@@ -293,12 +396,11 @@
                     Title = "Network Error",
                     Message = ex.Message
                 });
-            courses.Clear();
+            courses = new List<CurriculumCourseDto>();
         }
         finally
         {
             _loadingCourses = false;
-            StateHasChanged();
         }
     }
 

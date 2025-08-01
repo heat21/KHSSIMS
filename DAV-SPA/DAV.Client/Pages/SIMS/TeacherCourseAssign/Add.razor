@@ -36,19 +36,61 @@
         </InputSelect>
         <ValidationMessage For="@(() => assignment.TeacherId)" />
     </div>
-
-    <div class="col-md-3">
-        <label class="form-label">Grade Level</label>
-        <InputSelect class="form-select" @onchange="OnGradeLevelChanged" TValue="string">
-            <option value="">-- Select Grade Level --</option>
-            @foreach (var grade in Enumerable.Range(9, 4))
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputSelect @bind-Value="_selectedSemesterId"
+                             @onchange="(e) => {
+                 _selectedSemesterId = Convert.ToInt32(e.Value);
+                 CheckSemesterStatus();
+                 StateHasChanged();
+             }"
+                             TValue="int"
+                             id="semester"
+                             class="form-select">
+                    <option value="0">Select Semester</option>
+                    @foreach (var semester in _availableSemesters)
+                    {
+                        <option value="@semester.Id">@semester.Name</option>
+                    }
+                </InputSelect>
+                <label for="semester" class="required-label">Semester</label>
+            </div>
+            @if (!string.IsNullOrEmpty(_semesterStatusMessage))
             {
-                <option value="@grade">Grade @grade</option>
+                <div class="mt-1 small @(_isSemesterOpen ? "text-success" : "text-danger")">
+                    <i class="bi @(_isSemesterOpen ? "bi-check-circle" : "bi-exclamation-circle")"></i>
+                    @_semesterStatusMessage
+                </div>
             }
-        </InputSelect>
+            @if (_selectedSemesterId > 0)
+            {
+                var semester = _availableSemesters.FirstOrDefault(s => s.Id == _selectedSemesterId);
+                if (semester != null)
+                {
+                    <div class="mt-2 small text-muted">
+                        <div>
+                            <i class="bi bi-calendar-check me-1"></i> Registration Period:
+                            @semester.RegistrationOpen.ToString("d") to @semester.RegistrationClose.ToString("d")
+                        </div>
+                    </div>
+                }
+            }
+        </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="form-group col-md-4">
+        <label class="form-label">@localizer["Grade Level"]:</label>
+        <select class="form-select me-2" required>
+            <option value="">@localizer["Select Grade Level"]</option>
+            @foreach (var sources in Enum.GetValues(typeof(Models.Common.GradeLevel)).Cast<Models.Common.GradeLevel>())
+            {
+                <option value="@sources">@localizer[$"{sources}"]</option>
+            }
+        </select>
+    </div>
+
+  @*   <div class="col-md-4">
         <label class="form-label">Course</label>
         <InputSelect @bind-Value="assignment.CurriculumCourseId" class="form-select" TValue="int">
             <option value="">-- Select Course --</option>
@@ -57,15 +99,27 @@
                 <option value="@c.Id">@c.SubjectName</option>
             }
         </InputSelect>
-    </div>
+    </div> *@
+           <div class="course-selection-section mb-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-journal-bookmark me-2 fs-4 text-primary"></i>
+                        <h5 class="m-0">Course Selection</h5>
+                        @if (_selectedCourses.Count > 0)
+                        {
+                            <span class="badge bg-success ms-2">
+                                @_selectedCourses.Count selected
+                            </span>
+                        }
+                    </div>
+                    </div>
 
     <div class="col-md-4">
-        <label class="form-label">Semester</label>
-        <InputSelect @bind-Value="assignment.SemesterId" class="form-select" TValue="int">
+        <label class="form-label">Section</label>
+        <InputSelect @bind-Value="assignment.SectionId" class="form-select" TValue="int">
             <option value="">-- Select Semester --</option>
-            @foreach (var sem in semesters)
+            @foreach (var sec in sections)
             {
-                <option value="@sem.Id">@sem.Name</option>
+                <option value="@sec.Id">@sec.Name</option>
             }
         </InputSelect>
     </div>
@@ -84,16 +138,24 @@
 @code {
     private TeacherCourseAssign assignment = new();
     private List<Teacher> teachers = new();
+    private List<CurriculumCourseDto> courses = new();
+    private bool _loadingCourses = false;
+    private HashSet<int> _selectedCourses = new();
     private List<CurriculumCourseDto> curriculumCourses = new();
     private List<SectionDto> sections = new();
     private List<SemesterDto> semesters = new();
+    private List<SemesterDto> _availableSemesters = new();
+    private string _selectedSemesterName = "";
+    private bool _isSemesterOpen = false;
+    private string _semesterStatusMessage = "";
+    private int _selectedSemesterId = 0;
 
     private string baseUrl => Configuration["BaseApiUrl"];
 
     protected override async Task OnInitializedAsync()
     {
         await LoadTeachersAsync();
-        await LoadCurriculumCoursesAsync();
+        await LoadCourses();
         await LoadSectionsAsync();
         await LoadSemestersAsync();
     }
@@ -110,23 +172,23 @@
         }
     }
 
-    private async Task LoadCurriculumCoursesAsync()
-    {
-        try
-        {
-            curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>($"{baseUrl}curriculumcourse") ?? new();
-        }
-        catch (Exception ex)
-        {
-            Logger.LogError(ex, "Error loading curriculum courses");
-        }
-    }
+    // private async Task LoadCurriculumCoursesAsync()
+    // {
+    //     try
+    //     {
+    //         curriculumCourses = await Http.GetFromJsonAsync<List<CurriculumCourseDto>>($"{baseUrl}curriculumcourse") ?? new();
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         Logger.LogError(ex, "Error loading curriculum courses");
+    //     }
+    // }
 
     private async Task LoadSectionsAsync()
     {
         try
         {
-            sections = await Http.GetFromJsonAsync<List<SectionDto>>($"{baseUrl}section/list") ?? new();
+            sections = await Http.GetFromJsonAsync<List<SectionDto>>($"{baseUrl}available/{assignment.GradeLevel}") ?? new();
         }
         catch (Exception ex)
         {
@@ -174,11 +236,37 @@
         }
     }
 
+    private void CheckSemesterStatus()
+    {
+        if (string.IsNullOrEmpty(_selectedSemesterName))
+        {
+            _isSemesterOpen = false;
+            _semesterStatusMessage = "Please select a semester";
+            _selectedSemesterId = 0;
+            return;
+        }
+
+        // Find the selected semester by name
+        var semester = _availableSemesters.FirstOrDefault(s => s.Name == _selectedSemesterName);
+        if (semester == null)
+        {
+            _isSemesterOpen = false;
+            _semesterStatusMessage = "Semester not found";
+            _selectedSemesterId = 0;
+            return;
+        }
+
+        // Update both the ID and status
+        _selectedSemesterId = semester.Id;
+        var today = DateTime.Today;
+        _isSemesterOpen = today >= semester.RegistrationOpen && today <= semester.RegistrationClose;
+
+        _semesterStatusMessage = _isSemesterOpen
+            ? $"Registration open until {semester.RegistrationClose.ToString("d")}"
+            : $"Registration closed (was open {semester.RegistrationOpen.ToString("d")} to {semester.RegistrationClose.ToString("d")})";
+    }
     private async Task LoadCourses()
     {
-        curriculumCourses.Clear();
-        assignment.CurriculumCourseId = 0;
-
         if (assignment.GradeLevel == 0)
         {
             ToastService.Notify(new ToastMessage
@@ -190,74 +278,50 @@
             return;
         }
 
+        _loadingCourses = true;
         try
         {
-            var response = await Http.GetAsync($"{baseUrl}curriculumcourse/grade/{assignment.GradeLevel}");
+            var baseUrl = Configuration["BaseApiUrl"];
+            // Using the correct endpoint for courses
+            var response = await Http.GetAsync($"{baseUrl}Course/by-grade/{assignment.GradeLevel}");
+
             if (response.IsSuccessStatusCode)
             {
-                var json = await response.Content.ReadAsStringAsync();
+                courses = await response.Content.ReadFromJsonAsync<List<CurriculumCourseDto>>();
 
-                try
-                {
-                    var result = JsonSerializer.Deserialize<ApiItemResponse<List<CurriculumCourseDto>>>(
-                        json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                    if (result?.Success == true)
+                ToastService.Notify(new ToastMessage
                     {
-                        curriculumCourses = result.Data ?? new();
-                        ToastService.Notify(new ToastMessage
-                            {
-                                Type = ToastType.Success,
-                                Title = "Courses Loaded",
-                                Message = $"Loaded {curriculumCourses.Count} course(s)."
-                            });
-                        return;
-                    }
-                }
-                catch { }
-
-                try
-                {
-                    curriculumCourses = JsonSerializer.Deserialize<List<CurriculumCourseDto>>(
-                        json,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
-
-                    ToastService.Notify(new ToastMessage
-                        {
-                            Type = ToastType.Success,
-                            Title = "Courses Loaded",
-                            Message = $"Loaded {curriculumCourses.Count} course(s)."
-                        });
-                }
-                catch (Exception ex)
-                {
-                    ToastService.Notify(new ToastMessage
-                        {
-                            Type = ToastType.Danger,
-                            Title = "Deserialization Failed",
-                            Message = $"Could not read course list: {ex.Message}"
-                        });
-                }
+                        Type = ToastType.Success,
+                        Title = "Courses Loaded",
+                        Message = $"Loaded {courses.Count} courses"
+                    });
             }
             else
             {
                 ToastService.Notify(new ToastMessage
                     {
                         Type = ToastType.Danger,
-                        Title = "Load Failed",
-                        Message = "Failed to load courses for the selected grade."
+                        Title = "Error",
+                        Message = "Failed to load courses."
                     });
+                courses.Clear();
             }
         }
         catch (Exception ex)
         {
+            Logger.LogError(ex, "Error loading courses");
             ToastService.Notify(new ToastMessage
                 {
                     Type = ToastType.Danger,
                     Title = "Network Error",
                     Message = ex.Message
                 });
+            courses.Clear();
+        }
+        finally
+        {
+            _loadingCourses = false;
+            StateHasChanged();
         }
     }
 

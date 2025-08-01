@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using DAV.Domain.Common.Pagination;
 using DAV.Application.Dtos.SIMS.Assessment;
 using DAV.Application.Services.LMSSrvices.DrivingLicenseService;
+using Microsoft.EntityFrameworkCore;
 namespace DAV.API.Controllers.SIMS
 {
     [Tags(" Assessment")]
@@ -51,21 +52,34 @@ namespace DAV.API.Controllers.SIMS
         }
         [HttpPost]
         [ProducesResponseType(typeof(ResultMessageDto), 201)]
-        [ProducesResponseType(typeof(AssessmentDto), 200)]
+        [ProducesResponseType(typeof(ProblemDetails), 400)]
+        [ProducesResponseType(typeof(ProblemDetails), 500)]
         public async Task<IActionResult> Post([FromBody] AssessmentDto dto)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
             try
             {
                 var response = await _AssessmentService.Create(dto);
-                return CreatedAtRoute("", new { id = response.Id }, response);
+                return CreatedAtAction(nameof(GetById), new { id = response.Id }, response);
+            }
+            catch (DbUpdateException dbEx) // Specific database exception
+            {
+                // Log full error including inner exception
+              //  _logger.LogError(dbEx, "Database save failed: {Message}", dbEx.InnerException?.Message);
+
+                return Problem(
+                    title: "Database error",
+                    detail: dbEx.InnerException?.Message,
+                    statusCode: 500);
             }
             catch (Exception ex)
             {
-                throw new Exception(ex.Message);
+               // _logger.LogError(ex, "Unexpected error creating assessment");
+                return Problem(
+                    title: "Server error",
+                    detail: "An unexpected error occurred",
+                    statusCode: 500);
             }
         }
         [HttpPut]

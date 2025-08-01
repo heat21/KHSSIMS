@@ -25,8 +25,8 @@ yarn-error.log
 *.launch
 .settings/
 .vscode
-appsettings.json
-appsettings.Development.json
+#appsettings.json
+#appsettings.Development.json
 *.sublime-workspace
 
 # Visual Studio Code
